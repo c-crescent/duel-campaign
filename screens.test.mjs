@@ -19,13 +19,14 @@ function click(seed) {
   let s = seed;
   const roll = (n) => { s = (Math.imul(s, 48271) >>> 0) % 2147483647; return s % n; };
   if (document.querySelector("main.result")) return true;
-  const buttons = [...document.querySelectorAll(".dock .buttons button:not([disabled])")];
+  const buttons = [...document.querySelectorAll(".near button, .dock .buttons button:not([disabled])")];
   const confirm = buttons.find((b) => /^(Confirm|Tribute)$/.test(b.textContent));
-  const useful = buttons.filter((b) => !/^(Back|Close pile|Cancel|End this duel)$/.test(b.textContent));
+  const useful = [...buttons.filter((b) => !/^(Back|Close pile|Cancel|End this duel)$/.test(b.textContent)), ...document.querySelectorAll(".phases button:not([disabled])")];
   const cards = [...document.querySelectorAll("button.card.can:not(.picked)")];
-  const choosing = buttons.some((b) => b.textContent === "Back");
+  const choosing = buttons.some((b) => b.ariaLabel === "Back");
   if (confirm) confirm.click();
   else if (!choosing && cards.length && (roll(10) < 7 || !useful.length)) cards[roll(cards.length)].click();
+  else if (choosing) { const acts = [...document.querySelectorAll(".near button:not(.cancel)")]; acts[roll(acts.length)].click(); }
   else if (useful.length) useful[roll(useful.length)].click();
   return false;
 }
@@ -36,12 +37,13 @@ async function open(options, file = "out/index.html") {
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (["error", "warning"].includes(m.type()) && !/ERR_FAILED/.test(m.text())) errors.push(m.text()); });
   await page.addInitScript(() => { const wait = window.setTimeout; window.setTimeout = (f, ms, ...a) => wait(f, Math.min(ms ?? 0, 5), ...a); }); // skip the pauses
+  await page.addInitScript(() => { const animate = Element.prototype.animate; window.animated = 0; Element.prototype.animate = function (...a) { if (this.closest(".stage")) window.animated++; return animate.apply(this, a); }; });
   await page.goto(pathToFileURL(file).href);
   return { page, errors };
 }
 const record = async (page, press) => { const [file] = await Promise.all([page.waitForEvent("download"), press()]); return loadRecord(readFileSync(await file.path(), "utf8")); };
 
-for (const [name, deck, rival, options] of [["computer", "Joey", "Pegasus", { viewport: { width: 1280, height: 800 } }], ["phone", "Pegasus", "Joey", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]])
+for (const [name, deck, rival, options] of [["computer", "Joey", "Pegasus", { viewport: { width: 1280, height: 800 } }], ["phone", "Pegasus", "Joey", { reducedMotion: "reduce", viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]])
   test(`a whole duel on a ${name}, and its record replays to the same result`, { timeout: 90000 }, async () => {
     const { page, errors } = await open(options);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, "the deck choice scrolls sideways");
@@ -50,6 +52,7 @@ for (const [name, deck, rival, options] of [["computer", "Joey", "Pegasus", { vi
     await page.getByRole("button", { name: "Start the duel" }).click();
     let over = false;
     for (let i = 1; !over && i < 4000; i++) { over = await page.evaluate(click, i * 7919); await page.waitForTimeout(5); }
+    assert.equal(await page.evaluate(() => window.animated > 0), !options.reducedMotion, "cards move, unless the player asked for less motion");
     if (!over) assert.fail(`the duel didn't finish: ${await page.evaluate(() => document.querySelector(".dock")?.innerText ?? "no duel on screen")}`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, "the page scrolls sideways");
     const title = await page.locator("h1").innerText(), text = await page.locator(".result p").innerText();
@@ -59,6 +62,93 @@ for (const [name, deck, rival, options] of [["computer", "Joey", "Pegasus", { vi
     const r = await replayDuel({ data, record: saved });
     assert.deepEqual(r.problems, []);
     assert.ok(text.includes(`${r.turns}`), `the screen says "${text}", the replay ended on turn ${r.turns}`);
+    assert.deepEqual(errors, []);
+  });
+
+// Drags with a mouse or a finger. `shoot` runs while the card is held over its target.
+async function dragger(page, touch) {
+  const cdp = touch && await page.context().newCDPSession(page);
+  const finger = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+  const middle = async (l) => { const b = await l.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+  return async (from, to, held) => {
+    await from.scrollIntoViewIfNeeded();
+    const [x, y] = await middle(from), [p, q] = typeof to.boundingBox === "function" ? await middle(to) : to;
+    if (touch) { await finger("touchStart", x, y); for (let i = 1; i <= 8; i++) await finger("touchMove", x + (p - x) * i / 8, y + (q - y) * i / 8); }
+    else { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(p, q, { steps: 4 }); }
+    await held?.();
+    if (touch) await finger("touchEnd"); else await page.mouse.up();
+  };
+}
+
+for (const [name, touch, options] of [["a mouse", false, { viewport: { width: 1280, height: 800 } }], ["a finger", true, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]])
+  test(`cards can be dragged with ${name} to Summon, Set and attack`, { timeout: 120000 }, async () => {
+    const { page, errors } = await open(options), drag = await dragger(page, touch), done = new Set();
+    await page.getByRole("button", { name: "Play Yugi Evolution", exact: true }).click(); // the strongest deck against the weakest, to get to attack
+    await page.locator("#rival").selectOption({ label: "Pegasus" });
+    await page.getByRole("button", { name: "Start the duel" }).click();
+    const first = (kind, where = ".hand") => page.locator(`${where} .card.drags:has(.face${kind})`).first();
+    const monsters = ":not(.spell):not(.trap)", menu = page.locator(".drop-menu:not(.near)"), zone = (location, i) => page.locator(`[data-zone="${me}-${location}-${i}"]`);
+    let me;
+    for (let i = 1; done.size < 6 && i < 3000; i++) {
+      if (await page.locator("main.result").count()) await page.getByRole("button", { name: "Duel again" }).click();
+      await page.waitForTimeout(5);
+      if (await page.locator(".phase:enabled").count() === 0) { await page.evaluate(click, i * 7919); continue; }
+      me = await page.locator(".seat.you .lp").getAttribute("data-lp");
+      const monster = first(monsters), spell = first(":is(.spell, .trap)"), empty = async (location) => { for (const n of [0, 4, 1, 3, 2]) if (!await zone(location, n).locator(".card").count()) return n; return -1; };
+      const phase = await page.locator(".phase[aria-current]").innerText();
+      if (phase === "Main 1" && await monster.count() && await empty(4) >= 0) {
+        const n = await empty(4), before = await page.locator(".hand .card").count();
+        if (!done.has("summon")) {
+          await drag(monster, [5, 5]); // a drop outside the board changes nothing
+          assert.equal(await menu.count(), 0);
+          await page.waitForFunction(() => !document.querySelector(".ghost"));
+          await drag(monster, zone(4, n), async () => { assert.equal(await page.locator(".zone.drop.over").count(), 1); assert.ok(await page.locator(".ghost .sign .icon").count()); });
+          await menu.getByRole("button", { name: "Cancel" }).click();
+          assert.equal(await page.locator(".hand .card").count(), before, "Cancel leaves the card in the hand");
+        }
+        await drag(monster, zone(4, n));
+        const choices = await menu.locator("button").allInnerTexts();
+        assert.ok(choices.length > 1 && await menu.locator(".icon").count() === choices.length && choices.every((t) => /Summon|Set|Activate|^$/.test(t)), choices.join());
+        const tribute = choices[0].startsWith("Tribute");
+        await menu.locator("button").first().click();
+        if (tribute) continue; // the Tribute is asked for next
+        await zone(4, n).locator(".card").waitFor();
+        done.add("summon"); continue;
+      }
+      if (!done.has("set") && /Main/.test(phase) && await spell.count() && await empty(8) >= 0) {
+        const name = await spell.locator(".name").textContent(), field = Object.values(data.cards).find((c) => c.name === name).type & 0x80000;
+        const n = await empty(8), lands = field ? 5 : n; // a Field Spell finds its own zone
+        await drag(spell, zone(8, n));
+        const choices = await menu.locator("button").allInnerTexts();
+        assert.ok(choices.every((t) => /^(Activate|Set|$)/.test(t)), choices.join());
+        const set = menu.getByRole("button", { name: "Set", exact: true });
+        if (!await set.count()) { await menu.getByRole("button", { name: "Cancel" }).click(); await page.evaluate(click, i * 7919); continue; }
+        await set.click();
+        await zone(8, lands).locator(".face.set").waitFor();
+        done.add("set"); continue;
+      }
+      if (!done.has("beside") && phase === "Main 1" && await page.locator(".hand .card.can").count()) { // choosing instead of dragging
+        const card = page.locator(".hand .card.can").first(), near = page.locator(".near");
+        await card.click();
+        const [c, n] = [await card.boundingBox(), await near.boundingBox()];
+        assert.ok(n.y + n.height <= c.y + 8 && c.y - n.y - n.height < 24 && Math.abs(n.x + n.width / 2 - c.x - c.width / 2) < 90, "the choices are beside the card");
+        await near.getByRole("button", { name: "Back" }).click();
+        assert.equal(await near.locator("button").count(), 0);
+        done.add("beside"); continue;
+      }
+      const attacker = first(monsters, ".board");
+      if (phase === "Battle" && await attacker.count()) {
+        const open = !await page.locator(`[data-zone^="${1 - me}-4-"] .card`).count(), life = page.locator(".seat.rival .lp");
+        const turns = page.locator(".story .log li", { hasText: " attacks " }), before = await turns.count();
+        await drag(attacker, open ? life : page.locator(`[data-zone^="${1 - me}-4-"] .card`).first());
+        await page.waitForFunction((n) => [...document.querySelectorAll(".story .log li")].filter((l) => l.textContent.includes(" attacks ")).length > n, before);
+        if (open) assert.match((await turns.allTextContents()).at(-1), /attacks CPU directly/);
+        done.add(open ? "direct" : "target"); continue;
+      }
+      const next = page.locator(".phase:enabled").first();
+      done.add("phase"); await next.click();
+    }
+    assert.deepEqual([...done].sort(), ["beside", "direct", "phase", "set", "summon", "target"]);
     assert.deepEqual(errors, []);
   });
 
@@ -77,7 +167,7 @@ test("the deck choice lists every card, and never leaves both sides with a deck 
 test("a record can be saved during a duel, and giving up returns to the start", { timeout: 60000 }, async () => {
   const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
   await page.getByRole("button", { name: "Start the duel" }).click();
-  await page.locator(".dock .buttons button").first().waitFor();
+  await page.locator(".near button, .dock .buttons button, .phases button:enabled").first().waitFor();
   await page.locator("#menu").click();
   const saved = await record(page, () => page.getByRole("button", { name: "Save duel record" }).click());
   assert.equal(saved.decks.length, 2);
@@ -114,3 +204,18 @@ test("the page survives an engine that never returns", { timeout: 60000 }, async
   await page.getByRole("button", { name: "Start the duel" }).waitFor();
   assert.deepEqual(errors, []);
 });
+
+// Some places that show the page, such as an app's file preview, don't allow workers, or don't allow WebAssembly at all.
+for (const [name, allowed, starts] of [["no workers", "'wasm-unsafe-eval'", true], ["no WebAssembly", "", false]])
+  test(`a viewer that allows ${name}: the page ${starts ? "plays without" : "says what to do"}`, { timeout: 60000 }, async () => {
+    const file = join(mkdtempSync(join(tmpdir(), "duel-")), "viewer.html");
+    writeFileSync(file, readFileSync("out/index.html", "utf8").replace("<head>", `<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; script-src 'unsafe-inline' ${allowed}">`));
+    const { page } = await open({ viewport: { width: 1280, height: 800 } }, file);
+    await page.getByRole("button", { name: "Start the duel" }).click();
+    if (!starts) return assert.match(await page.locator(".result p").innerText(), /blocks the duel engine.*open it in a browser/);
+    let over = false;
+    for (let i = 1; !over && i < 4000; i++) { over = await page.evaluate(click, i * 7919); await page.waitForTimeout(5); }
+    assert.match(await page.locator("h1").innerText(), /You win|You lose|draw/i);
+    const saved = await record(page, () => page.getByRole("button", { name: "Save duel record" }).click());
+    assert.ok((await page.locator(".result p").innerText()).includes(`${(await replayDuel({ data, record: saved })).turns}`));
+  });
