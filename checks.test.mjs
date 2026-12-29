@@ -316,9 +316,18 @@ test("selling spares keeps the deck and up to the limit of each card", () => {
 
 test("the collection counts what the campaign sells", () => {
   const s = C.newSave(data, data.starters[0]), all = C.progress(data, s);
-  assert.equal(all.total, new Set([...data.starters, ...data.packs.map((p) => p.set)].flatMap((set) => data.sets[set].map((c) => c.id))).size);
-  assert.ok(all.total < 1620, "cards no pack or starter sells are not counted yet");
+  assert.equal(all.total, 1620);
   assert.equal(C.progress(data, s, data.starters[0]).have, C.progress(data, s, data.starters[0]).total);
+});
+
+test("every Duel Monsters card can be had in the campaign", () => {
+  const s = C.newSave(data, data.starters[0]), r = rng(1);
+  for (const o of data.opponents) { s.wins[o.id] = 1; C.winCards(data, s, o, true, r); }
+  for (let i = 0; i < 200; i++) { s.dp = C.PACK_PRICE; C.openSpecial(data, s, r); C.winCards(data, s, data.opponents[0], false, r); }
+  const sold = new Set([...data.starters, ...data.packs.map((p) => p.set)].flatMap((set) => data.sets[set].map((c) => c.id)));
+  const missing = Object.values(data.cards).filter((c) => c.era === 1 && !(c.type & 0x4000) && !sold.has(c.id) && !s.owned[c.id]);
+  assert.deepEqual(missing.map((c) => c.name), []);
+  assert.equal(C.progress(data, s).total, 1620);
 });
 
 test("deck problems name what is wrong", () => {

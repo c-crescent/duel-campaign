@@ -7,7 +7,7 @@ A single-player Yu-Gi-Oh! game that runs in your browser. It is one duel at a ti
 The goal is a full campaign: start with a starter deck, win duels, open packs, complete the collection. [PLAN.md](PLAN.md) has the road map and [CHANGELOG.md](CHANGELOG.md) says what each version contains.
 
 ## The campaign
-Press **Play the campaign** and choose a starter deck. Beat opponents to earn DP, spend it on booster packs or single cards, and build a stronger deck. There are 20 opponents and the 14 Duel Monsters boosters, which open as you win. Your progress is kept in this browser; **Save file** downloads a copy.
+Press **Play the campaign** and choose a starter deck. Beat opponents to earn DP, spend it on booster packs or single cards, and build a stronger deck. There are 20 opponents and the 14 Duel Monsters boosters, which open as you win. Cards that never came in a booster are won from opponents or found in a special pack, so all 1,620 Duel Monsters cards can be collected. Your progress is kept in this browser; **Save file** downloads a copy.
 
 ## How to play
 1. Choose your deck, and the deck the computer plays. The decks are the ones sold at the time, so some are stronger than others; each shows its strength. **See the cards** lists every card in a deck with its text.

@@ -231,6 +231,7 @@ dialog .log { max-height: 34dvh; }
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; } .filters select { max-width: 100%; }
 .camp .cards { padding: 0; justify-content: start; }
 .cards li { display: grid; justify-items: center; align-content: start; gap: 3px; }
+.cards.won { justify-content: center; grid-template-columns: repeat(auto-fit, 84px); }
 .note { font-size: 13px; line-height: 1.1; text-align: center; color: var(--soft); } .cards li.new .note { color: var(--go); font-weight: 700; }
 .cards li.missing .face { filter: grayscale(1) brightness(.5); }
 .read-card { --w: 120px; display: flex; flex-wrap: wrap; gap: 14px; padding: 12px; border: 2px solid var(--line); border-radius: 10px; background: var(--shadow); position: sticky; top: 0; z-index: 3; max-height: 46dvh; overflow: auto; }

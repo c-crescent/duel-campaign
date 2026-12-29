@@ -1,4 +1,5 @@
 // Campaign rules: save data, currency, packs, unlocks and deck legality. No interface code.
+export const SPECIAL_SIZE = 3, SPECIAL_AFTER = 4;
 export const PACK_PRICE = 100, PACK_SIZE = 9, START_DP = 300, LOSS_DP = 100, STARTER_PRICE = 800;
 export const DECK_MIN = 40, DECK_MAX = 60, EXTRA_MAX = 15;
 
@@ -67,6 +68,30 @@ export function openPack(data, s, pack, rand) {
     return { id: c.id, tier: tierOf(c.rarity), isNew };
   });
 }
+// Picks cards from a list, ones the player lacks first, and adds them to the collection.
+function grant(s, list, n, rand) {
+  const fresh = list.filter((id) => !s.owned[id]), pulls = [];
+  while (pulls.length < n && fresh.length) pulls.push(...fresh.splice(Math.floor(rand() * fresh.length), 1));
+  for (const id of pulls) s.owned[id] = 1;
+  return pulls;
+}
+// The special pack holds reprint-set and deck cards that no booster has. It runs out: you never get one twice.
+export const specialOpen = (data, s) => beaten(data, s) >= SPECIAL_AFTER;
+export function openSpecial(data, s, rand) {
+  if (s.dp < PACK_PRICE || !specialOpen(data, s) || data.extras.special.every((id) => s.owned[id])) return null;
+  s.dp -= PACK_PRICE; s.packsOpened++;
+  return grant(s, data.extras.special, SPECIAL_SIZE, rand);
+}
+// Cards a won duel brings, on top of DP: one tournament card each time, promos for a first win over someone,
+// and everything left of the promos and prize cards for first beating the last opponent.
+export function winCards(data, s, opponent, first, rand) {
+  const out = grant(s, data.extras.tournament, 1, rand);
+  if (!first) return out;
+  const last = opponent === data.opponents.at(-1), promos = data.extras.promo;
+  out.push(...grant(s, promos, last ? promos.length : Math.ceil(promos.length / data.opponents.length), rand));
+  if (last) out.push(...grant(s, data.extras.prize, data.extras.prize.length, rand));
+  return out;
+}
 export function buyStarter(data, s, name) {
   if (s.dp < STARTER_PRICE || s.starters.includes(name)) return false;
   s.dp -= STARTER_PRICE; s.starters.push(name);
@@ -122,7 +147,7 @@ export function recordDuel(s, opponent, won) {
 // How much of a set the player has, or of everything the campaign sells so far.
 export function progress(data, s, set) {
   const sets = set ? [set] : [...data.starters, ...data.packs.map((p) => p.set)];
-  const ids = [...new Set(sets.flatMap((name) => data.sets[name].map((c) => c.id)))];
+  const ids = [...new Set([...sets.flatMap((name) => data.sets[name].map((c) => c.id)), ...(set ? [] : Object.values(data.extras).flat())])];
   return { have: ids.filter((id) => s.owned[id]).length, total: ids.length };
 }
 // Rejects damaged or hand-edited files instead of crashing later.

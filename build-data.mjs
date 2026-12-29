@@ -42,7 +42,7 @@ const early = new Map([...db.values()].filter((c) => c.pre && c.alias).map((c) =
 // card-pool.csv is the checklist of every card in the game. The final reward is not on it.
 const [, ...rows] = readFileSync("card-pool.csv", "utf8").split(/\r?\n/).filter(Boolean)
   .map((line) => [...line.matchAll(/("(?:[^"]|"")*"|[^,]*)(,|$)/g)].map((m) => m[1].replace(/^"|"$/g, "").replaceAll('""', '"')));
-const pool = rows.map(([passcode, name, era, , , prints]) => ({ passcode: +passcode, name, era: +era, prints: prints.split(" ").filter(Boolean) }));
+const pool = rows.map(([passcode, name, era, kind, , prints]) => ({ passcode: +passcode, name, era: +era, kind, prints: prints.split(" ").filter(Boolean) }));
 pool.push({ ...reward, prints: [reward.print] });
 
 // Bugs found in EDOPro's scripts, fixed in our copy. The build stops if a script no longer matches, so drop the entry then.
@@ -84,6 +84,14 @@ for (const [set, list] of Object.entries(products))
 const obtainable = new Set(Object.values(setLists).flatMap((l) => l.map((c) => c.id)));
 const lost = pool.filter((c) => !obtainable.has(byPasscode.get(c.passcode)));
 if (lost.length) throw new Error(`In no set, so never obtainable: ${lost.map((c) => c.name).join(", ")}. Delete catalog.json to rebuild it`);
+// The Duel Monsters cards that no booster or starter deck of the campaign holds, by how the player gets them.
+const inPacks = new Set([...starters, ...packs.map((p) => p.set)].flatMap((set) => setLists[set].map((c) => c.id)));
+const extras = { tournament: [], special: [], promo: [], prize: [] };
+for (const c of pool) {
+  const id = byPasscode.get(c.passcode);
+  if (c.era !== 1 || inPacks.has(id)) continue;
+  extras[c.kind.startsWith("Tournament") ? "tournament" : c.kind.startsWith("Promos") ? "promo" : c.kind.startsWith("World") ? "prize" : "special"].push(id);
+}
 const outOpponents = opponents.map((o) => {
   const main = o.deck.split("|").map((s) => s.trim()).filter(Boolean).flatMap((s) => {
     const [, n, name] = s.match(/^(\d) (.+)$/), id = byName.get(name);
@@ -149,6 +157,6 @@ for (const c of Object.values(cards)) if (c.alias && !cards[c.alias] && db.has(c
 
 const system = {};
 for (const [, id, text] of readFileSync(".sources/dist/config/strings.conf", "utf8").matchAll(/^!system (\d+) (.*)$/gm)) system[id] = text.trim();
-const out = JSON.stringify({ cards, refs, scripts, system, sets: setLists, starters, strengths, packs, opponents: outOpponents, reward: byPasscode.get(reward.passcode) });
+const out = JSON.stringify({ cards, refs, scripts, system, sets: setLists, starters, strengths, packs, opponents: outOpponents, extras, reward: byPasscode.get(reward.passcode) });
 writeFileSync("data.json", out);
 console.log(`${Object.keys(cards).length} cards, ${Object.keys(scripts).length} scripts, ${(out.length / 1e6).toFixed(2)} MB`);
