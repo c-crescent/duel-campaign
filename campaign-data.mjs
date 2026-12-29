@@ -7,6 +7,9 @@ export const starters = ["Starter Deck: Yugi", "Starter Deck: Kaiba", "Starter D
 export const strengths = { "Starter Deck: Yugi": "Medium", "Starter Deck: Kaiba": "Medium", "Starter Deck: Joey": "Medium", "Starter Deck: Pegasus": "Low",
   "Starter Deck: Yugi Evolution": "High", "Starter Deck: Kaiba Evolution": "High" };
 
+// Given for finishing the campaign. The one card in the game that isn't in card-pool.csv.
+export const reward = { passcode: 75326861, name: "Dark Highlander", era: 3, print: "YF01-EN001" };
+
 // `after`: how many different opponents must be beaten before the pack is sold.
 export const packs = [
   { set: "Legend of Blue Eyes White Dragon", code: "LOB", after: 0 },

@@ -3,7 +3,8 @@
 import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import initSqlJs from "sql.js";
-import { starters, strengths, packs, opponents } from "./campaign-data.mjs";
+import { starters, strengths, packs, opponents, reward } from "./campaign-data.mjs";
+import { makeCatalog } from "./catalog.mjs";
 import { byHand, fitsOf, roleOf } from "./card-roles.mjs";
 
 const SQL = await initSqlJs();
@@ -17,6 +18,7 @@ for (const file of ["cards.cdb", "cards-unofficial.cdb", "goat-entries.cdb"]) {
   while (st.step()) {
     const r = st.getAsObject();
     const s = [];
+    r.pre = / \(Pre-Errata\)$/.test(r.name);
     for (let i = 1; i <= 16; i++) { s.push((r[`str${i}`] ?? "").trim()); delete r[`str${i}`]; }
     while (s.length && !s.at(-1)) s.pop();
     db.set(r.id, { ...r, name: r.name.replace(/ \((GOAT|Pre-Errata)\)$/, ""), str: s });
@@ -27,67 +29,97 @@ for (const file of ["cards.cdb", "cards-unofficial.cdb", "goat-entries.cdb"]) {
 // The Goat list is a whitelist: it names the exact card versions used in the format.
 // Campaign rule: cards forbidden in Goat are allowed at one copy, since the first sets and
 // starter decks are full of them.
-const limits = new Map(), byName = new Map();
+const limits = new Map(), goat = new Map();
 for (const [, id, n] of readFileSync(".sources/lf/GOAT.lflist.conf", "utf8").matchAll(/^(\d+) (-?\d+)/gm)) {
   const card = db.get(+id);
-  if (!card || byName.has(card.name)) continue;
-  byName.set(card.name, +id);
+  if (!card || goat.has(card.name)) continue;
+  goat.set(card.name, +id);
   limits.set(+id, Math.max(1, +n));
 }
-const cards = {}, scripts = {};
-const add = (id) => { if (db.has(id) && !cards[id]) cards[id] = { ...db.get(id), limit: limits.get(id) ?? 3 }; };
+// Where a card's text or rules changed later, EDOPro often has the earlier version too.
+const early = new Map([...db.values()].filter((c) => c.pre && c.alias).map((c) => [c.alias, c.id]));
 
-// Set lists, rarities and image links come from yaml-yugi and YGOResources. The result is
-// cached in catalog.json; delete that file to rebuild it.
-if (!existsSync("catalog.json")) {
-  const get = async (url) => (await fetch(url)).json();
-  console.log("Downloading set lists (about 110 MB)...");
-  const all = await get("https://dawnbrandbots.github.io/yaml-yugi/cards.json");
-  const { cards: art } = await get("https://artworks.ygoresources.com/manifest.json");
-  const sets = Object.fromEntries([...starters, ...packs.map((p) => p.set)].map((s) => [s, {}])), images = {};
-  for (const c of all) for (const p of c.sets?.en ?? []) {
-    if (!sets[p.set_name]) continue;
-    const name = c.name.en, first = Object.values(art[c.konami_id] ?? {})[0], path = first?.bestTCG ?? first?.bestArt;
-    sets[p.set_name][name] ??= p.rarities?.[0] ?? "Common";
-    if (path) images[name] = new URL(path, "https://artworks.ygoresources.com/").href;
-  }
-  writeFileSync("catalog.json", JSON.stringify({ sets, images }, null, 1));
+// card-pool.csv is the checklist of every card in the game. The final reward is not on it.
+const [, ...rows] = readFileSync("card-pool.csv", "utf8").split(/\r?\n/).filter(Boolean)
+  .map((line) => [...line.matchAll(/("(?:[^"]|"")*"|[^,]*)(,|$)/g)].map((m) => m[1].replace(/^"|"$/g, "").replaceAll('""', '"')));
+const pool = rows.map(([passcode, name, era, , , prints]) => ({ passcode: +passcode, name, era: +era, prints: prints.split(" ").filter(Boolean) }));
+pool.push({ ...reward, prints: [reward.print] });
+
+// Bugs found in EDOPro's scripts, fixed in our copy. The build stops if a script no longer matches, so drop the entry then.
+const PATCHES = {
+  // Firebird (2005 version): the battle filter is called without the player it compares against.
+  "c504700151.lua": ["s.cfilter2(Duel.GetAttacker()) or s.cfilter2(Duel.GetAttackTarget())", "s.cfilter2(Duel.GetAttacker(),tp) or s.cfilter2(Duel.GetAttackTarget(),tp)"],
+};
+const cards = {}, scripts = {};
+const add = (id, era) => { if (db.has(id) && !cards[id]) cards[id] = { ...db.get(id), pre: undefined, era, limit: limits.get(id) ?? 3 }; };
+const byName = new Map(), byPasscode = new Map(); // the version of each card that is in the game
+for (const c of pool) {
+  const id = (c.era === 1 ? goat.get(c.name) : undefined) ?? early.get(c.passcode) ?? c.passcode;
+  if (!db.has(id)) throw new Error(`card-pool.csv: no card ${c.passcode} (${c.name}) in the card databases`);
+  add(id, c.era);
+  byName.set(c.name, id); byName.set(db.get(id).name, id); byPasscode.set(c.passcode, id);
 }
-const { sets, images } = JSON.parse(readFileSync("catalog.json", "utf8"));
+
+// Set lists and rarities come from yaml-yugi. The result is cached in catalog.json;
+// delete that file to rebuild it.
+if (!existsSync("catalog.json")) {
+  console.log("Downloading set lists (about 110 MB)...");
+  const all = await (await fetch("https://dawnbrandbots.github.io/yaml-yugi/cards.json")).json();
+  writeFileSync("catalog.json", JSON.stringify(makeCatalog(all, pool, [...starters, ...packs.map((p) => p.set)]), null, 1));
+}
+const { sets, products, images } = JSON.parse(readFileSync("catalog.json", "utf8"));
 const setLists = {};
 for (const [set, list] of Object.entries(sets)) {
   setLists[set] = Object.entries(list).map(([name, rarity]) => {
     const id = byName.get(name);
-    if (!id) throw new Error(`${set}: no 2005 version of ${name}`);
-    add(id);
+    if (!id) throw new Error(`${set}: ${name} is not in card-pool.csv`);
     return { id, rarity };
   });
 }
+for (const [set, list] of Object.entries(products))
+  setLists[set] ??= Object.entries(list).map(([passcode, rarity]) => ({ id: byPasscode.get(+passcode), rarity }));
+const obtainable = new Set(Object.values(setLists).flatMap((l) => l.map((c) => c.id)));
+const lost = pool.filter((c) => !obtainable.has(byPasscode.get(c.passcode)));
+if (lost.length) throw new Error(`In no set, so never obtainable: ${lost.map((c) => c.name).join(", ")}. Delete catalog.json to rebuild it`);
 const outOpponents = opponents.map((o) => {
   const main = o.deck.split("|").map((s) => s.trim()).filter(Boolean).flatMap((s) => {
     const [, n, name] = s.match(/^(\d) (.+)$/), id = byName.get(name);
-    if (!cards[id]) throw new Error(`${o.name}: "${name}" is not in the campaign's sets`);
+    if (!cards[id]) throw new Error(`${o.name}: "${name}" is not in the game`);
     if (+n > cards[id].limit) throw new Error(`${o.name}: ${n} copies of ${name}, limit is ${cards[id].limit}`);
     return Array(+n).fill(id);
   });
   if (main.length !== 40) throw new Error(`${o.name}: ${main.length} cards, expected 40`);
   return { ...o, deck: { main, extra: [] } };
 });
-// Tokens sit directly after the card that makes them.
-for (const c of Object.values(cards)) for (const base of [c.id, c.alias]) for (let i = 1; i < 6; i++)
-  if (db.get(base + i)?.type & TOKEN) add(base + i);
-
 for (const f of readdirSync(".sources/scripts")) if (f.endsWith(".lua")) scripts[f] = readFileSync(`.sources/scripts/${f}`, "utf8");
 // Download the scripts of the cards in the game, and no others. Period versions are preferred over current ones.
 const git = (...args) => execFileSync("git", ["-C", ".sources/scripts", ...args], { encoding: "utf8", maxBuffer: 1e8 });
-const listed = new Set(git("ls-tree", "-r", "--name-only", "HEAD").split("\n")), scriptPath = {};
-for (const id of Object.keys(cards)) scriptPath[id] = ["goat", "pre-errata", "unofficial", "official"].map((d) => `${d}/c${id}.lua`).find((p) => listed.has(p));
-const wanted = Object.values(scriptPath).filter((p) => p && !existsSync(`.sources/scripts/${p}`));
-if (wanted.length) git("sparse-checkout", "set", "--no-cone", "/*.lua", ...Object.values(scriptPath).filter(Boolean).map((p) => `/${p}`));
-for (const id of Object.keys(cards)) {
-  const p = scriptPath[id] && `.sources/scripts/${scriptPath[id]}`;
-  if (p) scripts[`c${id}.lua`] = readFileSync(p, "utf8");
-  else if (cards[id].type !== 17 && !(cards[id].type & TOKEN)) console.warn(`no script: ${cards[id].name} (${id})`);
+const listed = new Set(git("ls-tree", "-r", "--name-only", "HEAD").split("\n"));
+const pathOf = (id) => ["goat", "pre-errata", "unofficial", "official"].map((d) => `${d}/c${id}.lua`).find((p) => listed.has(p));
+// An alternate artwork has no script of its own: the engine reads the original's.
+const sourceOf = (c) => (pathOf(c.id) ? c.id : c.alias && pathOf(c.alias) ? c.alias : null);
+const scriptPaths = Object.values(cards).map(sourceOf).filter(Boolean).map(pathOf);
+if (scriptPaths.some((p) => !existsSync(`.sources/scripts/${p}`))) {
+  console.log(`Downloading ${scriptPaths.length} card scripts...`);
+  execFileSync("git", ["-C", ".sources/scripts", "sparse-checkout", "set", "--no-cone", "--stdin"], { input: ["/*.lua", ...scriptPaths.map((p) => `/${p}`)].join("\n") });
+}
+const NORMAL = 0x10, FUSION = 0x40, SYNCHRO = 0x2000, unscripted = [];
+for (const c of Object.values(cards)) {
+  const from = sourceOf(c);
+  if (from) scripts[`c${c.id}.lua`] = scripts[`c${from}.lua`] = readFileSync(`.sources/scripts/${pathOf(from)}`, "utf8");
+  else if (!(c.type & NORMAL) || c.type & (FUSION | SYNCHRO)) unscripted.push(`${c.name} (${c.id})`);
+}
+if (unscripted.length) throw new Error(`No script, so these would do nothing: ${unscripted.join(", ")}`);
+// Tokens are named in scripts by number, usually the card's own number plus one.
+for (const c of Object.values(cards)) {
+  const named = [...(scripts[`c${c.id}.lua`] ?? "").matchAll(/\b\d{5,}\b/g)].map((m) => +m[0]);
+  for (const base of [c.id, c.alias]) if (base) for (let i = 1; i < 6; i++) named.push(base + i);
+  // Type TOKEN without MONSTER marks placeholder entries in the database.
+  for (const id of named) if ((db.get(id)?.type & (TOKEN | 1)) === (TOKEN | 1)) add(id, c.era);
+}
+for (const [file, [from, to]] of Object.entries(PATCHES)) {
+  if (!scripts[file]?.includes(from)) throw new Error(`${file} no longer has the text the build patches`);
+  scripts[file] = scripts[file].replace(from, to);
 }
 
 for (const c of Object.values(cards)) c.img = images[c.name];
@@ -107,7 +139,7 @@ if (gone.length) console.warn(`card-roles.mjs names cards that aren't in the gam
 
 // Period versions are aliases of the original card, which the engine also looks up.
 const refs = {};
-for (const c of Object.values(cards)) if (c.alias && !cards[c.alias] && db.has(c.alias)) refs[c.alias] = db.get(c.alias);
+for (const c of Object.values(cards)) if (c.alias && !cards[c.alias] && db.has(c.alias)) refs[c.alias] = { ...db.get(c.alias), pre: undefined };
 
 const system = {};
 for (const [, id, text] of readFileSync(".sources/dist/config/strings.conf", "utf8").matchAll(/^!system (\d+) (.*)$/gm)) system[id] = text.trim();

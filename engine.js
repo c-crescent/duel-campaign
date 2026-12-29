@@ -1,6 +1,7 @@
 // Runs one duel under 2005 rules. Knows nothing about the interface: it asks each
 // player for decisions through `ask[p](question, context)`.
 import createCore, {
+  cardMatchesOpcode,
   OcgDuelMode, OcgHintType, OcgLocation as Loc, OcgMessageType as M, OcgPosition as Pos,
   OcgProcessResult as Status, OcgQueryFlags as Q,
 } from "ocgcore-wasm";
@@ -31,6 +32,9 @@ function toEngineCard(r) {
     attack: r.atk, defense: r.def, lscale: 0, rscale: 0, link_marker: 0,
   };
 }
+
+// The cards that may be named when an effect asks to declare one. Some effects ask for a monster, a Spell, a Type and so on.
+export const declarable = (data, opcodes) => Object.values(data.cards).filter((c) => !(c.type & 0x4000) && cardMatchesOpcode(toEngineCard(c), opcodes));
 
 // Prompt text: system strings, or a card's own numbered strings.
 export function describe(data, desc) {
@@ -69,9 +73,12 @@ export function replayDuel({ data, record, onEvents }) {
 const FLAGS = Q.CODE | Q.POSITION | Q.ATTACK | Q.DEFENSE | Q.IS_PUBLIC | Q.COUNTERS;
 let corePromise;
 
-// `rules`: MODE_GOAT (2005), MODE_MR1 (2008, adds Synchros) or MODE_MR2 (2011).
+// Decks of Duel Monsters cards play by the 2005 rules. Any GX or 5D's card brings the 2008 ones, which have Synchros.
+export const rulesFor = (data, decks) => (decks.some((d) => [...d.main, ...d.extra].some((id) => data.cards[id].era > 1)) ? "MODE_MR1" : "MODE_GOAT");
+
+// `rules`: MODE_GOAT (2005), MODE_MR1 (2008, adds Synchros) or MODE_MR2 (2011). Left out, the decks decide.
 // The result's `winner` is 0, 1, 2 for a draw, or null if the duel broke off. `stopped` names the limit that ended it.
-export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = Date.now(), rules = "MODE_GOAT", limits = LIMITS }) {
+export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = Date.now(), rules = rulesFor(data, decks), limits = LIMITS }) {
   const core = await (corePromise ??= createCore({ sync: true }));
   const rand = rng(seed), problems = [], record = { seed, rules, limits, decks, answers: [] };
   const team = { startingLP: 8000, startingDrawCount: 5, drawCountPerTurn: 1 };

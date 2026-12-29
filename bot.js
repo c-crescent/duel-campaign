@@ -1,6 +1,6 @@
 // The CPU player. It only sees what `context.view` shows it, so it never peeks at your cards.
 import { OcgResponseType as R, SelectBattleCMDAction as Battle, SelectIdleCMDAction as Idle } from "ocgcore-wasm";
-import { Loc, M, Pos, isFaceDown, sumIsValid } from "./engine.js";
+import { Loc, M, Pos, declarable, isFaceDown, sumIsValid } from "./engine.js";
 
 const T = { MONSTER: 1, SPELL: 2, TRAP: 4, EFFECT: 0x20, RITUAL: 0x80, QUICK: 0x10000, EQUIP: 0x40000, FIELD: 0x80000, FLIP: 0x200000 };
 // What a card is for is in data.cards[…].role, worked out by card-roles.mjs. These roles point at the other side's cards.
@@ -16,7 +16,7 @@ export function makeBot(data, skill, rand) {
   const alive = (zone) => zone.filter(Boolean);
   const inAttack = (c) => (c.position & Pos.ATTACK) !== 0;
   // Cards are declared by their original passcode.
-  const all = Object.values(data.cards), anyName = () => { const c = all[roll(all.length)]; return c.alias || c.id; };
+  const anyName = (m) => { const all = declarable(data, m.opcodes), c = all[roll(all.length)]; return c.alias || c.id; };
   let turn = -1, used = {}, attacker = null, asked = 0;
 
   // What a monster threatens us with / how hard it is to beat.
@@ -229,12 +229,12 @@ export function makeBot(data, skill, rand) {
         const options = bits(m.available), count = (r) => alive(v.opp.monsters).filter((c) => BigInt(card(c)?.race ?? 0) === r).length;
         return { type: R.ANNOUNCE_RACE, races: options.sort((a, b) => count(b) - count(a)).slice(0, m.count) };
       }
-      case M.ANNOUNCE_CARD: return { type: R.ANNOUNCE_CARD, card: anyName() };
+      case M.ANNOUNCE_CARD: return { type: R.ANNOUNCE_CARD, card: anyName(m) };
       default: return automatic(m);
     }
   }
   return async (m, ctx) => {
-    if (ctx.retries) return m.type === M.ANNOUNCE_CARD ? { type: R.ANNOUNCE_CARD, card: anyName() } : decline(m) ?? fallback(m, rand);
+    if (ctx.retries) return m.type === M.ANNOUNCE_CARD ? { type: R.ANNOUNCE_CARD, card: anyName(m) } : decline(m) ?? fallback(m, rand);
     return answer(m, ctx);
   };
 }

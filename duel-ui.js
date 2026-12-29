@@ -1,6 +1,6 @@
 // The duel screen. It draws what `context.view` allows, and turns clicks into answers for the engine.
 import { OcgResponseType as R, SelectBattleCMDAction as Battle, SelectIdleCMDAction as Idle } from "ocgcore-wasm";
-import { Loc, M, Pos, cardKey, describe, isFaceDown, sumIsValid } from "./engine.js";
+import { Loc, M, Pos, cardKey, declarable, describe, isFaceDown, sumIsValid } from "./engine.js";
 import { automatic, bits } from "./bot.js";
 import { hostDuel } from "./duel-host.js";
 import { attributeName, cardBack, cardPicture, h, isMonster, positionText, raceName, stat, typeLine } from "./card-ui.js";
@@ -422,7 +422,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
       case M.ANNOUNCE_NUMBER:
         return { buttons: m.options.map((n, value) => ({ label: `${n}`, act: () => reply({ type: R.ANNOUNCE_NUMBER, value }) })), message: () => hinted("Declare a number") };
       case M.ANNOUNCE_CARD: {
-        const names = Object.values(data.cards).filter((d) => !(d.type & 0x4000)).sort((a, b) => a.name.localeCompare(b.name)), results = h("div.buttons");
+        const names = declarable(data, m.opcodes).sort((a, b) => a.name.localeCompare(b.name)), results = h("div.buttons");
         const search = h("input", { type: "search", id: "card-search", "aria-label": "Card name", placeholder: "Type a card name", autocomplete: "off", oninput: () => list() });
         const list = () => results.replaceChildren(...names.filter((d) => d.name.toLowerCase().includes(search.value.trim().toLowerCase())).slice(0, 8)
           .map((d) => button(d.name, () => reply({ type: R.ANNOUNCE_CARD, card: d.alias || d.id }))));
