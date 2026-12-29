@@ -55,114 +55,114 @@ export const packs = [
 
 // Opponents open in pairs (tiers). The last one ends the campaign. `skill` runs from 0 (careless) to 1 (no deliberate mistakes).
 export const opponents = [
-  { id: "pim", name: "Pim", place: "The newsstand", tier: 1, skill: 0.3, first: 800, repeat: 400,
+  { id: "pim", name: "Pim", place: "The newsstand", tier: 1, skill: 0.3, first: 400, repeat: 150,
     line: "I read every rulebook we sell. Well, the first pages.",
     deck: `3 Skull Red Bird|3 Uraby|2 Hitotsu-Me Giant|3 Beaver Warrior|2 Celtic Guardian|2 Silver Fang|2 Mammoth Graveyard
       |3 Tyhone|2 Kurama|2 Armored Starfish|2 Lesser Dragon|2 Turtle Tiger|1 Misairuzame|1 Spike Seadra
       |2 Mountain|2 Red Medicine|2 Hinotama|1 Fissure|1 Legendary Sword|2 Trap Hole` },
-  { id: "marrow", name: "Old Marrow", place: "The chapel yard", tier: 1, skill: 0.4, first: 800, repeat: 420,
+  { id: "marrow", name: "Old Marrow", place: "The chapel yard", tier: 1, skill: 0.4, first: 400, repeat: 150,
     line: "Speak up. Most of my regulars don't.",
     deck: `3 Armored Zombie|3 The 13th Grave|2 Skull Servant|3 Dragon Zombie|3 Witty Phantom|2 Fiend Reflection #2
       |2 Dark King of the Abyss|2 Feral Imp|3 Mystic Clown|1 Man-Eater Bug|1 Reaper of the Cards|3 Magical Ghost
       |3 Yami|2 Gravedigger Ghoul|2 Violet Crystal|1 Dark Hole|1 Fissure|2 Trap Hole|1 Call of the Haunted` },
-  { id: "bramble", name: "Bramble", place: "The overgrown park", tier: 2, skill: 0.55, first: 1200, repeat: 540,
+  { id: "bramble", name: "Bramble", place: "The overgrown park", tier: 2, skill: 0.55, first: 600, repeat: 200,
     line: "Mind where you step. Some of these are mine.",
     deck: `3 Girochin Kuwagata|2 Flying Kamakiri #2|3 Flying Kamakiri #1|2 Killer Needle|2 Insect Soldiers of the Sky
       |2 Kumootoko|2 Jirai Gumo|2 Man-Eater Bug|1 Hunter Spider|1 Basic Insect|2 Gazelle the King of Mythical Beasts|2 Pale Beast
       |3 Forest|2 Laser Cannon Armor|1 Insect Barrier|1 Fissure|1 Dark Hole|1 Tribute to The Doomed|1 Raigeki
       |2 Eatgaboon|2 Trap Hole|2 Waboku` },
-  { id: "brine", name: "Captain Brine", place: "The harbour", tier: 2, skill: 0.6, first: 1200, repeat: 560,
+  { id: "brine", name: "Captain Brine", place: "The harbour", tier: 2, skill: 0.6, first: 600, repeat: 200,
     line: "The tide's with me. It usually is.",
     deck: `3 7 Colored Fish|3 Great White|1 Skull Mariner|3 High Tide Gyojin|2 Fire Kraken|2 Mother Grizzly
       |2 The Legendary Fisherman|2 Aqua Madoor|2 Island Turtle|1 Bottom Dweller|1 Penguin Knight|1 Metal Fish|1 Man-Eater Bug
       |3 Umi|1 Umiiruka|1 Power of Kaishin|1 Fissure|1 Mystical Space Typhoon|1 Raigeki|1 Pot of Greed|1 Tribute to The Doomed
       |2 Trap Hole|2 Waboku|2 Reinforcements` },
-  { id: "vesper", name: "Vesper", place: "The clock tower", tier: 3, skill: 0.75, first: 1600, repeat: 700,
+  { id: "vesper", name: "Vesper", place: "The clock tower", tier: 3, skill: 0.75, first: 800, repeat: 275,
     line: "You climbed all those stairs to lose?",
     deck: `3 Harpie Lady|2 Harpie Lady Sisters|2 Blue-Winged Crown|3 Sky Scout|2 Skull Red Bird|3 Whiptail Crow|1 Cyber Falcon
       |1 Hayabusa Knight|1 Sonic Bird|3 Flying Kamakiri #1|1 Man-Eater Bug|1 Sangan
       |2 Elegant Egotist|2 Mountain|2 Rising Air Current|1 Mystical Space Typhoon|1 Heavy Storm|1 Pot of Greed|1 Raigeki
       |2 Rush Recklessly|1 Mirror Force|2 Trap Hole|1 Call of the Haunted|1 Magic Jammer` },
-  { id: "embers", name: "Ash and Ember", place: "The glassworks", tier: 3, skill: 0.75, first: 1600, repeat: 720,
+  { id: "embers", name: "Ash and Ember", place: "The glassworks", tier: 3, skill: 0.75, first: 800, repeat: 275,
     line: "We finish each other's opponents.",
     deck: `3 UFO Turtle|3 Darkfire Soldier #1|2 Darkfire Soldier #2|1 Mr. Volcano|1 Tyhone #2|2 Giant Germ|1 Fireyarou
       |1 Jigen Bakudan|1 Princess of Tsurugi|1 Cannon Soldier|1 Flame Champion|1 Twin-Headed Fire Dragon|2 Nimble Momonga
       |3 Ookazi|3 Tremendous Fire|2 Hinotama|2 Final Flame|2 Molten Destruction|1 Pot of Greed|1 Dark Hole
       |2 Waboku|1 Messenger of Peace|2 Just Desserts|1 Mirror Force` },
-  { id: "cog", name: "Professor Cog", place: "The tram depot", tier: 4, skill: 0.9, first: 2400, repeat: 900,
+  { id: "cog", name: "Professor Cog", place: "The tram depot", tier: 4, skill: 0.9, first: 1200, repeat: 350,
     line: "I have calculated your odds. I'll be kind and keep them to myself.",
     deck: `3 Oni Tank T-34|3 Overdrive|2 Gradius|2 Cannon Soldier|1 Jinzo|1 Giga-Tech Wolf|1 Slot Machine|1 Barrel Dragon
       |1 Launcher Spider|2 Cyber Falcon|2 Gearfried the Iron Knight|2 Goblin Attack Force|1 Sangan
       |1 Limiter Removal|3 Machine Conversion Factory|1 Pot of Greed|1 Raigeki|1 Mystical Space Typhoon|1 Heavy Storm
       |1 Premature Burial|1 Snatch Steal|1 Change of Heart|1 Nobleman of Crossout|1 Mirror Force|1 Call of the Haunted
       |2 Trap Hole|1 Waboku|1 Dust Tornado` },
-  { id: "ovid", name: "Ovid", place: "The bakery, before dawn", tier: 4, skill: 1, first: 2400, repeat: 900,
+  { id: "ovid", name: "Ovid", place: "The bakery, before dawn", tier: 4, skill: 1, first: 1200, repeat: 350,
     line: "Been up since three. So have they.",
     deck: `3 Berserk Gorilla|3 Enraged Battle Ox|3 Bazoo the Soul-Eater|2 Big-Tusked Mammoth|3 Giant Rat|2 King Tiger Wanghu|2 Gazelle the King of Mythical Beasts
       |1 Exiled Force|1 Breaker the Magical Warrior|2 Wild Nature's Release|2 Rush Recklessly|2 Enemy Controller|1 Pot of Greed|1 Snatch Steal
       |1 Heavy Storm|1 Mystical Space Typhoon|2 Smashing Ground|1 Nobleman of Crossout|1 Mirror Force|1 Ring of Destruction|2 Sakuretsu Armor
       |1 Torrential Tribute|2 Bottomless Trap Hole` },
-  { id: "bex", name: "Ferrywoman Bex", place: "The last ferry", tier: 5, skill: 1, first: 3000, repeat: 1000,
+  { id: "bex", name: "Ferrywoman Bex", place: "The last ferry", tier: 5, skill: 1, first: 1500, repeat: 375,
     line: "Fare first. The river doesn't give change.",
     deck: `3 Mother Grizzly|2 Mobius the Frost Monarch|2 7 Colored Fish|2 Gagagigo|2 Amphibious Bugroth MK-3|2 Sea Serpent Warrior of Darkness|1 Levia-Dragon - Daedalus
       |2 Yomi Ship|2 The Legendary Fisherman|1 Sangan|1 Breaker the Magical Warrior|1 Tribe-Infecting Virus|3 A Legendary Ocean|2 Salvage
       |1 Pot of Greed|1 Mystical Space Typhoon|1 Heavy Storm|2 Smashing Ground|2 Sakuretsu Armor|1 Mirror Force|1 Torrential Tribute
       |1 Ring of Destruction|1 Gravity Bind|1 Waboku|2 Bottomless Trap Hole` },
-  { id: "hollis", name: "Hollis", place: "The quarry", tier: 5, skill: 1, first: 3000, repeat: 1000,
+  { id: "hollis", name: "Hollis", place: "The quarry", tier: 5, skill: 1, first: 1500, repeat: 375,
     line: "Stone first. Questions after.",
     deck: `3 Gemini Elf|3 Giant Soldier of Stone|2 Giant Rat|1 Exiled Force|2 Mad Dog of Darkness|2 Giant Orc|1 Man-Eater Bug
       |2 Big Shield Gardna|2 Goblin Attack Force|1 Sangan|2 Hyozanryu|1 Jinzo|1 Zombyra the Dark|2 Rush Recklessly
       |2 Axe of Despair|1 Smashing Ground|1 Hammer Shot|1 Fissure|1 Pot of Greed|1 Nobleman of Crossout|1 Mystical Space Typhoon
       |1 Heavy Storm|2 Sakuretsu Armor|2 Trap Hole|1 Mirror Force|1 Torrential Tribute` },
-  { id: "anwen", name: "Keeper Anwen", place: "The lighthouse", tier: 6, skill: 1, first: 3200, repeat: 1100,
+  { id: "anwen", name: "Keeper Anwen", place: "The lighthouse", tier: 6, skill: 1, first: 1600, repeat: 425,
     line: "The light goes round. Sooner or later it finds you.",
     deck: `1 Black Luster Soldier - Envoy of the Beginning|2 Chaos Sorcerer|3 Shining Angel|3 Mystic Tomato|1 D.D. Warrior Lady|1 Spirit Reaper|2 D.D. Assailant|2 Magician of Faith
       |1 Breaker the Magical Warrior|1 Sangan|1 Jinzo|2 Asura Priest|1 Exiled Force|1 Pot of Greed|1 Graceful Charity
       |1 Delinquent Duo|1 Snatch Steal|1 Premature Burial|1 Heavy Storm|1 Mystical Space Typhoon|2 Smashing Ground|2 Book of Moon
       |1 Mirror Force|1 Ring of Destruction|1 Torrential Tribute|1 Call of the Haunted|2 Sakuretsu Armor|2 Bottomless Trap Hole` },
-  { id: "sable", name: "Sable", place: "The shuttered clinic", tier: 6, skill: 1, first: 3200, repeat: 1100,
+  { id: "sable", name: "Sable", place: "The shuttered clinic", tier: 6, skill: 1, first: 1600, repeat: 425,
     line: "Hold still. Dragons can smell movement.",
     deck: `3 Masked Dragon|3 Element Dragon|1 Twin-Headed Behemoth|1 Red-Eyes Black Dragon|2 Kaiser Glider|2 Spear Dragon|2 Luster Dragon|1 Tyrant Dragon
       |2 Armed Dragon LV5|2 Armed Dragon LV3|1 Red-Eyes Darkness Dragon|1 Sangan|2 Stamping Destruction|1 Pot of Greed|1 Graceful Charity
       |1 Monster Reborn|1 Snatch Steal|1 Heavy Storm|1 Mystical Space Typhoon|2 Smashing Ground|2 Enemy Controller|1 Mirror Force
       |1 Ring of Destruction|2 Sakuretsu Armor|1 Torrential Tribute|2 Widespread Ruin` },
-  { id: "quill", name: "Quill", place: "The reading room", tier: 7, skill: 1, first: 3600, repeat: 1200,
+  { id: "quill", name: "Quill", place: "The reading room", tier: 7, skill: 1, first: 1800, repeat: 450,
     line: "Quietly, please. You may lose as loudly as you like outside.",
     deck: `2 Mobius the Frost Monarch|2 Thestalos the Firestorm Monarch|1 Zaborg the Thunder Monarch|1 Jinzo|3 Magician of Faith|2 Spirit Reaper|3 Mystic Tomato
       |1 Sinister Serpent|1 Cyber Jar|1 Breaker the Magical Warrior|1 Sangan|1 D.D. Warrior Lady|1 Exiled Force|2 Soul Exchange|1 Pot of Greed|1 Graceful Charity
       |1 Delinquent Duo|1 Snatch Steal|1 Premature Burial|1 Heavy Storm|1 Mystical Space Typhoon|2 Nobleman of Crossout|2 Scapegoat
       |1 Mirror Force|1 Ring of Destruction|1 Torrential Tribute|1 Call of the Haunted|2 Sakuretsu Armor|1 Dust Tornado` },
-  { id: "oriel", name: "Madame Oriel", place: "The little theatre", tier: 7, skill: 1, first: 3600, repeat: 1200,
+  { id: "oriel", name: "Madame Oriel", place: "The little theatre", tier: 7, skill: 1, first: 1800, repeat: 450,
     line: "Watch the hand, darling. No, the other one.",
     deck: `3 Skilled Dark Magician|2 Apprentice Magician|2 Old Vindictive Magician|3 Magician of Faith|1 Breaker the Magical Warrior|1 Dark Magician|1 Dark Magician Girl
       |2 Gemini Elf|1 Kycoo the Ghost Destroyer|2 Mystical Elf|1 Jinzo|1 Sangan|1 Gemini Elf|2 Rush Recklessly
       |1 Pot of Greed|1 Raigeki|1 Dark Hole|1 Swords of Revealing Light|1 Premature Burial|1 Mystical Space Typhoon|1 Heavy Storm
       |1 Book of Moon|2 Sakuretsu Armor|1 Mirror Force|1 Magic Cylinder|1 Torrential Tribute|1 Waboku|2 Smashing Ground
       |1 Call of the Haunted` },
-  { id: "ilse", name: "Doctor Ilse", place: "The observatory", tier: 8, skill: 1, first: 4000, repeat: 1300,
+  { id: "ilse", name: "Doctor Ilse", place: "The observatory", tier: 8, skill: 1, first: 2000, repeat: 500,
     line: "I have seen how this ends. It is quite small from up here.",
     deck: `3 Mystic Tomato|2 Newdoria|1 Sangan|1 Witch of the Black Forest|2 Don Zaloog|1 Dark Necrofear|2 Kycoo the Ghost Destroyer
       |2 Gemini Elf|1 Jinzo|2 Summoned Skull|2 Spirit Reaper|1 Dark Ruler Ha Des|2 Nobleman of Crossout|1 Delinquent Duo
       |1 The Forceful Sentry|1 Confiscation|1 Change of Heart|1 Snatch Steal|1 Pot of Greed|1 Graceful Charity|1 Dark Hole
       |2 Smashing Ground|2 Bottomless Trap Hole|1 Mirror Force|1 Ring of Destruction|2 Sakuretsu Armor|1 Torrential Tribute|1 Dust Tornado` },
-  { id: "tansy", name: "Tansy", place: "The greenhouses", tier: 8, skill: 1, first: 4000, repeat: 1300,
+  { id: "tansy", name: "Tansy", place: "The greenhouses", tier: 8, skill: 1, first: 2000, repeat: 500,
     line: "I raise tomatoes and soldiers. Both need pruning.",
     deck: `1 D.D. Warrior Lady|2 Gearfried the Iron Knight|2 D.D. Assailant|1 Exiled Force|2 Marauding Captain|3 Mataza the Zapper|2 Blade Knight|2 Goblin Attack Force
       |2 Mystic Swordsman LV2|2 Don Zaloog|1 Sangan|1 Command Knight|2 Reinforcement of the Army|1 The Warrior Returning Alive|1 Lightning Blade
       |2 Smashing Ground|1 Pot of Greed|1 Raigeki|1 Snatch Steal|1 Mystical Space Typhoon|1 Heavy Storm|1 Nobleman of Crossout
       |2 Sakuretsu Armor|1 Mirror Force|1 Ring of Destruction|1 Torrential Tribute|1 Call of the Haunted|1 Dust Tornado` },
-  { id: "rook", name: "Rook", place: "The night foundry", tier: 9, skill: 1, first: 4400, repeat: 1400,
+  { id: "rook", name: "Rook", place: "The night foundry", tier: 9, skill: 1, first: 2200, repeat: 525,
     line: "Nothing in my furnace stays gone.",
     deck: `3 Pyramid Turtle|2 Vampire Lord|2 Ryu Kokki|2 Spirit Reaper|2 Regenerating Mummy|3 Dragon Zombie|3 Armored Zombie
       |1 Despair from the Dark|1 Sangan|1 Breaker the Magical Warrior|2 Book of Life|2 Call of the Mummy|1 Pot of Greed|1 Graceful Charity
       |1 Monster Reborn|1 Premature Burial|1 Heavy Storm|1 Mystical Space Typhoon|2 Smashing Ground|2 Book of Moon|1 Mirror Force
       |1 Call of the Haunted|2 Sakuretsu Armor|1 Torrential Tribute|1 Dust Tornado` },
-  { id: "juggler", name: "The Juggler", place: "The closed fairground", tier: 9, skill: 1, first: 4400, repeat: 1400,
+  { id: "juggler", name: "The Juggler", place: "The closed fairground", tier: 9, skill: 1, first: 2200, repeat: 525,
     line: "Three in the air. Catch whichever burns least.",
     deck: `3 Des Koala|3 Stealth Bird|2 Lava Golem|2 Princess of Tsurugi|3 Giant Germ|2 Spirit Reaper|2 Nimble Momonga
       |1 Sangan|1 Magician of Faith|2 Wave-Motion Cannon|2 Level Limit - Area B|1 Messenger of Peace|2 Ookazi|1 Swords of Revealing Light
       |1 Pot of Greed|3 Secret Barrel|3 Just Desserts|1 Gravity Bind|1 Ring of Destruction|2 Ojama Trio|1 Magic Cylinder|1 Dark Hole` },
-  { id: "curator", name: "The Curator", place: "The museum, after hours", tier: 10, skill: 1, first: 5500, repeat: 1600,
+  { id: "curator", name: "The Curator", place: "The museum, after hours", tier: 10, skill: 1, first: 2750, repeat: 600,
     line: "Every card in this building was won. Yours will look well by the window.",
     deck: `3 La Jinn the Mystical Genie of the Lamp|2 Gearfried the Iron Knight|2 Goblin Attack Force|2 Summoned Skull|1 Jinzo
       |1 Sangan|1 Witch of the Black Forest|3 Mystic Tomato|2 Magician of Faith|1 Man-Eater Bug|1 Wall of Illusion
@@ -170,7 +170,7 @@ export const opponents = [
       |1 Mystical Space Typhoon|1 Heavy Storm|1 Delinquent Duo|2 Nobleman of Crossout|1 Axe of Despair|1 Swords of Revealing Light
       |1 Mirror Force|1 Call of the Haunted|1 Magic Jammer|2 Trap Hole|2 Dust Tornado` },
   { id: "founder", name: "The Founder", place: "The museum's locked wing", tier: 10,
-    end: "That is where it began. It did not end there. Go and see what came next.", skill: 1, first: 8000, repeat: 2000,
+    end: "That is where it began. It did not end there. Go and see what came next.", skill: 1, first: 4000, repeat: 750,
     line: "I printed the first card in this city. Show me what became of it.",
     deck: `1 Black Luster Soldier - Envoy of the Beginning|1 Jinzo|1 Sangan|1 Witch of the Black Forest|3 La Jinn the Mystical Genie of the Lamp|2 Goblin Attack Force|3 Berserk Gorilla
       |2 Gemini Elf|3 Mystic Tomato|1 Breaker the Magical Warrior|1 Pot of Greed|1 Graceful Charity|1 Delinquent Duo|1 Snatch Steal
@@ -178,56 +178,56 @@ export const opponents = [
       |2 Nobleman of Crossout|2 Smashing Ground|1 Mirror Force|1 Ring of Destruction|1 Torrential Tribute|1 Call of the Haunted|2 Sakuretsu Armor
       |1 Dust Tornado` },
   // GX
-  { id: "otto", name: "Otto", place: "The pig market", tier: 11, skill: 1, first: 4000, repeat: 1400,
+  { id: "otto", name: "Otto", place: "The pig market", tier: 11, skill: 1, first: 2000, repeat: 525,
     line: "Don't laugh. There are three of them and one of you.",
     deck: `3 Ojama Green|3 Ojama Yellow|3 Ojama Black|3 V-Tiger Jet|3 W-Wing Catapult|3 X-Head Cannon|2 Y-Dragon Head|2 Z-Metal Tank|1 Sangan
       |3 Polymerization|3 Ojama Delta Hurricane!!|2 Ojamagic|1 Pot of Greed|1 Heavy Storm|1 Mystical Space Typhoon|2 Smashing Ground
       |1 Mirror Force|2 Sakuretsu Armor|1 Torrential Tribute`,
     extra: `2 Ojama King|1 Ojama Knight|2 VW-Tiger Catapult|2 XY-Dragon Cannon|2 XYZ-Dragon Cannon` },
-  { id: "nell", name: "Nell", place: "The comic shop", tier: 11, skill: 1, first: 4000, repeat: 1400,
+  { id: "nell", name: "Nell", place: "The comic shop", tier: 11, skill: 1, first: 2000, repeat: 525,
     line: "Every hero needs a first issue.",
     deck: `3 Elemental HERO Avian|3 Elemental HERO Burstinatrix|2 Elemental HERO Clayman|3 Elemental HERO Sparkman|2 Elemental HERO Bladedge|2 Wroughtweiler
       |1 Elemental HERO Bubbleman|1 Sangan|1 Breaker the Magical Warrior|3 Polymerization|2 E - Emergency Call|2 R - Righteous Justice|2 Skyscraper
       |1 Pot of Greed|1 Mystical Space Typhoon|2 Smashing Ground|1 Hero Signal|2 A Hero Emerges|1 Mirror Force|2 Sakuretsu Armor|1 Torrential Tribute|1 Heavy Storm|1 Dust Tornado`,
     extra: `2 Elemental HERO Flame Wingman|2 Elemental HERO Thunder Giant|1 Elemental HERO Rampart Blaster|1 Elemental HERO Tempest|1 Elemental HERO Wildedge|1 Elemental HERO Shining Flare Wingman` },
-  { id: "kiln", name: "The Stoker", place: "The boiler house", tier: 12, skill: 1, first: 4200, repeat: 1500,
+  { id: "kiln", name: "The Stoker", place: "The boiler house", tier: 12, skill: 1, first: 2100, repeat: 575,
     line: "Keep your shells dry. I never do.",
     deck: `3 Volcanic Shell|3 Volcanic Rocket|3 Volcanic Scattershot|3 Volcanic Slicer|2 Volcanic Counter|3 UFO Turtle|2 Volcanic Doomfire|1 Sangan
       |3 Blaze Accelerator|2 Tri-Blaze Accelerator|3 Wild Fire|2 Molten Destruction|1 Pot of Greed|1 Heavy Storm|1 Mystical Space Typhoon|2 Smashing Ground
       |1 Mirror Force|2 Sakuretsu Armor|1 Torrential Tribute|1 Ring of Destruction` },
-  { id: "vane", name: "Mr. Vane", place: "The pawnshop", tier: 12, skill: 1, first: 4200, repeat: 1500,
+  { id: "vane", name: "Mr. Vane", place: "The pawnshop", tier: 12, skill: 1, first: 2100, repeat: 575,
     line: "I hold things for people. Some never come back for them.",
     deck: `3 Destiny HERO - Doom Lord|3 Destiny HERO - Diamond Dude|3 Destiny HERO - Defender|2 Destiny HERO - Dogma|3 Destiny HERO - Fear Monger|2 Destiny HERO - Dasher|2 Destiny HERO - Malicious|1 Destiny HERO - Plasma
       |2 Elemental HERO Stratos|1 Sangan|2 D - Time|3 Destiny Draw|1 Pot of Greed|1 Graceful Charity|1 Heavy Storm|1 Mystical Space Typhoon|2 Smashing Ground
       |2 D - Shield|1 Mirror Force|2 Sakuretsu Armor|1 Torrential Tribute|1 Ring of Destruction` },
-  { id: "marisol", name: "Marisol", place: "The jeweller's window", tier: 13, skill: 1, first: 4400, repeat: 1600,
+  { id: "marisol", name: "Marisol", place: "The jeweller's window", tier: 13, skill: 1, first: 2200, repeat: 600,
     line: "Seven stones, seven friends. Do try to break one.",
     deck: `3 Crystal Beast Sapphire Pegasus|3 Crystal Beast Ruby Carbuncle|3 Crystal Beast Topaz Tiger|2 Crystal Beast Amethyst Cat|2 Crystal Beast Emerald Tortoise
       |2 Crystal Beast Amber Mammoth|2 Crystal Beast Cobalt Eagle|1 Sangan|3 Crystal Beacon|3 Rare Value|2 Crystal Blessing|2 Crystal Abundance|3 Ancient City - Rainbow Ruins
       |1 Pot of Greed|1 Heavy Storm|1 Mystical Space Typhoon|2 Sakuretsu Armor|1 Mirror Force|1 Torrential Tribute|2 Dust Tornado` },
-  { id: "sorrel", name: "Sorrel", place: "The cellar bar", tier: 13, skill: 1, first: 4400, repeat: 1600,
+  { id: "sorrel", name: "Sorrel", place: "The cellar bar", tier: 13, skill: 1, first: 2200, repeat: 600,
     line: "Throw something away. It's how we make friends down here.",
     deck: `3 Sillva, Warlord of Dark World|3 Goldd, Wu-Lord of Dark World|3 Beiige, Vanguard of Dark World|3 Broww, Huntsman of Dark World|2 Brron, Mad King of Dark World
       |2 Scarr, Scout of Dark World|1 Zure, Knight of Dark World|2 Armageddon Knight|1 Sangan|3 Dark World Dealings|3 Dark World Lightning|2 Gateway to Dark World
       |1 Card Destruction|1 Bottomless Trap Hole|1 Pot of Greed|1 Graceful Charity|1 Heavy Storm|1 Mystical Space Typhoon|1 Mirror Force|2 Sakuretsu Armor|1 Torrential Tribute|2 Dust Tornado` },
-  { id: "hale", name: "Sergeant Hale", place: "The drill ground", tier: 14, skill: 1, first: 4600, repeat: 1700,
+  { id: "hale", name: "Sergeant Hale", place: "The drill ground", tier: 14, skill: 1, first: 2300, repeat: 650,
     line: "Fight, withdraw, send in the next one. Simple.",
     deck: `3 Gladiator Beast Laquari|3 Gladiator Beast Murmillo|3 Gladiator Beast Hoplomus|2 Gladiator Beast Darius|2 Gladiator Beast Bestiari|2 Gladiator Beast Secutor
       |3 Test Tiger|2 Gladiator Beast Equeste|1 Sangan|3 Gladiator Proving Ground|2 Gladiator Beast War Chariot|2 Smashing Ground|1 Heavy Storm|1 Mystical Space Typhoon
       |1 Pot of Avarice|2 Sakuretsu Armor|1 Mirror Force|1 Torrential Tribute|2 Dust Tornado|1 Ring of Destruction|2 Bottomless Trap Hole`,
     extra: `3 Gladiator Beast Gyzarus|2 Gladiator Beast Heraklinos` },
-  { id: "gus", name: "Gus", place: "The junkyard", tier: 14, skill: 1, first: 4600, repeat: 1700,
+  { id: "gus", name: "Gus", place: "The junkyard", tier: 14, skill: 1, first: 2300, repeat: 650,
     line: "They were scrap when I found them. Look at them now.",
     deck: `3 Cyber Dragon|3 Proto-Cyber Dragon|3 Ancient Gear Soldier|2 Ancient Gear Beast|2 Ancient Gear Golem|2 Ancient Gear|2 Steamroid|2 Drillroid
       |3 Gyroid|1 Sangan|1 Jinzo|1 Power Bond|2 Ancient Gear Castle|1 Limiter Removal|1 Pot of Greed|1 Heavy Storm|1 Mystical Space Typhoon|2 Smashing Ground
       |1 Mirror Force|2 Sakuretsu Armor|1 Torrential Tribute|2 Dust Tornado|1 Ring of Destruction`,
     extra: `3 Cyber Twin Dragon|3 Cyber End Dragon` },
-  { id: "celeste", name: "Celeste", place: "The planetarium", tier: 15, skill: 1, first: 5000, repeat: 1800,
+  { id: "celeste", name: "Celeste", place: "The planetarium", tier: 15, skill: 1, first: 2500, repeat: 675,
     line: "Every light up there has already gone. Attack anyway.",
     deck: `3 Cyber Dragon|2 Caius the Shadow Monarch|2 Raiza the Storm Monarch|2 Thestalos the Firestorm Monarch|3 Treeborn Frog|3 Snipe Hunter|2 D.D. Crow|3 Mystic Tomato|2 Elemental HERO Stratos|1 Gorz the Emissary of Darkness
       |1 Sangan|2 Soul Exchange|1 Brain Control|1 Pot of Greed|1 Graceful Charity|1 Snatch Steal|1 Heavy Storm|1 Mystical Space Typhoon|2 Smashing Ground
       |1 Mirror Force|2 Sakuretsu Armor|1 Torrential Tribute|2 Bottomless Trap Hole` },
-  { id: "headmaster", name: "The Headmaster", place: "The empty academy", tier: 15, skill: 1, first: 9000, repeat: 2400,
+  { id: "headmaster", name: "The Headmaster", place: "The empty academy", tier: 15, skill: 1, first: 4500, repeat: 900,
     end: "Class dismissed. The older students are waiting at the depot gates.",
     line: "Term is over. You are the last one left to examine.",
     deck: `3 Cyber Dragon|2 Elemental HERO Stratos|3 Destiny HERO - Diamond Dude|2 Destiny HERO - Malicious|3 Elemental HERO Neos|2 Neo-Spacian Aqua Dolphin|2 Mystic Tomato|2 Treeborn Frog|1 Gorz the Emissary of Darkness|1 Sangan
@@ -235,51 +235,51 @@ export const opponents = [
       |1 Mirror Force|1 Ring of Destruction|1 Torrential Tribute|2 Bottomless Trap Hole`,
     extra: `2 Elemental HERO The Shining|2 Elemental HERO Absolute Zero|1 Cyber Twin Dragon` },
   // 5D's
-  { id: "dot", name: "Courier Dot", place: "The depot gates", tier: 16, skill: 1, first: 5000, repeat: 1700,
+  { id: "dot", name: "Courier Dot", place: "The depot gates", tier: 16, skill: 1, first: 2500, repeat: 650,
     line: "Signed, sealed, synchronised.",
     deck: `3 Junk Synchron|3 Speed Warrior|2 Quillbolt Hedgehog|2 Sonic Chick|2 Turbo Synchron|3 Rockstone Warrior|2 Tuningware|3 Max Warrior|2 Nitro Synchron|1 Sangan
       |3 Tuning|2 Junk Box|1 Monster Reborn|1 Heavy Storm|1 Mystical Space Typhoon|2 Smashing Ground|1 Mirror Force|2 Sakuretsu Armor|1 Torrential Tribute|2 Scrap-Iron Scarecrow|1 Dust Tornado`,
     extra: `3 Junk Warrior|2 Armory Arm|1 Nitro Warrior|2 Turbo Warrior|1 Stardust Dragon|1 Colossal Fighter` },
-  { id: "flint", name: "Flint", place: "The breaker's yard", tier: 16, skill: 1, first: 5000, repeat: 1700,
+  { id: "flint", name: "Flint", place: "The breaker's yard", tier: 16, skill: 1, first: 2500, repeat: 650,
     line: "Break it first. It comes back better.",
     deck: `3 Scrap Beast|3 Scrap Chimera|3 Scrap Goblin|2 Scrap Golem|3 Scrap Soldier|2 Scrap Searcher|3 Cyber Dragon|1 Sangan|2 Plaguespreader Zombie
       |3 Scrapyard|3 Scrapstorm|1 Monster Reborn|1 Heavy Storm|1 Mystical Space Typhoon|2 Smashing Ground|1 Mirror Force|2 Sakuretsu Armor|1 Torrential Tribute|1 Dust Tornado|2 Bottomless Trap Hole`,
     extra: `3 Scrap Dragon|2 Scrap Archfiend|2 Stardust Dragon|1 Colossal Fighter` },
-  { id: "marshal", name: "The Marshal", place: "The circuit, after the race", tier: 17, skill: 1, first: 5200, repeat: 1800,
+  { id: "marshal", name: "The Marshal", place: "The circuit, after the race", tier: 17, skill: 1, first: 2600, repeat: 675,
     line: "One lap left. Nobody has finished it yet.",
     deck: `3 X-Saber Airbellum|3 XX-Saber Boggart Knight|3 XX-Saber Fulhelmknight|3 XX-Saber Faultroll|2 XX-Saber Darksoul|2 XX-Saber Emmersblade|2 XX-Saber Ragigura|2 Dust Tornado|2 Rescue Cat|1 Gorz the Emissary of Darkness|1 Sangan
       |3 Saber Slash|2 Gottoms' Emergency Call|1 Monster Reborn|1 Heavy Storm|1 Mystical Space Typhoon|2 Smashing Ground|1 Mirror Force|1 Torrential Tribute|2 Sakuretsu Armor|2 Bottomless Trap Hole`,
     extra: `3 XX-Saber Gottoms|3 XX-Saber Hyunlei|2 X-Saber Urbellum|2 Stardust Dragon|1 Brionac, Dragon of the Ice Barrier` },
-  { id: "kenji", name: "Old Kenji", place: "The sword school", tier: 17, skill: 1, first: 5200, repeat: 1800,
+  { id: "kenji", name: "Old Kenji", place: "The sword school", tier: 17, skill: 1, first: 2600, repeat: 675,
     line: "Six of us. You may begin when ready.",
     deck: `3 The Six Samurai - Zanji|3 The Six Samurai - Irou|3 The Six Samurai - Yaichi|2 The Six Samurai - Kamon|2 The Six Samurai - Nisashi|2 Great Shogun Shien|3 Grandmaster of the Six Samurai|3 Kagemusha of the Six Samurai|1 Sangan
       |3 Six Samurai United|2 Reinforcement of the Army|2 Cunning of the Six Samurai|1 Monster Reborn|1 Heavy Storm|1 Mystical Space Typhoon|2 Six Strike - Triple Impact|1 Mirror Force|2 Sakuretsu Armor|1 Torrential Tribute|2 Dust Tornado` },
-  { id: "lumen", name: "Sister Lumen", place: "The candle works", tier: 18, skill: 1, first: 5400, repeat: 1900,
+  { id: "lumen", name: "Sister Lumen", place: "The candle works", tier: 18, skill: 1, first: 2700, repeat: 725,
     line: "The light takes what it needs.",
     deck: `3 Lumina, Lightsworn Summoner|3 Garoth, Lightsworn Warrior|3 Lyla, Lightsworn Sorceress|2 Jain, Lightsworn Paladin|2 Ehren, Lightsworn Monk|2 Celestia, Lightsworn Angel|3 Ryko, Lightsworn Hunter|2 Wulf, Lightsworn Beast|2 Necro Gardna|1 Judgment Dragon|2 Plaguespreader Zombie
       |3 Solar Recharge|3 Charge of the Light Brigade|1 Monster Reborn|1 Heavy Storm|1 Mystical Space Typhoon|2 Beckoning Light|1 Mirror Force|1 Torrential Tribute|2 Sakuretsu Armor`,
     extra: `2 Stardust Dragon|2 Colossal Fighter|1 Goyo Guardian|1 Brionac, Dragon of the Ice Barrier` },
-  { id: "petra", name: "Petra", place: "The rooftop aviary", tier: 18, skill: 1, first: 5400, repeat: 1900,
+  { id: "petra", name: "Petra", place: "The rooftop aviary", tier: 18, skill: 1, first: 2700, repeat: 725,
     line: "Watch the sky. It's getting crowded.",
     deck: `3 Blackwing - Bora the Spear|3 Blackwing - Gale the Whirlwind|3 Blackwing - Sirocco the Dawn|3 Blackwing - Shura the Blue Flame|3 Blackwing - Blizzard the Far North|2 Blackwing - Kalut the Moon Shadow|3 Blackwing - Elphin the Raven|1 Sangan
       |3 Black Whirlwind|1 Allure of Darkness|1 Monster Reborn|1 Heavy Storm|1 Mystical Space Typhoon|3 Icarus Attack|2 Delta Crow - Anti Reverse|1 Mirror Force|2 Sakuretsu Armor|1 Torrential Tribute|2 Dust Tornado|1 Bottomless Trap Hole`,
     extra: `3 Blackwing Armor Master|3 Blackwing - Silverwind the Ascendant|2 Blackwing Armed Wing|1 Stardust Dragon` },
-  { id: "aster", name: "Wing Commander Ito", place: "The airfield", tier: 19, skill: 1, first: 5600, repeat: 2000,
+  { id: "aster", name: "Wing Commander Ito", place: "The airfield", tier: 19, skill: 1, first: 2800, repeat: 750,
     line: "Cleared for take-off. You are not.",
     deck: `3 Dragunity Dux|3 Dragunity Legionnaire|3 Dragunity Phalanx|3 Dragunity Militum|2 Dragunity Aklys|3 Dragunity Brandistock|2 Dragunity Tribus|3 Cyber Dragon|1 Sangan
       |3 Dragon Ravine|3 Dragon Mastery|1 Monster Reborn|1 Heavy Storm|1 Mystical Space Typhoon|2 Smashing Ground|1 Mirror Force|2 Sakuretsu Armor|1 Torrential Tribute|2 Bottomless Trap Hole`,
     extra: `3 Dragunity Knight - Vajrayana|2 Dragunity Knight - Gae Bulg|2 Stardust Dragon|1 Scrap Dragon` },
-  { id: "yara", name: "Yara", place: "The seed bank", tier: 19, skill: 1, first: 5600, repeat: 2000,
+  { id: "yara", name: "Yara", place: "The seed bank", tier: 19, skill: 1, first: 2800, repeat: 750,
     line: "Everything here was planted on purpose.",
     deck: `3 Naturia Cliff|3 Naturia Pumpkin|3 Naturia Strawberry|3 Naturia Cosmobeet|3 Naturia Cherries|2 Naturia Mantis|2 Naturia Butterfly|3 Naturia Horneedle|2 Naturia Guardian|1 Sangan
       |3 Barkion's Bark|1 Monster Reborn|1 Heavy Storm|1 Mystical Space Typhoon|3 Smashing Ground|1 Mirror Force|2 Sakuretsu Armor|1 Torrential Tribute|2 Bottomless Trap Hole`,
     extra: `3 Naturia Beast|2 Naturia Barkion|2 Naturia Landoise|1 Stardust Dragon` },
-  { id: "corin", name: "Corin", place: "The ice house", tier: 20, skill: 1, first: 6000, repeat: 2200,
+  { id: "corin", name: "Corin", place: "The ice house", tier: 20, skill: 1, first: 3000, repeat: 825,
     line: "Cold keeps. I have been here a long while.",
     deck: `3 Cryomancer of the Ice Barrier|3 Dewdark of the Ice Barrier|3 Medium of the Ice Barrier|3 Pilgrim of the Ice Barrier|2 Caius the Shadow Monarch|3 Treeborn Frog|2 Swap Frog|2 Dupe Frog|3 Cyber Dragon|1 Sangan|1 Gorz the Emissary of Darkness
       |2 Salvage|1 Brain Control|1 Monster Reborn|1 Heavy Storm|1 Mystical Space Typhoon|2 Smashing Ground|1 Mirror Force|2 Sakuretsu Armor|1 Torrential Tribute|2 Bottomless Trap Hole`,
     extra: `2 Brionac, Dragon of the Ice Barrier|2 Gungnir, Dragon of the Ice Barrier|2 Stardust Dragon|1 Goyo Guardian` },
-  { id: "printer", name: "The Night Printer", place: "Under the city, where the presses run", tier: 20, skill: 1, first: 12000, repeat: 3000,
+  { id: "printer", name: "The Night Printer", place: "Under the city, where the presses run", tier: 20, skill: 1, first: 6000, repeat: 1125,
     end: "That one was never for sale. Now the collection is whole.",
     line: "One card is still on the press. Earn it.",
     deck: `3 Junk Synchron|3 Cyber Dragon|2 Plaguespreader Zombie|2 Necro Gardna|3 Garoth, Lightsworn Warrior|3 Lyla, Lightsworn Sorceress|2 Lumina, Lightsworn Summoner|2 Caius the Shadow Monarch|3 Mystic Tomato|1 Judgment Dragon|1 Gorz the Emissary of Darkness|1 Sangan

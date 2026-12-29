@@ -8,7 +8,7 @@ The campaign: start with a starter deck, beat eight opponents, open packs and bu
 - Every card can be collected. Those that no booster or starter deck holds come as a tournament card with every win, promo cards for each first win, prize cards for finishing a chapter, and the special packs.
 - A collection by set, where you can sell spare cards and buy ones you miss, and a deck editor.
 - Progress is kept in the browser, and can be downloaded to a file and loaded again.
-- Rewards are several times larger than in the earlier plan, so that the boosters are within reach.
+- Rewards are set so that a player owns every card after about 300 wins.
 
 Every card released in the TCG before YF01 is now in the game: 4,515 of them.
 
