@@ -52,7 +52,6 @@ export function sumIsValid(m, picked) {
 // Some duels never end by themselves: neither side can win, or an effect keeps repeating. They end as a draw.
 // A normal duel stays far below both numbers.
 export const LIMITS = { turns: 200, stepsPerTurn: 10000 };
-const breathe = () => new Promise((done) => setTimeout(done));
 
 // A duel's record is its seed, decks and every answer given. With the same card data, that replays it exactly.
 export const saveRecord = (record) => JSON.stringify(record, (_, v) => (typeof v === "bigint" ? { big: `${v}` } : v));
@@ -72,7 +71,7 @@ let corePromise;
 
 // `rules`: MODE_GOAT (2005), MODE_MR1 (2008, adds Synchros) or MODE_MR2 (2011).
 // The result's `winner` is 0, 1, 2 for a draw, or null if the duel broke off. `stopped` names the limit that ended it.
-export async function createDuel({ data, decks, ask, onEvents, seed = Date.now(), rules = "MODE_GOAT", limits = LIMITS }) {
+export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = Date.now(), rules = "MODE_GOAT", limits = LIMITS }) {
   const core = await (corePromise ??= createCore({ sync: true }));
   const rand = rng(seed), problems = [], record = { seed, rules, limits, decks, answers: [] };
   const team = { startingLP: 8000, startingDrawCount: 5, drawCountPerTurn: 1 };
@@ -134,7 +133,7 @@ export async function createDuel({ data, decks, ask, onEvents, seed = Date.now()
   }
 
   async function run() {
-    let question = null, hint = "", retries = 0, turn = 0, steps = 0, rested = performance.now();
+    let question = null, hint = "", retries = 0, turn = 0, steps = 0;
     const result = (winner, stopped) => ({ winner, stopped, turns: state.turn, lp: state.lp, problems, record });
     core.startDuel(handle);
     try {
@@ -142,8 +141,6 @@ export async function createDuel({ data, decks, ask, onEvents, seed = Date.now()
         if (turn !== state.turn) { turn = state.turn; steps = 0; }
         if (turn > limits.turns) return result(2, "turns");
         if (++steps > limits.stepsPerTurn) return result(2, "steps");
-        // Let the page redraw and react to clicks, however long the engine keeps going.
-        if (performance.now() - rested > 50) { await breathe(); rested = performance.now(); }
         const status = core.duelProcess(handle);
         const events = [];
         let winner = null, rejected = false;
@@ -169,6 +166,7 @@ export async function createDuel({ data, decks, ask, onEvents, seed = Date.now()
         const answer = await ask[question.player](question, { hint, view: view(question.player), retries });
         if (stopped) break;
         record.answers.push(answer);
+        onAnswer?.(answer);
         core.duelSetResponse(handle, answer);
         if (!rejected) hint = "";
       }

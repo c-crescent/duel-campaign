@@ -1,7 +1,8 @@
 // The duel screen. It draws what `context.view` allows, and turns clicks into answers for the engine.
 import { OcgResponseType as R, SelectBattleCMDAction as Battle, SelectIdleCMDAction as Idle } from "ocgcore-wasm";
-import { Loc, M, Pos, cardKey, createDuel, describe, isFaceDown, sumIsValid } from "./engine.js";
-import { automatic, bits, makeBot } from "./bot.js";
+import { Loc, M, Pos, cardKey, describe, isFaceDown, sumIsValid } from "./engine.js";
+import { automatic, bits } from "./bot.js";
+import { hostDuel } from "./duel-host.js";
 import { attributeName, cardPicture, h, isMonster, positionText, raceName, stat, typeLine } from "./card-ui.js";
 
 const PHASES = { 1: "Draw Phase", 2: "Standby Phase", 4: "Main Phase 1", 256: "Main Phase 2", 512: "End Phase" };
@@ -11,7 +12,7 @@ const DESTROYED = 0x1, TRIBUTED = 0x2, DISCARDED = 0x4000;
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-// Resolves to { result: "win" | "loss" | "draw" | "quit" | "error", turns, lp, reason, stopped, record, detail }.
+// Resolves to { result: "win" | "loss" | "draw" | "quit" | "stuck" | "error", turns, lp, reason, stopped, record, detail }.
 export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
   const me = Math.random() < 0.5 ? 0 : 1;       // the engine always lets player 0 go first
   const nameOf = (c) => (c?.code ? data.cards[c.code]?.name ?? "a card" : "a face-down card");
@@ -24,7 +25,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
       : c?.location === Loc.SZONE ? 1003 : c?.location === Loc.GRAVE ? 1004 : 1000] : nameOf(c)));
   };
 
-  let view = null, prompt = null, selected = null, openPile = null, quitting = false, winReason = null, skipWait = null;
+  let view = null, prompt = null, selected = null, openPile = null, quitting = false, stuck = false, winReason = null, skipWait = null;
   const log = [], seen = new Map(); // `seen`: cards in the opponent's hand that an effect has shown us
 
   const board = h("div.board"), hand = h("div.hand"), rivalHand = h("div.rival-hand"), info = h("section.info", { "aria-label": "Card details" });
@@ -121,6 +122,11 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
 
   const button = (label, act, cls = "") => h("button.act", { type: "button", class: cls, onclick: act }, label);
   function drawDock() {
+    if (stuck) { // the engine has stopped talking to us
+      status.textContent = "The duel has stopped responding. You can wait, or end it.";
+      dock.replaceChildren(status, h("div.buttons", {}, button("End this duel", () => leave("stuck"), "main")));
+      return;
+    }
     const rows = [], buttons = [];
     if (openPile) {
       const side = openPile.controller === me ? view.me : view.opp, list = side[{ [Loc.GRAVE]: "grave", [Loc.REMOVED]: "banished", [Loc.EXTRA]: "extra" }[openPile.location]].filter(Boolean);
@@ -168,11 +174,9 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
       const message = prompt.message;
       prompt.message = () => refused + message();
       prompt.buttons ??= [];
-      quit = () => resolve(null);
       draw();
     });
   }
-  let quit = null;
 
   function question(m, ctx, reply) {
     const actions = new Map(), act = (c, label, answer) => { const k = cardKey(c); actions.set(k, [...(actions.get(k) ?? []), { label, act: () => reply(answer) }]); };
@@ -310,14 +314,13 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
   const reveal = (cards, line) => new Promise((resolve) => {
     const strip = cards.map((c, i) => ({ ...c, sequence: 100 + i, position: Pos.FACEUP_ATTACK }));
     prompt = { strip, message: () => line, buttons: [{ label: "Continue", main: true, act: () => { prompt = null; draw(); resolve(); } }] };
-    quit = resolve;
     draw();
   });
 
-  async function onEvents(events, look) {
+  async function onEvents(events, now) {
     if (quitting) return;
     const from = new Map(events.filter((m) => m.type === M.MOVE).map((m) => [m, spot(m.from)?.getBoundingClientRect()]));
-    view = look(me);
+    view = now;
     draw();
     for (const m of events) {
       if (quitting) return;
@@ -362,20 +365,21 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
   }
 
   // ---- Running -------------------------------------------------------------------------------
-  const bot = makeBot(data, cpu.skill, Math.random), decks = [], asks = [];
-  decks[me] = you.deck; decks[1 - me] = cpu.deck; asks[me] = async (m, ctx) => ask(m, ctx); asks[1 - me] = bot;
+  const decks = me ? [cpu.deck, you.deck] : [you.deck, cpu.deck];
+  let left = null;
+  function leave(how) { left = how; quitting = true; prompt = null; skipWait?.(); duel.end(); }
+  const surrender = () => leave("quit");
   showInfo(null);
-  const duel = await createDuel({ data, decks, ask: asks, onEvents });
-  // stop() is only safe while the engine waits on us; the menu can only be used then.
-  function surrender() { quitting = true; duel.stop(); prompt = null; skipWait?.(); quit?.(); }
+  const duel = hostDuel({ data, decks, human: me, skill: cpu.skill, ask, onEvents, onStuck: (value) => { stuck = value; if (value) drawDock(); else draw(); } });
   const keys = (e) => {
     if (e.key === "Escape" && !document.querySelector("dialog[open]") && (selected || openPile)) { selected = null; openPile = null; showInfo(null); draw(); }
   };
   document.addEventListener("keydown", keys);
   try {
     const r = await duel.run();
+    if (!r) return { result: left, turns: view?.turn ?? 0, record: duel.record };
     if (r.problems.length) console.warn("Engine reported:", r.problems);
-    const result = quitting ? "quit" : r.winner === me ? "win" : r.winner === 1 - me ? "loss" : r.winner === null ? "error" : "draw";
+    const result = r.winner === me ? "win" : r.winner === 1 - me ? "loss" : r.winner === null ? "error" : "draw";
     return { result, turns: r.turns, lp: [r.lp[me], r.lp[1 - me]], reason: winReason, stopped: r.stopped, record: duel.record };
   } catch (e) {
     console.error(e);

@@ -1,7 +1,9 @@
 // Plays whole duels on the built page by clicking what a player could click. Needs Chrome, or CHROME_PATH.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
 import { loadRecord, replayDuel } from "./engine.js";
@@ -19,7 +21,7 @@ function click(seed) {
   if (document.querySelector("main.result")) return true;
   const buttons = [...document.querySelectorAll(".dock .buttons button:not([disabled])")];
   const confirm = buttons.find((b) => /^(Confirm|Tribute)$/.test(b.textContent));
-  const useful = buttons.filter((b) => !/^(Back|Close pile|Cancel)$/.test(b.textContent));
+  const useful = buttons.filter((b) => !/^(Back|Close pile|Cancel|End this duel)$/.test(b.textContent));
   const cards = [...document.querySelectorAll("button.card.can:not(.picked)")];
   const choosing = buttons.some((b) => b.textContent === "Back");
   if (confirm) confirm.click();
@@ -28,13 +30,13 @@ function click(seed) {
   return false;
 }
 
-async function open(options) {
+async function open(options, file = "out/index.html") {
   const page = await (await browser.newContext(options)).newPage(), errors = [];
   await page.route(/^https?:/, (r) => r.abort()); // card pictures may be blocked; the game must work without them
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (["error", "warning"].includes(m.type()) && !/ERR_FAILED/.test(m.text())) errors.push(m.text()); });
   await page.addInitScript(() => { const wait = window.setTimeout; window.setTimeout = (f, ms, ...a) => wait(f, Math.min(ms ?? 0, 5), ...a); }); // skip the pauses
-  await page.goto(pathToFileURL("out/index.html").href);
+  await page.goto(pathToFileURL(file).href);
   return { page, errors };
 }
 const record = async (page, press) => { const [file] = await Promise.all([page.waitForEvent("download"), press()]); return loadRecord(readFileSync(await file.path(), "utf8")); };
@@ -63,6 +65,34 @@ test("a record can be saved during a duel, and giving up returns to the start", 
   await page.locator("#menu").click();
   const saved = await record(page, () => page.getByRole("button", { name: "Save duel record" }).click());
   assert.equal(saved.decks.length, 2);
+  await page.getByRole("button", { name: "Give up" }).click();
+  await page.getByRole("button", { name: "Give up this duel?" }).click();
+  await page.getByRole("button", { name: "Start the duel" }).waitFor();
+  assert.deepEqual(errors, []);
+});
+
+test("the page survives an engine that never returns", { timeout: 60000 }, async () => {
+  // Plant an endless loop in the engine's own scripts, at the start of turn 3.
+  const loop = "local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_PREDRAW) "
+    + "e:SetOperation(function() if Duel.GetTurnCount()==3 then while true do end end end) Duel.RegisterEffect(e,0)\\n";
+  const html = readFileSync("out/index.html", "utf8"), planted = html.replace('"utility.lua":"', (s) => s + loop);
+  assert.notEqual(planted, html);
+  const file = join(mkdtempSync(join(tmpdir(), "duel-")), "frozen.html"); // not in out/, which gets published
+  writeFileSync(file, planted);
+  const { page, errors } = await open({ viewport: { width: 390, height: 844 } }, file);
+  const freeze = async () => {
+    await page.getByRole("button", { name: /Start the duel|Duel again/ }).click();
+    const end = page.getByRole("button", { name: "End this duel" });
+    for (let i = 1; !(await end.isVisible()); i++) { assert.ok(i < 4000, "the page never offered to end the duel"); await page.evaluate(click, i * 7919); await page.waitForTimeout(5); }
+    return end;
+  };
+  await (await freeze()).click();
+  assert.match(await page.locator(".result p").innerText(), /stopped responding/);
+  const saved = await record(page, () => page.getByRole("button", { name: "Save duel record" }).click());
+  assert.equal((await replayDuel({ data, record: saved })).turns, 3, "the record should lead right up to the freeze");
+  // The menu works during a freeze too, and a new duel can start afterwards.
+  await freeze();
+  await page.locator("#menu").click();
   await page.getByRole("button", { name: "Give up" }).click();
   await page.getByRole("button", { name: "Give up this duel?" }).click();
   await page.getByRole("button", { name: "Start the duel" }).waitFor();
