@@ -57,7 +57,7 @@ function start() {
   };
   const rival = h("select", { id: "rival", onchange: (e) => { settings.rival = +e.target.value; remember(); } }, decks.map((d, i) => h("option", { value: i, selected: i === settings.rival }, d.name)));
   root.replaceChildren(h("main.start", {},
-    h("div.to-campaign", {}, h("p", {}, "Beat eight opponents, open packs and build your own deck."), button("Play the campaign", openCampaign, "main big")),
+    h("div.to-campaign", {}, h("p", {}, `Beat ${data.opponents.length} opponents, open packs and build your own deck.`), button("Play the campaign", openCampaign, "main big")),
     h("h1", {}, "Choose your starter deck"),
     h("div.sides", {}, decks.map(side)),
     h("div.bar", {}, h("label", { for: "rival" }, "The computer plays ", rival), button("Start the duel", () => duel(), "main big"), button("Settings", () => menu({}))),

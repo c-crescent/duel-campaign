@@ -20,7 +20,7 @@ export function campaign(shell) {
 
   const nameOfStarter = (set) => set.replace("Starter Deck: ", "");
   const dpText = (n) => `${n.toLocaleString("en")} DP`;
-  const curator = () => data.opponents.at(-1);
+  const last = () => data.opponents.at(-1);
 
   // ---- Shared pieces ---------------------------------------------------------------------------
   function page(tab, title, ...body) {
@@ -56,7 +56,7 @@ export function campaign(shell) {
     root.replaceChildren(h("main.camp", {},
       h("header.camp-top", {}, h("button.plain", { type: "button", onclick: shell.leave }, "Back"), h("button.plain", { type: "button", onclick: importSave }, "Load a save file")),
       h("h1", {}, "Choose the deck you start with"),
-      h("p.lead", {}, `It is yours to keep. Beat opponents to earn DP, open packs, and work your way to ${curator().name}.`),
+      h("p.lead", {}, `It is yours to keep. Beat opponents to earn DP, open packs, and work your way to ${last().name}.`),
       h("ul.offers", {}, data.starters.map((set) => h("li", {}, h("h2", {}, nameOfStarter(set)), h("p", {}, `Strength: ${data.strengths[set]}`),
         h("div.buttons", {}, button(`Start with ${nameOfStarter(set)}`, () => { save = C.newSave(data, set); remember(); opponents(); }, "main"),
           button("See the cards", () => shell.showCards(set))))))));
@@ -67,12 +67,12 @@ export function campaign(shell) {
     const problems = C.deckProblems(data, save);
     page("Opponents", "Choose an opponent",
       problems.length ? h("p.warn", { role: "alert" }, "Your deck can't duel yet. ", h("button.plain", { type: "button", onclick: editor }, "Fix it in the deck editor")) : null,
-      save.wins[curator().id] ? h("p.lead", {}, `You beat ${curator().name}. The campaign ends here for now; packs and rematches stay open.`) : null,
+      save.wins[last().id] ? h("p.lead", {}, `You beat ${last().name}. The campaign ends here for now; packs and rematches stay open.`) : null,
       h("ul.offers", {}, data.opponents.map((o) => {
         const open = C.opponentOpen(data, save, o), wins = save.wins[o.id] ?? 0;
         return h("li", { class: open ? "" : "locked", "data-opponent": o.id },
           h("h2", {}, open ? o.name : "Locked"),
-          h("p.quiet", {}, open ? o.place : `Beat every opponent before ${o.tier > 2 ? "these" : "this one"} first.`),
+          h("p.quiet", {}, open ? o.place : `Beat the ${data.opponents.filter((x) => x.tier < o.tier).length} opponents before this one first.`),
           open ? h("p", {}, `“${o.line}”`) : null,
           open ? h("p", {}, wins ? `Beaten ${wins === 1 ? "once" : `${wins} times`}. A win pays ${dpText(o.repeat)}.` : `First win pays ${dpText(o.first)}.`) : null,
           h("div.buttons", {}, h("button.act.main", { type: "button", disabled: !open || problems.length > 0, "aria-label": open ? `Duel ${o.name}` : "Locked", onclick: () => fight(o) }, "Duel")));
@@ -93,7 +93,7 @@ export function campaign(shell) {
     root.replaceChildren(h("main.camp.over", {},
       h("h1", {}, r.title), h("p.lead", {}, r.how),
       reward ? h("p.reward", {}, `You earn ${dpText(reward.dp)}${reward.first ? " for your first win" : ""}. You have ${dpText(save.dp)}.`) : null,
-      reward?.first && o === curator() ? h("p.lead", {}, "“Every card in this building was won. Yours will look well by the window.” You have finished the campaign so far.") : null,
+      reward?.first && o === last() ? h("p.lead", {}, `“${o.end}” You have finished the campaign so far.`) : null,
       news.map((n) => h("p", {}, n)),
       h("div.buttons", {}, button("Continue", opponents, "main big"), button("Duel again", () => fight(o)), button("Go to the shop", shop), r.recordButton)));
     root.querySelector(".act").focus();

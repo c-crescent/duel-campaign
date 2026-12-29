@@ -67,7 +67,7 @@ for (const c of pool) {
 if (!existsSync("catalog.json")) {
   console.log("Downloading set lists (about 110 MB)...");
   const all = await (await fetch("https://dawnbrandbots.github.io/yaml-yugi/cards.json")).json();
-  writeFileSync("catalog.json", JSON.stringify(makeCatalog(all, pool, [...starters, ...packs.map((p) => p.set)]), null, 1));
+  writeFileSync("catalog.json", JSON.stringify(makeCatalog(all, pool, [...starters, ...packs.slice(0, 4).map((p) => p.set)]), null, 1));
 }
 const { sets, products, images } = JSON.parse(readFileSync("catalog.json", "utf8"));
 const setLists = {};
@@ -78,6 +78,7 @@ for (const [set, list] of Object.entries(sets)) {
     return { id, rarity };
   });
 }
+// Every other set, the later boosters included, lists what card-pool.csv's set numbers say.
 for (const [set, list] of Object.entries(products))
   setLists[set] ??= Object.entries(list).map(([passcode, rarity]) => ({ id: byPasscode.get(+passcode), rarity }));
 const obtainable = new Set(Object.values(setLists).flatMap((l) => l.map((c) => c.id)));

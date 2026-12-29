@@ -156,8 +156,8 @@ In 1,200 more duels, when both sides had a monster to choose, the CPU used Castl
 |---|---|---|---|
 | A | Engine and rules | Working for all 4,515 cards. About 1 random duel in 2,000 still hangs inside the engine; the page offers to end it | Find the cause of the hang |
 | B | CPU player | Working; simple rules of thumb with a skill setting. Judges cards by role. Makes Synchro Summons | 0.4: Fusion and Ritual. Check roles of cards that opponent decks use |
-| C | Campaign logic | Working: saves, packs, unlocks, shop, deck checks. Rewards raised for a target of about 40 wins for the four boosters | Balance with real play (see Risks) |
-| D | Content, era 1 | All cards in. Campaign: first 4 boosters, 6 starters, 8 opponents | 0.4: packs and opponents for the other 10 boosters |
+| C | Campaign logic | Working: saves, packs, unlocks, shop, deck checks. Rewards raised for a target of about 40 wins for the four boosters | Rewards for tiers 5 to 10 run to 8,000 DP for the final win. Balance with real play (see Risks) |
+| D | Content, era 1 | All cards in. Campaign: all 14 boosters, 6 starters, 20 opponents | 0.4: the 205 cards outside boosters (special packs, decks, rewards), and the CPU's Fusion and Rituals |
 | E | Interface | Deck choice, duel, result and the campaign screens (opponents, shop, collection, deck editor, save files) | 0.3: the owner plays it through |
 | F | Content, eras 2 and 3 | All cards in. No packs or opponents yet | 0.5 and 0.6 |
 
@@ -194,7 +194,8 @@ Each can be a separate chat in this project. Start it with: "Read PLAN.md and RE
 4. Log decisions and status changes here.
 
 ## Risks and open questions
-- **Rewards (29 December 2026, a working assumption):** first wins pay 800 to 3,000 DP, repeat wins 400 to 1,000, a loss 100. A simulated player with simple deck building beat The Curator after 7 to 10 wins in most runs, and about 1 run in 6 was still stuck after 600 duels. It opens over 100 packs on the way, so the ladder is probably too short and too easy once packs arrive. Needs real play.
+- **Ladder order:** the 20 opponents are ordered by how often each beats the others with the CPU playing both sides, from 2% (Pim) to about 80% (the last three). That says nothing about how hard they are against a player's deck.
+- **Rewards (29 December 2026, a working assumption):** first wins pay 800 to 3,000 DP, repeat wins 400 to 1,000, a loss 100. With the first 8 opponents, a simulated player with simple deck building beat The Curator after 7 to 10 wins in most runs, and about 1 run in 6 was still stuck after 600 duels. It opens over 100 packs on the way, so the ladder is probably too short and too easy once packs arrive. Needs real play.
 - **Grind:** completing one booster costs about 8,400 to 9,700 DP. Repeat wins pay 120 to 350. At 39 boosters that is roughly 350,000 DP, or well over 1,000 wins, before the other 936 cards. Proposed target: the full collection in about 300 wins, through larger rewards, box deals and milestones.
 - **CPU quality:** hundreds of era 2 and 3 cards only work in combos. The CPU is the part of the road map most likely to take longer than planned.
 - **Difficulty jump:** a bot with an unmodified starter beats opponents 1 and 2 about 82% and 50% of the time, then 14 to 20% for 3 and 4. Upgrades should help, but this is unmeasured.

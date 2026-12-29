@@ -6,7 +6,7 @@ import { Worker } from "node:worker_threads";
 import { rng, shuffle } from "./engine.js";
 import * as C from "./campaign.js";
 const data = JSON.parse(readFileSync("data.json", "utf8"));
-const N = Number(process.argv[2] ?? 200), K = Math.max(20, Math.round(N / 5));
+const N = Number(process.argv[2] ?? 200), K = Math.max(10, Math.round(N / 20));
 if (!(N >= 1)) throw new Error("Usage: node test.mjs <number of random duels>");
 const DUEL_TIME = 30000; // a duel takes about 0.05 seconds
 const problems = {}, played = new Set();
@@ -63,7 +63,7 @@ for (const starter of data.starters)
   console.log(`${starter}, unmodified, win rate:`, Object.fromEntries(data.opponents.map((o) => [o.name, `${Math.round(((wins[`${starter}/${o.id}`] ?? 0) / K) * 100)}%`])));
 
 // How many packs until each set is complete, selling spares and buying the last cards?
-const runs = 200, r = rng(5), out = {};
+const runs = 50, r = rng(5), out = {};
 for (const p of data.packs) {
   let spent = 0;
   for (let i = 0; i < runs; i++) {

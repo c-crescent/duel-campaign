@@ -16,9 +16,19 @@ export const packs = [
   { set: "Metal Raiders", code: "MRD", after: 2 },
   { set: "Magic Ruler", code: "MRL", after: 4 },
   { set: "Pharaoh's Servant", code: "PSV", after: 6 },
+  { set: "Labyrinth of Nightmare", code: "LON", after: 8 },
+  { set: "Legacy of Darkness", code: "LOD", after: 8 },
+  { set: "Pharaonic Guardian", code: "PGD", after: 10 },
+  { set: "Magician's Force", code: "MFC", after: 10 },
+  { set: "Dark Crisis", code: "DCR", after: 12 },
+  { set: "Invasion of Chaos", code: "IOC", after: 12 },
+  { set: "Ancient Sanctuary", code: "AST", after: 14 },
+  { set: "Soul of the Duelist", code: "SOD", after: 14 },
+  { set: "Rise of Destiny", code: "RDS", after: 16 },
+  { set: "Flaming Eternity", code: "FET", after: 16 },
 ];
 
-// Opponents open in pairs (tiers). `skill` runs from 0 (careless) to 1 (no deliberate mistakes).
+// Opponents open in pairs (tiers). The last one ends the campaign. `skill` runs from 0 (careless) to 1 (no deliberate mistakes).
 export const opponents = [
   { id: "pim", name: "Pim", place: "The newsstand", tier: 1, skill: 0.3, first: 800, repeat: 400,
     line: "I read every rulebook we sell. Well, the first pages.",
@@ -61,11 +71,85 @@ export const opponents = [
       |1 Limiter Removal|3 Machine Conversion Factory|1 Pot of Greed|1 Raigeki|1 Mystical Space Typhoon|1 Heavy Storm
       |1 Premature Burial|1 Snatch Steal|1 Change of Heart|1 Nobleman of Crossout|1 Mirror Force|1 Call of the Haunted
       |2 Trap Hole|1 Waboku|1 Dust Tornado` },
-  { id: "curator", name: "The Curator", place: "The museum, after hours", tier: 4, skill: 1, first: 3000, repeat: 1000,
+  { id: "ovid", name: "Ovid", place: "The bakery, before dawn", tier: 4, skill: 1, first: 2400, repeat: 900,
+    line: "Been up since three. So have they.",
+    deck: `3 Berserk Gorilla|3 Enraged Battle Ox|3 Bazoo the Soul-Eater|2 Big-Tusked Mammoth|3 Giant Rat|2 King Tiger Wanghu|2 Gazelle the King of Mythical Beasts
+      |1 Exiled Force|1 Breaker the Magical Warrior|2 Wild Nature's Release|2 Rush Recklessly|2 Enemy Controller|1 Pot of Greed|1 Snatch Steal
+      |1 Heavy Storm|1 Mystical Space Typhoon|2 Smashing Ground|1 Nobleman of Crossout|1 Mirror Force|1 Ring of Destruction|2 Sakuretsu Armor
+      |1 Torrential Tribute|2 Bottomless Trap Hole` },
+  { id: "bex", name: "Ferrywoman Bex", place: "The last ferry", tier: 5, skill: 1, first: 3000, repeat: 1000,
+    line: "Fare first. The river doesn't give change.",
+    deck: `3 Mother Grizzly|2 Mobius the Frost Monarch|2 7 Colored Fish|2 Gagagigo|2 Amphibious Bugroth MK-3|2 Sea Serpent Warrior of Darkness|1 Levia-Dragon - Daedalus
+      |2 Yomi Ship|2 The Legendary Fisherman|1 Sangan|1 Breaker the Magical Warrior|1 Tribe-Infecting Virus|3 A Legendary Ocean|2 Salvage
+      |1 Pot of Greed|1 Mystical Space Typhoon|1 Heavy Storm|2 Smashing Ground|2 Sakuretsu Armor|1 Mirror Force|1 Torrential Tribute
+      |1 Ring of Destruction|1 Gravity Bind|1 Waboku|2 Bottomless Trap Hole` },
+  { id: "hollis", name: "Hollis", place: "The quarry", tier: 5, skill: 1, first: 3000, repeat: 1000,
+    line: "Stone first. Questions after.",
+    deck: `3 Gemini Elf|3 Giant Soldier of Stone|2 Giant Rat|1 Exiled Force|2 Mad Dog of Darkness|2 Giant Orc|1 Man-Eater Bug
+      |2 Big Shield Gardna|2 Goblin Attack Force|1 Sangan|2 Hyozanryu|1 Jinzo|1 Zombyra the Dark|2 Rush Recklessly
+      |2 Axe of Despair|1 Smashing Ground|1 Hammer Shot|1 Fissure|1 Pot of Greed|1 Nobleman of Crossout|1 Mystical Space Typhoon
+      |1 Heavy Storm|2 Sakuretsu Armor|2 Trap Hole|1 Mirror Force|1 Torrential Tribute` },
+  { id: "anwen", name: "Keeper Anwen", place: "The lighthouse", tier: 6, skill: 1, first: 3200, repeat: 1100,
+    line: "The light goes round. Sooner or later it finds you.",
+    deck: `1 Black Luster Soldier - Envoy of the Beginning|2 Chaos Sorcerer|3 Shining Angel|3 Mystic Tomato|1 D.D. Warrior Lady|1 Spirit Reaper|2 D.D. Assailant|2 Magician of Faith
+      |1 Breaker the Magical Warrior|1 Sangan|1 Jinzo|2 Asura Priest|1 Exiled Force|1 Pot of Greed|1 Graceful Charity
+      |1 Delinquent Duo|1 Snatch Steal|1 Premature Burial|1 Heavy Storm|1 Mystical Space Typhoon|2 Smashing Ground|2 Book of Moon
+      |1 Mirror Force|1 Ring of Destruction|1 Torrential Tribute|1 Call of the Haunted|2 Sakuretsu Armor|2 Bottomless Trap Hole` },
+  { id: "sable", name: "Sable", place: "The shuttered clinic", tier: 6, skill: 1, first: 3200, repeat: 1100,
+    line: "Hold still. Dragons can smell movement.",
+    deck: `3 Masked Dragon|3 Element Dragon|1 Twin-Headed Behemoth|1 Red-Eyes Black Dragon|2 Kaiser Glider|2 Spear Dragon|2 Luster Dragon|1 Tyrant Dragon
+      |2 Armed Dragon LV5|2 Armed Dragon LV3|1 Red-Eyes Darkness Dragon|1 Sangan|2 Stamping Destruction|1 Pot of Greed|1 Graceful Charity
+      |1 Monster Reborn|1 Snatch Steal|1 Heavy Storm|1 Mystical Space Typhoon|2 Smashing Ground|2 Enemy Controller|1 Mirror Force
+      |1 Ring of Destruction|2 Sakuretsu Armor|1 Torrential Tribute|2 Widespread Ruin` },
+  { id: "quill", name: "Quill", place: "The reading room", tier: 7, skill: 1, first: 3600, repeat: 1200,
+    line: "Quietly, please. You may lose as loudly as you like outside.",
+    deck: `2 Mobius the Frost Monarch|2 Thestalos the Firestorm Monarch|1 Zaborg the Thunder Monarch|1 Jinzo|3 Magician of Faith|2 Spirit Reaper|3 Mystic Tomato
+      |1 Sinister Serpent|1 Cyber Jar|1 Breaker the Magical Warrior|1 Sangan|1 D.D. Warrior Lady|1 Exiled Force|2 Soul Exchange|1 Pot of Greed|1 Graceful Charity
+      |1 Delinquent Duo|1 Snatch Steal|1 Premature Burial|1 Heavy Storm|1 Mystical Space Typhoon|2 Nobleman of Crossout|2 Scapegoat
+      |1 Mirror Force|1 Ring of Destruction|1 Torrential Tribute|1 Call of the Haunted|2 Sakuretsu Armor|1 Dust Tornado` },
+  { id: "oriel", name: "Madame Oriel", place: "The little theatre", tier: 7, skill: 1, first: 3600, repeat: 1200,
+    line: "Watch the hand, darling. No, the other one.",
+    deck: `3 Skilled Dark Magician|2 Apprentice Magician|2 Old Vindictive Magician|3 Magician of Faith|1 Breaker the Magical Warrior|1 Dark Magician|1 Dark Magician Girl
+      |2 Gemini Elf|1 Kycoo the Ghost Destroyer|2 Mystical Elf|1 Jinzo|1 Sangan|1 Gemini Elf|2 Rush Recklessly
+      |1 Pot of Greed|1 Raigeki|1 Dark Hole|1 Swords of Revealing Light|1 Premature Burial|1 Mystical Space Typhoon|1 Heavy Storm
+      |1 Book of Moon|2 Sakuretsu Armor|1 Mirror Force|1 Magic Cylinder|1 Torrential Tribute|1 Waboku|2 Smashing Ground
+      |1 Call of the Haunted` },
+  { id: "ilse", name: "Doctor Ilse", place: "The observatory", tier: 8, skill: 1, first: 4000, repeat: 1300,
+    line: "I have seen how this ends. It is quite small from up here.",
+    deck: `3 Mystic Tomato|2 Newdoria|1 Sangan|1 Witch of the Black Forest|2 Don Zaloog|1 Dark Necrofear|2 Kycoo the Ghost Destroyer
+      |2 Gemini Elf|1 Jinzo|2 Summoned Skull|2 Spirit Reaper|1 Dark Ruler Ha Des|2 Nobleman of Crossout|1 Delinquent Duo
+      |1 The Forceful Sentry|1 Confiscation|1 Change of Heart|1 Snatch Steal|1 Pot of Greed|1 Graceful Charity|1 Dark Hole
+      |2 Smashing Ground|2 Bottomless Trap Hole|1 Mirror Force|1 Ring of Destruction|2 Sakuretsu Armor|1 Torrential Tribute|1 Dust Tornado` },
+  { id: "tansy", name: "Tansy", place: "The greenhouses", tier: 8, skill: 1, first: 4000, repeat: 1300,
+    line: "I raise tomatoes and soldiers. Both need pruning.",
+    deck: `1 D.D. Warrior Lady|2 Gearfried the Iron Knight|2 D.D. Assailant|1 Exiled Force|2 Marauding Captain|3 Mataza the Zapper|2 Blade Knight|2 Goblin Attack Force
+      |2 Mystic Swordsman LV2|2 Don Zaloog|1 Sangan|1 Command Knight|2 Reinforcement of the Army|1 The Warrior Returning Alive|1 Lightning Blade
+      |2 Smashing Ground|1 Pot of Greed|1 Raigeki|1 Snatch Steal|1 Mystical Space Typhoon|1 Heavy Storm|1 Nobleman of Crossout
+      |2 Sakuretsu Armor|1 Mirror Force|1 Ring of Destruction|1 Torrential Tribute|1 Call of the Haunted|1 Dust Tornado` },
+  { id: "rook", name: "Rook", place: "The night foundry", tier: 9, skill: 1, first: 4400, repeat: 1400,
+    line: "Nothing in my furnace stays gone.",
+    deck: `3 Pyramid Turtle|2 Vampire Lord|2 Ryu Kokki|2 Spirit Reaper|2 Regenerating Mummy|3 Dragon Zombie|3 Armored Zombie
+      |1 Despair from the Dark|1 Sangan|1 Breaker the Magical Warrior|2 Book of Life|2 Call of the Mummy|1 Pot of Greed|1 Graceful Charity
+      |1 Monster Reborn|1 Premature Burial|1 Heavy Storm|1 Mystical Space Typhoon|2 Smashing Ground|2 Book of Moon|1 Mirror Force
+      |1 Call of the Haunted|2 Sakuretsu Armor|1 Torrential Tribute|1 Dust Tornado` },
+  { id: "juggler", name: "The Juggler", place: "The closed fairground", tier: 9, skill: 1, first: 4400, repeat: 1400,
+    line: "Three in the air. Catch whichever burns least.",
+    deck: `3 Des Koala|3 Stealth Bird|2 Lava Golem|2 Princess of Tsurugi|3 Giant Germ|2 Spirit Reaper|2 Nimble Momonga
+      |1 Sangan|1 Magician of Faith|2 Wave-Motion Cannon|2 Level Limit - Area B|1 Messenger of Peace|2 Ookazi|1 Swords of Revealing Light
+      |1 Pot of Greed|3 Secret Barrel|3 Just Desserts|1 Gravity Bind|1 Ring of Destruction|2 Ojama Trio|1 Magic Cylinder|1 Dark Hole` },
+  { id: "curator", name: "The Curator", place: "The museum, after hours", tier: 10, skill: 1, first: 5500, repeat: 1600,
     line: "Every card in this building was won. Yours will look well by the window.",
     deck: `3 La Jinn the Mystical Genie of the Lamp|2 Gearfried the Iron Knight|2 Goblin Attack Force|2 Summoned Skull|1 Jinzo
       |1 Sangan|1 Witch of the Black Forest|3 Mystic Tomato|2 Magician of Faith|1 Man-Eater Bug|1 Wall of Illusion
       |1 Pot of Greed|1 Raigeki|1 Dark Hole|1 Change of Heart|1 Monster Reborn|1 Snatch Steal|1 Premature Burial
       |1 Mystical Space Typhoon|1 Heavy Storm|1 Delinquent Duo|2 Nobleman of Crossout|1 Axe of Despair|1 Swords of Revealing Light
       |1 Mirror Force|1 Call of the Haunted|1 Magic Jammer|2 Trap Hole|2 Dust Tornado` },
+  { id: "founder", name: "The Founder", place: "The museum's locked wing", tier: 10,
+    end: "So that is the last card. Keep it. I was tired of being the only one.", skill: 1, first: 8000, repeat: 2000,
+    line: "I printed the first card in this city. Show me the last.",
+    deck: `1 Black Luster Soldier - Envoy of the Beginning|1 Jinzo|1 Sangan|1 Witch of the Black Forest|3 La Jinn the Mystical Genie of the Lamp|2 Goblin Attack Force|3 Berserk Gorilla
+      |2 Gemini Elf|3 Mystic Tomato|1 Breaker the Magical Warrior|1 Pot of Greed|1 Graceful Charity|1 Delinquent Duo|1 Snatch Steal
+      |1 Change of Heart|1 Monster Reborn|1 Premature Burial|1 Raigeki|1 Dark Hole|1 Heavy Storm|1 Mystical Space Typhoon
+      |2 Nobleman of Crossout|2 Smashing Ground|1 Mirror Force|1 Ring of Destruction|1 Torrential Tribute|1 Call of the Haunted|2 Sakuretsu Armor
+      |1 Dust Tornado` },
 ];
