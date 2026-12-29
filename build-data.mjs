@@ -49,6 +49,8 @@ pool.push({ ...reward, prints: [reward.print] });
 const PATCHES = {
   // Firebird (2005 version): the battle filter is called without the player it compares against.
   "c504700151.lua": ["s.cfilter2(Duel.GetAttacker()) or s.cfilter2(Duel.GetAttackTarget())", "s.cfilter2(Duel.GetAttacker(),tp) or s.cfilter2(Duel.GetAttackTarget(),tp)"],
+  // Ring of Magnetism (2005 version): asks the equipped monster about itself before it has one.
+  "c504700030.lua": ["not e:GetHandler():GetEquipTarget():IsImmuneToEffect(e)", "not c:IsImmuneToEffect(e)"],
 };
 const cards = {}, scripts = {};
 const add = (id, era) => { if (db.has(id) && !cards[id]) cards[id] = { ...db.get(id), pre: undefined, era, limit: limits.get(id) ?? 3 }; };
@@ -121,6 +123,9 @@ for (const [file, [from, to]] of Object.entries(PATCHES)) {
   if (!scripts[file]?.includes(from)) throw new Error(`${file} no longer has the text the build patches`);
   scripts[file] = scripts[file].replace(from, to);
 }
+// An effect that copies another card's effects asks for the script under the original card's number,
+// which for a period version is its alias.
+for (const c of Object.values(cards)) if (c.alias && scripts[`c${c.id}.lua`]) scripts[`c${c.alias}.lua`] ??= scripts[`c${c.id}.lua`];
 
 for (const c of Object.values(cards)) c.img = images[c.name];
 
@@ -143,6 +148,6 @@ for (const c of Object.values(cards)) if (c.alias && !cards[c.alias] && db.has(c
 
 const system = {};
 for (const [, id, text] of readFileSync(".sources/dist/config/strings.conf", "utf8").matchAll(/^!system (\d+) (.*)$/gm)) system[id] = text.trim();
-const out = JSON.stringify({ cards, refs, scripts, system, sets: setLists, starters, strengths, packs, opponents: outOpponents });
+const out = JSON.stringify({ cards, refs, scripts, system, sets: setLists, starters, strengths, packs, opponents: outOpponents, reward: byPasscode.get(reward.passcode) });
 writeFileSync("data.json", out);
 console.log(`${Object.keys(cards).length} cards, ${Object.keys(scripts).length} scripts, ${(out.length / 1e6).toFixed(2)} MB`);

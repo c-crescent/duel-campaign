@@ -1,5 +1,5 @@
 // Entry point: deck choice, menu and result screens. The duel itself is in duel-ui.js.
-import { newSave } from "./campaign.js";
+import { newSave, randomDeck } from "./campaign.js";
 import { cardFace, h, isMonster, typeLine } from "./card-ui.js";
 import { playDuel } from "./duel-ui.js";
 import { saveRecord } from "./engine.js";
@@ -29,13 +29,26 @@ function dialog(title, ...body) {
 }
 const button = (label, onclick, cls = "") => h("button.act", { type: "button", class: cls, onclick }, label);
 
-function showCards(deck) {
+function showCards(deck, title = `${deck.name} starter deck`, buttons = (close) => [button("Close", close, "main")]) {
   const read = h("div.read", { "aria-live": "polite" }, h("p.quiet", {}, "Choose a card to read it."));
   const group = (label, bit) => [h("h3", {}, label), h("ul.cards", {}, deck.cards.filter((c) => c.type & bit).sort((a, b) => b.atk - a.atk || a.name.localeCompare(b.name)).map((c) =>
     h("li", {}, h("button.card", { type: "button", "aria-label": c.name, onclick: () => read.replaceChildren(h("h3", {}, c.name),
       h("p.type", {}, `${typeLine(data, c)}${isMonster(c) ? `. ATK ${c.atk}, DEF ${c.def}` : ""}`), h("p.text", {}, c.desc)) }, cardFace(c)))))];
-  const d = dialog(`${deck.name} starter deck`, read, h("div.scroll", {}, ...group("Monsters", 1), ...group("Spells", 2), ...group("Traps", 4)), h("div.buttons", {}, button("Close", () => d.close(), "main")));
+  const d = dialog(title, read, h("div.scroll", {}, ...group("Monsters", 1), ...group("Spells", 2), ...group("Traps", 4)), h("div.buttons", {}, buttons(() => d.close())));
   d.classList.add("wide");
+}
+
+// Until the shop and deck editor exist, this is how the rest of the cards can be played: both sides get
+// a random deck of one era.
+const ERAS = ["Duel Monsters", "GX", "5D's"];
+function deal(era) {
+  const made = () => {
+    const deck = randomDeck(data, era, Math.random), cards = [...deck.main, ...deck.extra].map((id) => data.cards[id]);
+    return { name: `Random ${ERAS[era - 1]}`, deck, cards, stars: cards.filter(isMonster).sort((a, b) => b.atk - a.atk || b.def - a.def).slice(0, 3) };
+  };
+  const you = made(), cpu = made();
+  showCards(you, `Your random ${ERAS[era - 1]} deck`, (close) => [button("Start the duel", () => { close(); duel(you, cpu); }, "main"),
+    button("Deal again", () => { close(); deal(era); }), button("Close", close)]);
 }
 
 function start() {
@@ -54,7 +67,9 @@ function start() {
   root.replaceChildren(h("main.start", {},
     h("h1", {}, "Choose your starter deck"),
     h("div.sides", {}, decks.map(side)),
-    h("div.bar", {}, h("label", { for: "rival" }, "The computer plays ", rival), button("Start the duel", duel, "main big"), button("Settings", () => menu({}))),
+    h("div.bar", {}, h("label", { for: "rival" }, "The computer plays ", rival), button("Start the duel", () => duel(), "main big"), button("Settings", () => menu({}))),
+    h("div.eras", { role: "group", "aria-labelledby": "eras" }, h("p", { id: "eras" }, `Or try any of the ${Object.values(data.cards).filter((c) => !(c.type & 0x4000)).length.toLocaleString("en")} cards: both sides get a random deck from one era.`),
+      h("div.buttons", {}, ERAS.map((name, i) => button(name, () => deal(i + 1))))),
     h("footer", {}, "An unofficial fan project. Card names, text and art belong to Konami and its partners. Duel rules by EDOPro's engine. Free software under the ",
       h("a", { href: "https://www.gnu.org/licenses/agpl-3.0.html" }, "AGPL-3.0"), " licence; the source is at ", h("a", { href: "https://github.com/c-crescent/duel-campaign" }, "c-crescent/duel-campaign"), ".")));
 }
@@ -78,8 +93,7 @@ function menu({ log, surrender, record }) {
     }) : null));
 }
 
-async function duel() {
-  const you = decks[settings.deck], cpu = decks[settings.rival];
+async function duel(you = decks[settings.deck], cpu = decks[settings.rival]) {
   root.className = `you-${settings.deck} cpu-${settings.rival}`;
   let r;
   try {
@@ -99,7 +113,7 @@ async function duel() {
     : `${r.turns} turns. You finished on ${r.lp[0]} life points and the CPU on ${r.lp[1]}.`;
   const star = (r.result === "loss" ? cpu : you).stars[0];
   root.replaceChildren(h("main.result", { class: `deck-${r.result === "loss" ? settings.rival : settings.deck}` }, h("div.fan", { "aria-hidden": "true" }, cardFace(star)),
-    h("div", {}, h("h1", {}, title), h("p", {}, how), h("div.buttons", {}, button(r.result === "blocked" ? "Try again" : "Duel again", duel, "main big"), button("Change decks", start), recordButton(r.record)))));
+    h("div", {}, h("h1", {}, title), h("p", {}, how), h("div.buttons", {}, button(r.result === "blocked" ? "Try again" : "Duel again", () => duel(you, cpu), "main big"), button("Change decks", start), recordButton(r.record)))));
   root.querySelector(".act").focus();
 }
 start();

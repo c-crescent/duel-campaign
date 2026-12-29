@@ -15,6 +15,17 @@ Scope decided by the owner on 29 December 2026: a few playable decks (the old Yu
 - After 0.1: opponent ladder, DP, shop, packs, collection, deck editor and saved progress. Their rules already work in campaign.js; they have no screens. Nothing in 0.1 depends on them.
 - Measured: with both sides played by the CPU, Yugi beats Kaiba 222 to 178 over 400 duels, so the match is close to even.
 
+## The whole card pool (on claude/project-thread-2bmev0, not yet released)
+All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,217 from era 2 and 1,678 from era 3 (Dark Highlander included). The road map below first added cards era by era with their opponents; the owner asked for every card at once, so what is left for 0.4 to 0.6 is opponents, shop and pack screens, rewards and balance.
+
+- Versions: the 2005 version for era 1 cards, the pre-errata version for later cards where EDOPro has one, otherwise the current one.
+- Rules: a duel with any era 2 or 3 card uses MODE_MR1, otherwise MODE_GOAT.
+- Limits: era 1 cards follow the April 2005 list. Later cards allow 3 copies; no list is applied to them yet.
+- Until the campaign screens exist, the start screen offers a random deck from any era for both sides.
+- Every card is in data.sets under each pre-YF01 product card-pool.csv names, with its rarity. Cards with no rarity on record count as commons, and the World Championship prize cards as Secret Rares.
+- The CPU's roles for the new Spells and Traps come from their scripts and card text. They are not checked card by card, so expect some poor plays.
+- Tested: every card loads; 20,000 random duels over the three eras (see Status).
+
 ## Decided by the owner
 - Single-player only. Open source is fine. No plans to charge.
 - Semi-adventure structure: starter decks, packs, CPU ladder, collection.
@@ -143,12 +154,12 @@ In 1,200 more duels, when both sides had a monster to choose, the CPU used Castl
 ## Status
 | # | Workstream | State | Next step |
 |---|---|---|---|
-| A | Engine and rules | Working for 557 cards. Endless duels end as a draw, and any duel can be saved and replayed | 0.4: the Great Dezard hang. 0.5: rules mode per duel |
-| B | CPU player | Working; simple rules of thumb with a skill setting. Judges cards by role, from card-roles.mjs | 0.4: Fusion and Ritual. 0.6: Synchro |
+| A | Engine and rules | Working for all 4,515 cards. About 1 random duel in 2,000 still hangs inside the engine; the page offers to end it | Find the cause of the hang |
+| B | CPU player | Working; simple rules of thumb with a skill setting. Judges cards by role. Makes Synchro Summons | 0.4: Fusion and Ritual. Check roles of cards that opponent decks use |
 | C | Campaign logic | Working: saves, packs, unlocks, shop, deck checks | 0.3: grind target and economy (see Risks) |
-| D | Content, era 1 | First 4 of 14 boosters, 6 starters, 8 opponents | 0.4: remaining 10 boosters and 205 other cards |
+| D | Content, era 1 | All cards in. Campaign: first 4 boosters, 6 starters, 8 opponents | 0.4: packs and opponents for the other 10 boosters |
 | E | Interface | Deck choice, duel and result, for six decks | 0.3: the campaign screens |
-| F | Content, eras 2 and 3 | Not started | 0.5 and 0.6 |
+| F | Content, eras 2 and 3 | All cards in. No packs or opponents yet | 0.5 and 0.6 |
 
 Order: follow the road map above. B and D can run beside E.
 

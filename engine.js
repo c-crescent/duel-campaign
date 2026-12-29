@@ -91,7 +91,7 @@ export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = 
       if (code) problems.push(`missing card ${code}`);
       return null;
     },
-    scriptReader: (file) => data.scripts[file] ?? "", // Normal Monsters have no script
+    scriptReader: (file) => data.scripts[file] ?? null, // Normal Monsters have no script, and some effects ask for one anyway
     errorHandler: (_type, text) => problems.push(text),
   });
   if (!handle) throw new Error("The duel engine could not start");

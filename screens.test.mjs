@@ -158,6 +158,23 @@ for (const [name, touch, options] of [["a mouse", false, { viewport: { width: 12
     assert.deepEqual(errors, []);
   });
 
+for (const [era, button] of ["Duel Monsters", "GX", "5D's"].entries())
+  test(`a whole duel with random ${button} decks, and its record replays to the same result`, { timeout: 90000 }, async () => {
+    const { page, errors } = await open(era === 1 ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : { viewport: { width: 1280, height: 800 } });
+    await page.getByRole("button", { name: button, exact: true }).click();
+    assert.ok(await page.locator("dialog ul.cards li").count() >= 40);
+    await page.locator("dialog").getByRole("button", { name: "Start the duel" }).click();
+    let over = false;
+    for (let i = 1; !over && i < 6000; i++) { over = await page.evaluate(click, i * 7919 + era); await page.waitForTimeout(5); }
+    if (!over) assert.fail(`the duel didn't finish: ${await page.evaluate(() => document.querySelector(".dock")?.innerText ?? "no duel on screen")}`);
+    const saved = await record(page, () => page.getByRole("button", { name: "Save duel record" }).click());
+    assert.equal(saved.rules, era ? "MODE_MR1" : "MODE_GOAT");
+    const r = await replayDuel({ data, record: saved });
+    assert.deepEqual(r.problems, []);
+    assert.ok((await page.locator(".result p").innerText()).includes(`${r.turns}`));
+    assert.deepEqual(errors, []);
+  });
+
 test("the deck choice lists every card, and never leaves both sides with a deck by accident", async () => {
   const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
   await page.locator("section.choice", { hasText: "Joey" }).getByRole("button", { name: "See the cards" }).click();
