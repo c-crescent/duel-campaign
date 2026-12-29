@@ -121,6 +121,17 @@ test("the CPU Synchro Summons, and every card it declares is one it may", async 
   assert.ok(monsters.length > 1000 && monsters.every((c) => c.type & 1));
 });
 
+test("the CPU Fusion Summons and Ritual Summons", async () => {
+  for (const [bit, extra, ...main] of [[0x40, ["Thousand Dragon"], "Polymerization", "Baby Dragon", "Time Wizard", "Battle Ox"],
+    [0x80, [], "Black Luster Ritual", "Black Luster Soldier", "Giant Soldier of Stone", "Mystical Elf"]]) {
+    const deck = { main: forty(...main).main, extra: extra.map(id) };
+    let summons = 0;
+    const onEvents = (events) => events.forEach((m) => { if (m.type === M.SPSUMMONING && data.cards[m.code].type & bit) summons++; });
+    for (let seed = 1; seed <= 10; seed++) await (await createDuel({ data, decks: [deck, deck], ask: bots(seed), seed, onEvents })).run();
+    assert.ok(summons > 3, `only ${summons} of them`);
+  }
+});
+
 // ---- What a player may see -----------------------------------------------------------------
 // No card in either starter deck shows a hand for longer than its own effect, so between effects
 // every card in the other hand must be hidden.
