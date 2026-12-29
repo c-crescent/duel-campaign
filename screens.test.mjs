@@ -129,9 +129,12 @@ for (const [name, touch, options] of [["a mouse", false, { viewport: { width: 12
       }
       if (!done.has("beside") && phase === "Main 1" && await page.locator(".hand .card.can").count()) { // choosing instead of dragging
         const card = page.locator(".hand .card.can").first(), near = page.locator(".near");
+        if (await near.getByRole("button", { name: "Back" }).count()) await near.getByRole("button", { name: "Back" }).click(); // a card chosen just as the turn began: another click would let go of it
         await card.click();
-        const [c, n] = [await card.boundingBox(), await near.boundingBox()];
-        assert.ok(n.y + n.height <= c.y + 8 && c.y - n.y - n.height < 24 && Math.abs(n.x + n.width / 2 - c.x - c.width / 2) < 90, "the choices are beside the card");
+        await near.locator("button").first().waitFor();
+        const [c, n] = [await card.boundingBox(), await near.boundingBox()], middle = c.x + c.width / 2;
+        // At the edge of the screen or next to the phases the choices shift sideways, but they always reach over the card.
+        assert.ok(n.y + n.height <= c.y + 8 && c.y - n.y - n.height < 24 && n.x < middle && middle < n.x + n.width, `the choices are beside the card: ${JSON.stringify({ c, n })}`);
         await near.getByRole("button", { name: "Back" }).click();
         assert.equal(await near.locator("button").count(), 0);
         done.add("beside"); continue;
