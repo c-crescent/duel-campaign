@@ -88,7 +88,7 @@ Already done in 0.1: the CPU's battle loops, limits on endless duels, duel recor
    - A short list of roles set by hand covers the others. The build stops and names any Spell or Trap without a role, so later card batches can't add them unnoticed.
    - Rules for the new decks: Toon World only with a Toon Monster in hand, Megamorph on its own monster only when behind on life points, and Rituals only when the result is stronger than what it Tributes.
    - Test: in a duel where both sides have monsters, the CPU never raises the opponent's ATK or DEF, and never destroys its own card when it could destroy the opponent's.
-2. **The four decks.** Add them to `starters`. All 50 cards of each have a 2005 version and a script, and 26 cards are new to data.json, plus the Sheep Tokens. Fetching the new pictures needs access to dawnbrandbots.github.io and artworks.ygoresources.com.
+2. **The four decks.** Add them to `starters`. All 50 cards of each have a 2005 version and a script, and 26 cards are new to data.json, plus the Sheep Tokens..
 3. **Deck choice for six decks.** The start screen has colours for two decks, so the text of the others can't be read, and picking the computer's deck assumes there are only two. "See the cards" must also list the Extra Deck, because Joey's has two Fusion Monsters. Show each deck's strength.
 4. **Tests.** Several checks in checks.test.mjs pass every starter to one duel, which crashes with more than two. Add a run of every pair of starters to `npm test`. Play Joey (Fusion) and Pegasus (Ritual, Toon) in the screen tests.
 
