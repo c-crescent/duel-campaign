@@ -16,6 +16,7 @@ The goal is a full campaign: start with a starter deck, win duels, open packs, c
 You win when the computer's life points reach 0 or it has to draw from an empty deck. The same goes for you. The rules are those of 2005, before Synchro, Xyz, Pendulum and Link Monsters.
 
 Good to know:
+- **Fast duels** in the menu shortens the animations. They're off if your device asks for reduced motion.
 - Choose any card you can see to read it. Choose a Graveyard to look through it.
 - **Menu** holds the duel log, faster duels, a setting to be asked at every chance to respond, and **Give up**.
 - A dragged card goes to the zone you drop it on. Otherwise the game picks the zone.
@@ -66,6 +67,8 @@ Every pull request is tested by `.github/workflows/test.yml`. Each push to `main
 | campaign.js | Save data, currency, pack pulls, unlocks, deck rules. No interface code |
 | ui.js | Deck choice, menu and result screens. Entry point of the page |
 | duel-ui.js | Duel screen: draws the player's view, turns clicks and drags into answers for the engine |
+| motion.js | Card animations: one recipe for each thing that can happen to a card |
+| icons.js | The icons for Summon, Set, Activate and so on |
 | card-ui.js | Draws cards and card facts. A drawn card shows when its picture can't load |
 | index.html, style.css | Page shell and styles |
 | checks.test.mjs | Exact checks: hidden cards, limits, records, packs, shop, saves, and a few known card results |

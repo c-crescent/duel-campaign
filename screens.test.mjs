@@ -37,12 +37,13 @@ async function open(options, file = "out/index.html") {
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (["error", "warning"].includes(m.type()) && !/ERR_FAILED/.test(m.text())) errors.push(m.text()); });
   await page.addInitScript(() => { const wait = window.setTimeout; window.setTimeout = (f, ms, ...a) => wait(f, Math.min(ms ?? 0, 5), ...a); }); // skip the pauses
+  await page.addInitScript(() => { const animate = Element.prototype.animate; window.animated = 0; Element.prototype.animate = function (...a) { if (this.closest(".stage")) window.animated++; return animate.apply(this, a); }; });
   await page.goto(pathToFileURL(file).href);
   return { page, errors };
 }
 const record = async (page, press) => { const [file] = await Promise.all([page.waitForEvent("download"), press()]); return loadRecord(readFileSync(await file.path(), "utf8")); };
 
-for (const [name, deck, rival, options] of [["computer", "Joey", "Pegasus", { viewport: { width: 1280, height: 800 } }], ["phone", "Pegasus", "Joey", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]])
+for (const [name, deck, rival, options] of [["computer", "Joey", "Pegasus", { viewport: { width: 1280, height: 800 } }], ["phone", "Pegasus", "Joey", { reducedMotion: "reduce", viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]])
   test(`a whole duel on a ${name}, and its record replays to the same result`, { timeout: 90000 }, async () => {
     const { page, errors } = await open(options);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, "the deck choice scrolls sideways");
@@ -51,6 +52,7 @@ for (const [name, deck, rival, options] of [["computer", "Joey", "Pegasus", { vi
     await page.getByRole("button", { name: "Start the duel" }).click();
     let over = false;
     for (let i = 1; !over && i < 4000; i++) { over = await page.evaluate(click, i * 7919); await page.waitForTimeout(5); }
+    assert.equal(await page.evaluate(() => window.animated > 0), !options.reducedMotion, "cards move, unless the player asked for less motion");
     if (!over) assert.fail(`the duel didn't finish: ${await page.evaluate(() => document.querySelector(".dock")?.innerText ?? "no duel on screen")}`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, "the page scrolls sideways");
     const title = await page.locator("h1").innerText(), text = await page.locator(".result p").innerText();
@@ -100,13 +102,13 @@ for (const [name, touch, options] of [["a mouse", false, { viewport: { width: 12
           await drag(monster, [5, 5]); // a drop outside the board changes nothing
           assert.equal(await menu.count(), 0);
           await page.waitForFunction(() => !document.querySelector(".ghost"));
-          await drag(monster, zone(4, n), async () => assert.equal(await page.locator(".zone.drop.over").count(), 1));
+          await drag(monster, zone(4, n), async () => { assert.equal(await page.locator(".zone.drop.over").count(), 1); assert.ok(await page.locator(".ghost .sign .icon").count()); });
           await menu.getByRole("button", { name: "Cancel" }).click();
           assert.equal(await page.locator(".hand .card").count(), before, "Cancel leaves the card in the hand");
         }
         await drag(monster, zone(4, n));
         const choices = await menu.locator("button").allInnerTexts();
-        assert.ok(choices.length > 1 && choices.every((t) => /Summon|Set|Activate|Cancel/.test(t)), choices.join());
+        assert.ok(choices.length > 1 && await menu.locator(".icon").count() === choices.length && choices.every((t) => /Summon|Set|Activate|^$/.test(t)), choices.join());
         const tribute = choices[0].startsWith("Tribute");
         await menu.locator("button").first().click();
         if (tribute) continue; // the Tribute is asked for next
@@ -117,7 +119,7 @@ for (const [name, touch, options] of [["a mouse", false, { viewport: { width: 12
         const n = await empty(8);
         await drag(spell, zone(8, n));
         const choices = await menu.locator("button").allInnerTexts();
-        assert.ok(choices.every((t) => /^(Activate|Set|Cancel)/.test(t)), choices.join());
+        assert.ok(choices.every((t) => /^(Activate|Set|$)/.test(t)), choices.join());
         const set = menu.getByRole("button", { name: "Set", exact: true });
         if (!await set.count()) { await menu.getByRole("button", { name: "Cancel" }).click(); await page.evaluate(click, i * 7919); continue; }
         await set.click();

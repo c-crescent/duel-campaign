@@ -3,14 +3,16 @@ import { OcgResponseType as R, SelectBattleCMDAction as Battle, SelectIdleCMDAct
 import { Loc, M, Pos, cardKey, describe, isFaceDown, sumIsValid } from "./engine.js";
 import { automatic, bits } from "./bot.js";
 import { hostDuel } from "./duel-host.js";
-import { attributeName, cardPicture, h, isMonster, positionText, raceName, stat, typeLine } from "./card-ui.js";
+import { attributeName, cardBack, cardPicture, h, isMonster, positionText, raceName, stat, typeLine } from "./card-ui.js";
+import { icon } from "./icons.js";
+import { createStage, moveCue, placeOf } from "./motion.js";
 
 const BATTLE = 8, MAIN2 = 256, END = 512;
 const PHASES = [[1, "Draw"], [2, "Standby"], [4, "Main 1"], [BATTLE, "Battle"], [MAIN2, "Main 2"], [END, "End turn"]];
 const phaseStep = (p) => (p >= 8 && p <= 128 ? BATTLE : p); // the engine splits the Battle Phase into several
-const EQUIP = 0x40000, FIELD = 0x80000, ATTACK_DIRECTLY = 31; // card types; the number of the engine's question
+const SPELL = 2, TRAP = 4, EQUIP = 0x40000, FIELD = 0x80000, ATTACK_DIRECTLY = 31; // card types; the number of the engine's question
 const PILE = { [Loc.GRAVE]: ["grave", "Graveyard", "Grave"], [Loc.REMOVED]: ["banished", "Banished"], [Loc.EXTRA]: ["extra", "Extra Deck"] };
-const DESTROYED = 0x1, TRIBUTED = 0x2, DISCARDED = 0x4000;
+const FATES = { destroy: "is destroyed", tribute: "is Tributed", discard: "is discarded", banish: "is banished" }; // what the log says
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -33,11 +35,11 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
   const board = h("div.board"), hand = h("div.hand"), rivalHand = h("div.rival-hand"), info = h("section.info", { "aria-label": "Card details" });
   const dock = h("section.dock", { "aria-label": "Your move" }), status = h("p.status", { "aria-live": "polite" }), history = h("ol.log", { "aria-label": "Duel log", tabindex: 0 });
   const callout = h("button.callout", { type: "button", hidden: true, onclick: () => skipWait?.() });
-  const seats = [h("div.seat.rival"), h("div.seat.you")], phases = h("nav.phases", { "aria-label": "Phases" });
+  const seats = [h("div.seat.rival"), h("div.seat.you")], phases = h("nav.phases", { "aria-label": "Phases" }), stage = createStage({ settings });
   const screen = h("main.duel", {},
     info,
     h("div.table", {}, h("header.top", {}, h("h1", {}, `${you.name} against ${cpu.name}`), h("button.plain", { type: "button", id: "menu", onclick: () => openMenu({ log, surrender, record: duel.record }) }, "Menu")),
-      h("div.arena", {}, seats[0], rivalHand, board, seats[1], phases), callout), hand, dock, h("aside.story", {}, h("h2.log-title", {}, "Duel log"), history));
+      h("div.arena", {}, seats[0], rivalHand, board, seats[1], phases), callout), hand, dock, h("aside.story", {}, h("h2.log-title", {}, "Duel log"), history), stage.layer);
   root.replaceChildren(screen);
 
   // ---- Drawing -------------------------------------------------------------------------------
@@ -68,7 +70,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
     const counters = Object.values(c.counters ?? {}).reduce((a, x) => a + (typeof x === "number" ? x : x?.count ?? 0), 0);
     return h("button.card", {
       type: "button", "data-key": key, "aria-label": label, "aria-pressed": pickable ? String(!!picked) : undefined,
-      class: `${acts || pickable ? "can" : ""} ${drags ? "drags" : ""} ${ghost?.key === key ? "lifted" : ""} ${picked ? "picked" : ""} ${selected === key ? "selected" : ""} ${c.location === Loc.MZONE && c.position & Pos.DEFENSE ? "defense" : ""}`,
+      class: `${acts || pickable ? "can" : ""} ${drags ? "drags" : ""} ${ghost?.key === key ? "lifted" : ""} ${stage.isAway(key) ? "away" : ""} ${picked ? "picked" : ""} ${selected === key ? "selected" : ""} ${c.location === Loc.MZONE && c.position & Pos.DEFENSE ? "defense" : ""}`,
       onclick: () => tapCard(key), onmouseenter: () => { if (!drag?.moving && !menu && !matchMedia("(max-width: 899px)").matches) showInfo(c); }, onfocus: (e) => { if (e.target.matches(":focus-visible")) showInfo(c); },
     }, cardPicture(data, c), monster && !isFaceDown(c.position) ? h("span.stats", {}, h("b", { class: c.position & Pos.ATTACK ? "on" : "" }, `${stat(c.atk)}`), h("b", { class: c.position & Pos.DEFENSE ? "on" : "" }, `${stat(c.def)}`)) : null,
     counters ? h("span.counters", {}, `${counters}`) : null);
@@ -102,7 +104,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
       zone(a.spells[5], me, Loc.SZONE, 5, "Field"), ...five.map((i) => zone(a.monsters[i], me, Loc.MZONE, i)), pileButton(me, Loc.GRAVE, a.grave, a.grave.length),
       pileButton(me, Loc.EXTRA, a.extra.filter(Boolean), a.extraCount), ...five.map((i) => zone(a.spells[i], me, Loc.SZONE, i)), deckPile(me, a.deck));
     hand.replaceChildren(...a.hand.filter(Boolean).map((c) => cardButton(c)));
-    rivalHand.replaceChildren(...b.hand.filter(Boolean).map((c) => (c.code || prompt?.pick?.items.some((x) => x.key === cardKey(c)) ? cardButton(visible(c)) : h("span.back", { "data-key": cardKey(c) }))));
+    rivalHand.replaceChildren(...b.hand.filter(Boolean).map((c) => (c.code || prompt?.pick?.items.some((x) => x.key === cardKey(c)) ? cardButton(visible(c)) : h("span.slot", { "data-key": cardKey(c) }, h("span.back")))));
     rivalHand.setAttribute("aria-label", `${cpu.name} holds ${plural(b.hand.length, "card")}`); rivalHand.setAttribute("role", "group");
     drawDock();
     if (focus) screen.querySelector(`button[data-key="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
@@ -118,17 +120,16 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
   }
 
   function showInfo(c) {
-    if (!c?.code) { info.replaceChildren(h("p.quiet", {}, c ? "This card is face-down. You can't see it yet." : "Choose any card to read it.")); info.classList.toggle("empty", !c); return; }
+    info.classList.toggle("empty", !c);
+    if (!c?.code) { info.replaceChildren(h("div.picture", {}, h("span.blank")), c ? h("p.words.quiet", {}, "Face-down card") : ""); return; }
     const d = data.cards[c.code], live = c.location === Loc.MZONE;
-    info.classList.remove("empty");
-    info.replaceChildren(h("div.picture", {}, cardPicture(data, { code: c.code })), h("div.words", {}, h("h2", {}, d.name), h("p.type", {}, typeLine(data, d)),
-      isMonster(d) ? h("p.numbers", {}, h("span", {}, "ATK ", h("b", {}, `${stat(live ? c.atk : d.atk)}`)), h("span", {}, "DEF ", h("b", {}, `${stat(live ? c.def : d.def)}`)),
-        live && (c.atk !== d.atk || c.def !== d.def) ? h("span.quiet", {}, `printed ${stat(d.atk)}/${stat(d.def)}`) : null) : null,
+    info.replaceChildren(h("div.picture", {}, cardPicture(data, { code: c.code })), h("div.words", {}, h("div.title", {}, h("h2", {}, d.name), h("p.type", {}, typeLine(data, d))),
+      isMonster(d) ? h("div.numbers", {}, ...[["ATK", d.atk, c.atk], ["DEF", d.def, c.def]].map(([name, printed, now]) => h("p", {}, `${name} `, h("b", {}, `${stat(live ? now : printed)}`), live && now !== printed ? h("small", {}, ` printed ${stat(printed)}`) : null))) : null,
       h("p.text", { tabindex: 0 }, d.desc.replace(/\r/g, ""))),
       h("button.plain.close", { type: "button", "aria-label": "Close card details", onclick: () => { selected = null; showInfo(null); draw(); } }, "Close"));
   }
 
-  const button = (label, act, cls = "") => h("button.act", { type: "button", class: cls, onclick: act }, label);
+  const button = (label, act, cls = "", sign = null) => h("button.act", { type: "button", class: cls, onclick: act }, sign ? icon(sign) : null, label);
   function drawDock() {
     if (stuck) { // the engine has stopped talking to us
       status.textContent = "The duel has stopped responding. You can wait, or end it.";
@@ -141,9 +142,10 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
       rows.push(h("div.strip", { role: "group", "aria-label": PILE[openPile.location][1] }, [...list].reverse().map((c) => cardButton(c))));
     } else if (prompt?.strip) rows.push(h("div.strip", { role: "group", "aria-label": "Choices" }, prompt.strip.map((c) => cardButton(c))));
     if (prompt?.extra) rows.push(prompt.extra);
-    status.textContent = openPile && !prompt?.pick ? `${openPile.controller === me ? "Your" : `${cpu.name}'s`} ${PILE[openPile.location][1]}` : prompt ? prompt.message() : view.turnPlayer === me ? "Resolving…" : `${cpu.name} is playing…`;
+    status.textContent = openPile && !prompt?.pick ? `${openPile.controller === me ? "Your" : `${cpu.name}'s`} ${PILE[openPile.location][1]}` : prompt?.message() ?? "";
+    status.classList.toggle("unseen", !openPile && Boolean(prompt?.plain)); // the screen already shows it, so it is only for screen readers
     const acts = menu ? null : prompt?.actions?.get(selected); // a dropped card shows its choices where it was dropped
-    if (acts) buttons.push(...acts.map((a, i) => button(a.label, a.act, i ? "" : "main")));
+    if (acts) buttons.push(...acts.map((a, i) => button(a.label, a.act, i ? "" : "main", a.icon)));
     if (prompt?.pick) {
       const p = prompt.pick;
       const b = button(p.confirm ?? "Confirm", () => p.done([...p.chosen]), "main");
@@ -221,6 +223,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
   function dropGhost() { ghost?.el.remove(); ghost = null; for (const el of screen.querySelectorAll(".lifted")) el.classList.remove("lifted"); }
   function closeMenu() { menu?.remove(); menu = null; }
   const moveGhost = (x, y) => { ghost.el.style.translate = `${x}px ${y}px`; };
+  const showSigns = (acts) => ghost.el.lastElementChild.replaceChildren(...[...new Set(acts.map((a) => a.icon))].map((name) => h("span.sign", {}, icon(name)))); // what the card can do here
   const nearest = (x, y) => {
     let best = null, least = 24; // pixels a drop may miss by
     for (const t of drag.drops) {
@@ -248,15 +251,16 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
       drag.moving = true;
       const c = visible(keyed(drag.key)), pic = drag.el.firstElementChild, width = pic.offsetWidth;
       showInfo(c);
-      ghost = { key: drag.key, el: h("div.ghost", { "aria-hidden": "true" }, cardPicture(data, { code: c.code })) };
+      ghost = { key: drag.key, el: h("div.ghost", {}, cardPicture(data, { code: c.code }), h("span.signs")) };
       ghost.el.style.setProperty("--w", `${width}px`);
-      screen.append(ghost.el);
+      stage.layer.append(ghost.el);
+      showSigns(prompt.actions.get(drag.key).filter((a) => canDrag(a, c)));
       drag.el.classList.add("lifted");
       drag.drops.forEach((t) => t.el.classList.add("drop"));
     }
     moveGhost(e.clientX, e.clientY);
     const over = nearest(e.clientX, e.clientY);
-    if (over !== drag.over) { drag.over?.el.classList.remove("over"); over?.el.classList.add("over"); drag.over = over; }
+    if (over !== drag.over) { drag.over?.el.classList.remove("over"); over?.el.classList.add("over"); drag.over = over; if (over) showSigns(over.acts); }
   }
   const unmark = (d) => d.drops?.forEach((t) => t.el.classList.remove("drop", "over"));
   function release(e) {
@@ -270,12 +274,13 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
     const q = t.el.getBoundingClientRect(), choose = (a) => { closeMenu(); a.play(t.plan); };
     moveGhost(q.x + q.width / 2, q.y + q.height / 2);
     selected = d.key;
-    menu = h("div.drop-menu", { role: "group", "aria-label": "What to do with this card" }, t.acts.map((a, i) => button(a.label, () => choose(a), i ? "" : "main")), button("Cancel", unselect));
-    screen.append(menu);
-    // The first choice lands under the pointer, so it takes no further aiming.
-    const first = menu.firstElementChild, fit = (v, size, room) => Math.max(8, Math.min(v, room - size - 8));
-    menu.style.left = `${fit(e.clientX - menu.offsetWidth / 2, menu.offsetWidth, innerWidth)}px`;
-    menu.style.top = `${fit(e.clientY - first.offsetTop - first.offsetHeight / 2, menu.offsetHeight, innerHeight)}px`;
+    showSigns([]);
+    menu = h("div.drop-menu", { role: "group", "aria-label": "What to do with this card" }, t.acts.map((a, i) => button(a.label, () => choose(a), i ? "" : "main", a.icon)),
+      h("button.act.cancel", { type: "button", "aria-label": "Cancel", onclick: unselect }, icon("cancel")));
+    screen.append(menu); // on top of the card
+    const fit = (v, size, room) => Math.max(8, Math.min(v - size / 2, room - size - 8));
+    menu.style.left = `${fit(q.x + q.width / 2, menu.offsetWidth, innerWidth)}px`;
+    menu.style.top = `${fit(q.y + q.height / 2, menu.offsetHeight, innerHeight)}px`;
     draw();
   }
   function cancelDrag(slide = false) {
@@ -310,9 +315,9 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
 
   function question(m, ctx, reply) {
     // `kind` says how a drag can start the action; without one it is only a button.
-    const actions = new Map(), act = (c, label, answer, kind = null, more = {}) => {
+    const actions = new Map(), act = (c, label, answer, sign, kind = null, more = {}) => {
       const k = cardKey(c);
-      actions.set(k, [...(actions.get(k) ?? []), { label, kind, ...more, act: () => reply(answer), play: (where) => { plan = where && { ...where }; reply(answer); } }]);
+      actions.set(k, [...(actions.get(k) ?? []), { label, icon: sign, kind, ...more, act: () => reply(answer), play: (where) => { plan = where && { ...where }; reply(answer); } }]);
     };
     const activateLabel = (c, all) => { const t = all.filter((x) => cardKey(x) === cardKey(c)).length > 1 ? text(c.description, c) : ""; return t ? `Activate: ${t}` : "Activate"; };
     // Choose cards. Ones on the table are picked there; anything else is laid out above the buttons.
@@ -331,25 +336,25 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
     switch (m.type) {
       case M.SELECT_IDLECMD: {
         const answer = (action, index = null) => ({ type: R.SELECT_IDLECMD, action, index });
-        m.activates.forEach((c, i) => act(c, activateLabel(c, m.activates), answer(Idle.SELECT_ACTIVATE, i), "activate"));
-        m.summons.forEach((c, i) => act(c, data.cards[c.code].level > 4 ? "Tribute Summon" : "Summon", answer(Idle.SELECT_SUMMON, i), "summon"));
-        m.special_summons.forEach((c, i) => act(c, "Special Summon", answer(Idle.SELECT_SPECIAL_SUMMON, i), "special"));
-        m.monster_sets.forEach((c, i) => act(c, data.cards[c.code].level > 4 ? "Tribute Set" : "Set", answer(Idle.SELECT_MONSTER_SET, i), "summon"));
-        m.spell_sets.forEach((c, i) => act(c, "Set", answer(Idle.SELECT_SPELL_SET, i), "set"));
-        m.pos_changes.forEach((c, i) => { const now = lookup(c); act(c, isFaceDown(now.position) ? "Flip Summon" : now.position & Pos.ATTACK ? "Switch to defense" : "Switch to attack", answer(Idle.SELECT_POS_CHANGE, i)); });
+        m.activates.forEach((c, i) => act(c, activateLabel(c, m.activates), answer(Idle.SELECT_ACTIVATE, i), "activate", "activate"));
+        m.summons.forEach((c, i) => act(c, data.cards[c.code].level > 4 ? "Tribute Summon" : "Summon", answer(Idle.SELECT_SUMMON, i), data.cards[c.code].level > 4 ? "tribute" : "summon", "summon"));
+        m.special_summons.forEach((c, i) => act(c, "Special Summon", answer(Idle.SELECT_SPECIAL_SUMMON, i), "special", "special"));
+        m.monster_sets.forEach((c, i) => act(c, data.cards[c.code].level > 4 ? "Tribute Set" : "Set", answer(Idle.SELECT_MONSTER_SET, i), data.cards[c.code].level > 4 ? "tributeSet" : "setMonster", "summon"));
+        m.spell_sets.forEach((c, i) => act(c, "Set", answer(Idle.SELECT_SPELL_SET, i), "set", "set"));
+        m.pos_changes.forEach((c, i) => { const now = lookup(c); act(c, isFaceDown(now.position) ? "Flip Summon" : now.position & Pos.ATTACK ? "Switch to defense" : "Switch to attack", answer(Idle.SELECT_POS_CHANGE, i), isFaceDown(now.position) ? "flip" : now.position & Pos.ATTACK ? "defend" : "attack"); });
         const phases = { [BATTLE]: m.to_bp && (() => reply(answer(Idle.TO_BP))), [END]: m.to_ep && (() => reply(answer(Idle.TO_EP))) };
-        return { actions, phases, message: () => { const c = selected && actions.has(selected) && visible(keyed(selected)); return c ? `${nameOf(c)}: what do you want to do?` : actions.size ? "Your move. Drag an outlined card onto the board or choose it, or pick the next phase." : "No cards to play. Pick the next phase."; } };
+        return { actions, phases, plain: true, message: () => "Your move" };
       }
       case M.SELECT_BATTLECMD: {
         const answer = (action, index = null) => ({ type: R.SELECT_BATTLECMD, action, index });
         const open = !view.opp.monsters.some(Boolean);
-        m.attacks.forEach((c, i) => act(c, open ? "Attack directly" : "Attack", answer(Battle.SELECT_BATTLE, i), "attack", { direct: c.can_direct }));
-        m.chains.forEach((c, i) => act(c, activateLabel(c, m.chains), answer(Battle.SELECT_CHAIN, i), "activate"));
+        m.attacks.forEach((c, i) => act(c, open ? "Attack directly" : "Attack", answer(Battle.SELECT_BATTLE, i), "attack", "attack", { direct: c.can_direct }));
+        m.chains.forEach((c, i) => act(c, activateLabel(c, m.chains), answer(Battle.SELECT_CHAIN, i), "activate", "activate"));
         const phases = { [MAIN2]: m.to_m2 && (() => reply(answer(Battle.TO_M2))), [END]: m.to_ep && (() => reply(answer(Battle.TO_EP))) };
-        return { actions, phases, message: () => (selected && actions.has(selected) ? `${nameOf(visible(keyed(selected)))}: attack?` : m.attacks.length ? "Battle. Drag an outlined monster onto its target, or choose it." : "No attacks left. Pick the next phase.") };
+        return { actions, phases, plain: true, message: () => "Your Battle Phase" };
       }
       case M.SELECT_CHAIN: {
-        m.selects.forEach((c, i) => act(c, activateLabel(c, m.selects), { type: R.SELECT_CHAIN, index: i }, "activate"));
+        m.selects.forEach((c, i) => act(c, activateLabel(c, m.selects), { type: R.SELECT_CHAIN, index: i }, "activate", "activate"));
         const buttons = m.selects.map((c, index) => { const t = activateLabel(c, m.selects).slice(8); return { label: `Activate ${nameOf(c)}${t}`, act: () => reply({ type: R.SELECT_CHAIN, index }) }; });
         if (!m.forced) buttons.push({ label: "Don't respond", main: true, act: () => reply({ type: R.SELECT_CHAIN, index: null }) });
         return { actions, buttons, message: () => (m.forced ? "Choose which effect goes first." : `${lastEvent ? `${lastEvent}. ` : ""}Do you want to respond?`) };
@@ -423,22 +428,11 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
   }
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const spot = (c) => screen.querySelector(`[data-key="${cardKey(c)}"]`) ?? screen.querySelector(`[data-zone="${cardKey(c)}"]`) ?? screen.querySelector(`[data-pile="${c.controller}-${c.location}"]`);
-  function glide(from, c) { // slide a card from where it was to where it is now
-    const el = spot(c);
-    if (!from || !el || still.matches) return;
-    const to = el.getBoundingClientRect(), x = from.x + from.width / 2 - to.x - to.width / 2, y = from.y + from.height / 2 - to.y - to.height / 2;
-    el.animate([{ translate: `${x}px ${y}px`, zIndex: 5 }, { translate: "0 0", zIndex: 5 }], { duration: settings.fast ? 120 : 260, easing: "ease-out" });
-  }
-  async function lunge(m) {
-    const a = spot(m.card), b = m.target ? spot(m.target) : screen.querySelector(`[data-lp="${1 - m.card.controller}"]`);
-    if (a && b && !still.matches) {
-      const p = a.getBoundingClientRect(), q = b.getBoundingClientRect(), x = (q.x + q.width / 2 - p.x - p.width / 2) * 0.8, y = (q.y + q.height / 2 - p.y - p.height / 2) * 0.8;
-      a.animate([{ translate: "0 0", zIndex: 5 }, { translate: `${x}px ${y}px`, zIndex: 5, offset: 0.45 }, { translate: "0 0", zIndex: 5 }], { duration: settings.fast ? 200 : 480, easing: "ease-in-out" });
-    }
-    await wait(520);
-  }
+  // Every event passes through here, so motion.js can animate any of them.
+  const cue = async (name, el, places = {}) => { const ms = stage.play(name, { el, ...places }); if (ms) await wait(ms); return ms; };
   function lifeChange(p, amount) {
     const el = screen.querySelector(`[data-lp="${p}"]`);
+    cue(amount < 0 ? "damage" : "recover", el);
     el?.append(h("em", { class: amount < 0 ? "down" : "up" }, `${amount < 0 ? "−" : "+"}${Math.abs(amount)}`));
   }
   // Someone shows cards: put them on the table until the player has read them.
@@ -450,7 +444,8 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
 
   async function onEvents(events, now) {
     if (quitting) return;
-    const from = new Map(events.filter((m) => m.type === M.MOVE).map((m) => [m, (ghost?.key === cardKey(m.from) ? ghost.el.firstElementChild : spot(m.from))?.getBoundingClientRect()]));
+    const from = new Map(events.filter((m) => m.type === M.MOVE).map((m) => [m, placeOf(ghost?.key === cardKey(m.from) ? ghost.el.firstElementChild : spot(m.from))]));
+    const before = new Map(events.filter((m) => m.type === M.POS_CHANGE || m.type === M.FLIPSUMMONING).map((m) => [m, { from: placeOf(spot(m)) }]));
     if (from.size) dropGhost();
     view = now;
     draw();
@@ -459,26 +454,35 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
       const mine = m.player === me, theirs = m.controller === 1 - me;
       switch (m.type) {
         case M.NEW_TURN: seen.clear(); say(`Turn ${view.turn}: ${m.player === me ? "your turn" : `${cpu.name}'s turn`}`, "turn"); await announce(mine ? "Your turn" : `${cpu.name}'s turn`, 0, 700); break;
-        case M.DRAW: say(`${verb(m.player, "draw", "draws")} ${plural(m.drawn.length, "card")}`); await wait(200); break;
+        case M.DRAW: say(`${verb(m.player, "draw", "draws")} ${plural(m.drawn.length, "card")}`); {
+          const deck = placeOf(spot({ controller: m.player, location: Loc.DECK, sequence: -1 })), cards = [...(mine ? hand : rivalHand).children].slice(-m.drawn.length);
+          if (deck) deck.pic ??= cardBack(); // the last card of the deck
+          await wait(Math.max(200, ...cards.map((el, i) => stage.play("draw", { el, from: deck, delay: i * 110 }))));
+          break;
+        }
+        case M.POS_CHANGE: await cue(isFaceDown(m.prev_position) && !isFaceDown(m.position) ? "flip" : "turn", spot(m), before.get(m)); break;
         case M.MOVE: {
-          glide(from.get(m), m.to);
+          const fate = moveCue(m);
+          let ms = 0;
+          if (from.get(m)) ms = await cue(fate, spot(m.to), { from: from.get(m) });
           if (m.from.location === Loc.HAND && m.from.controller !== me) seen.clear();
           const card = data.cards[m.card]?.name, away = m.to.location === Loc.GRAVE || m.to.location === Loc.REMOVED;
           if (card && away) {
-            const how = m.reason & DESTROYED ? "is destroyed" : m.reason & TRIBUTED ? "is Tributed" : m.reason & DISCARDED ? "is discarded" : m.to.location === Loc.REMOVED ? "is banished" : "";
-            if (how) { say(`${card} ${how}`); await wait(260); }
+            const how = FATES[fate];
+            if (how) { say(`${card} ${how}`); if (!ms) await wait(260); }
           }
           break;
         }
-        case M.SET: say(`${verb(m.controller, "set", "sets")} ${theirs ? "a card" : nameOf(m)}`); await wait(theirs ? 450 : 100); break;
+        case M.SET: say(`${verb(m.controller, "set", "sets")} ${theirs ? "a card" : nameOf(m)}`); await wait(theirs ? 300 : 0); break;
         case M.SUMMONING: case M.SPSUMMONING: case M.FLIPSUMMONING: {
           const how = m.type === M.SUMMONING ? "Summon" : m.type === M.SPSUMMONING ? "Special Summon" : "Flip Summon";
           say(`${verb(m.controller, how, `${how}s`)} ${nameOf(m)}`);
-          await (theirs ? announce(lastEvent, m.code, 900) : wait(200)); break;
+          await cue(m.type === M.SUMMONING ? "summon" : m.type === M.SPSUMMONING ? "special" : "flip", spot(m), before.get(m));
+          await (theirs ? announce(lastEvent, m.code, 900) : null); break;
         }
-        case M.CHAINING: source = nameOf(m); say(`${verb(m.triggering_controller, "activate", "activates")} ${nameOf(m)}`); await announce(lastEvent, m.code, m.triggering_controller === me ? 650 : 1200); break;
+        case M.CHAINING: source = nameOf(m); say(`${verb(m.triggering_controller, "activate", "activates")} ${nameOf(m)}`); await cue(data.cards[m.code].type & SPELL ? "spell" : data.cards[m.code].type & TRAP ? "trap" : "effect", spot(m)); await announce(lastEvent, m.code, m.triggering_controller === me ? 650 : 1200); break;
         case M.CHAIN_NEGATED: case M.CHAIN_DISABLED: say("The effect is negated"); await announce(lastEvent, 0, 700); break;
-        case M.ATTACK: say(`${nameOf(lookup(m.card))} attacks ${m.target ? nameOf(lookup(m.target)) : m.card.controller === me ? `${cpu.name} directly` : "you directly"}`); await lunge(m); break;
+        case M.ATTACK: say(`${nameOf(lookup(m.card))} attacks ${m.target ? nameOf(lookup(m.target)) : m.card.controller === me ? `${cpu.name} directly` : "you directly"}`); await cue("attack", spot(m.card), { to: placeOf(m.target ? spot(m.target) : screen.querySelector(`[data-lp="${1 - m.card.controller}"]`)) }) || await wait(520); break;
         case M.DAMAGE: case M.PAY_LPCOST: say(m.type === M.DAMAGE ? `${verb(m.player, "take", "takes")} ${m.amount} damage` : `${verb(m.player, "pay", "pays")} ${m.amount} life points`, "damage"); lifeChange(m.player, -m.amount); await wait(600); break;
         case M.RECOVER: say(`${verb(m.player, "gain", "gains")} ${m.amount} life points`); lifeChange(m.player, m.amount); await wait(500); break;
         case M.TOSS_COIN: say(`Coin toss: ${m.results.map((x) => (x ? "heads" : "tails")).join(", ")}`); await announce(lastEvent, 0, 900); break;
