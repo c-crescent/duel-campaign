@@ -1,0 +1,24 @@
+{
+  "name": "ygo-campaign",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "data": "node build-data.mjs",
+    "build": "node build.mjs",
+    "test": "node test.mjs 200"
+  },
+  "dependencies": {
+    "ocgcore-wasm": "0.1.7"
+  },
+  "devDependencies": {
+    "@fontsource/barlow-semi-condensed": "^6.0.1",
+    "@fontsource/bowlby-one": "^6.0.0",
+    "esbuild": "^0.28.0",
+    "sql.js": "^1.13.0"
+  }
+}

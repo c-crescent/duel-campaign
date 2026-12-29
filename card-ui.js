@@ -1,0 +1,80 @@
+// Shared interface helpers: building elements, drawing cards, reading card facts.
+import { Loc, Pos, isFaceDown } from "./engine.js";
+
+export function h(tag, props = {}, ...children) {
+  const [name, ...classes] = tag.split(".");
+  const el = document.createElement(name);
+  if (classes.length) el.className = classes.join(" ");
+  for (const [k, v] of Object.entries(props)) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "class") el.classList.add(...v.split(" ").filter(Boolean));
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  el.append(...children.flat().filter((c) => c !== null && c !== undefined && c !== false));
+  return el;
+}
+
+const TYPE = { MONSTER: 1, SPELL: 2, TRAP: 4, EFFECT: 0x20, FUSION: 0x40, RITUAL: 0x80, TOKEN: 0x4000 };
+export const isMonster = (d) => (d.type & TYPE.MONSTER) !== 0;
+export const kindOf = (d) => d.type & TYPE.SPELL ? "spell" : d.type & TYPE.TRAP ? "trap" : d.type & TYPE.FUSION ? "fusion"
+  : d.type & TYPE.RITUAL ? "ritual" : d.type & TYPE.TOKEN ? "token" : d.type & TYPE.EFFECT ? "effect" : "normal";
+const bitNames = (data, mask, first) => {
+  const n = BigInt(mask), out = [];
+  for (let i = 0n; i < 32n; i++) if (n & (1n << i)) out.push(data.system[first + Number(i)]);
+  return out;
+};
+export const raceName = (data, race) => bitNames(data, race, 1020).join(" ");
+export const attributeName = (data, a) => bitNames(data, a, 1010).join(" ");
+export const typeLine = (data, d) => {
+  if (!isMonster(d)) {
+    const sub = [[0x10000, "Quick-Play"], [0x20000, "Continuous"], [0x40000, "Equip"], [0x80000, "Field"], [0x100000, "Counter"], [0x80, "Ritual"]]
+      .find(([bit]) => d.type & bit)?.[1] ?? "Normal";
+    return `${sub} ${d.type & TYPE.SPELL ? "Spell" : "Trap"}`;
+  }
+  const attr = attributeName(data, d.attribute);
+  const extra = [[0x40, "Fusion"], [0x80, "Ritual"], [0x4000, "Token"], [0x200000, "Flip"], [0x20, "Effect"]].filter(([bit]) => d.type & bit).map(([, n]) => n);
+  return `Level ${d.level} ${attr} ${raceName(data, d.race)}${extra.length ? `, ${extra.join(" ")}` : ""}`;
+};
+export const stat = (n) => (n < 0 ? "?" : n);
+
+// One glyph per attribute or card kind. It stands in for the picture when images don't load.
+const GLYPH = {
+  1: "M4 36 14 14l8 12 7-9 9 19z",                                                    // earth: peaks
+  2: "M20 4c8 11 12 17 12 23a12 12 0 0 1-24 0c0-6 4-12 12-23z",                       // water: drop
+  4: "M21 3c1 9 12 13 12 23a13 13 0 0 1-26 0c0-6 4-9 6-14 2 3 3 5 3 8 4-4 6-9 5-17z", // fire: flame
+  8: "M4 13h20a5 5 0 1 0-5-5h4a1 1 0 1 1 1 1H4zM4 18h27a6 6 0 1 1-6 6h4a2 2 0 1 0 2-2H4zM4 27h15a5 5 0 1 1-5 5h4a1 1 0 1 0 1-1H4z", // wind
+  16: "M20 2l4 11 10-5-5 10 10 3-10 4 5 10-10-5-4 9-4-9-10 5 5-10-10-4 10-3-5-10 10 5z", // light: star
+  32: "M27 4a17 17 0 1 0 9 25A15 15 0 0 1 27 4z",                                     // dark: moon
+  spell: "M20 3l5 12 12 5-12 5-5 12-5-12-12-5 12-5z",
+  trap: "M5 8h30l-6 24H11zM12 13l3 14h10l3-14z",
+};
+function glyph(d) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"), path = document.createElementNS(svg.namespaceURI, "path");
+  svg.setAttribute("viewBox", "0 0 40 40"); svg.setAttribute("aria-hidden", "true");
+  path.setAttribute("d", GLYPH[isMonster(d) ? d.attribute : kindOf(d)] ?? GLYPH.spell); path.setAttribute("fill-rule", "evenodd");
+  svg.append(path);
+  return svg;
+}
+
+// Pictures come from another site and may be blocked, so a drawn card always sits underneath.
+const broken = new Set();
+export function cardFace(d) {
+  const face = h("span.face", { class: kindOf(d) }, h("span.name", {}, d.name), h("span.art", {}, glyph(d)));
+  if (d.img && !broken.has(d.img)) {
+    const img = h("img", { src: d.img, alt: "", draggable: "false", referrerpolicy: "no-referrer" });
+    img.addEventListener("error", () => { broken.add(d.img); img.remove(); });
+    face.append(img);
+  }
+  return face;
+}
+export const cardBack = () => h("span.back");
+
+// A card as `context.view` describes it. Hidden cards have no code, so they can only show a back.
+export function cardPicture(data, c) {
+  if (!c.code) return cardBack();
+  const face = cardFace(data.cards[c.code]);
+  if (c.location & (Loc.MZONE | Loc.SZONE) && isFaceDown(c.position)) face.classList.add("set");
+  return face;
+}
+export const positionText = (c) => c.position & Pos.FACEDOWN ? "face-down" : c.position & Pos.ATTACK ? "attack position" : "defense position";

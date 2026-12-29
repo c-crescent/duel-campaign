@@ -1,0 +1,16 @@
+# Duel campaign
+
+Single-player browser Yu-Gi-Oh! campaign.
+
+Read PLAN.md for scope, decisions, status and next steps; README.md for file roles.
+
+- First time: `npm install`. data.json is committed, so building and testing need nothing else.
+- Before changing cards: `./setup.sh` once (downloads the card files the game uses, about 16 MB, into .sources/).
+- After editing campaign-data.mjs or build-data.mjs: `npm run data`, and commit data.json.
+- Before every commit: `npm test`. The "problems" object must be empty.
+- `npm run build` writes the whole game to out/index.html. The MVP 0.1 scope is in PLAN.md.
+- engine.js, bot.js and campaign.js contain no interface code. Keep it that way.
+- The CPU and the interface may only read duel state through `context.view`, never hidden cards.
+- Opponents are original characters, not characters from the show.
+- When a decision or status changes, update PLAN.md in the same commit.
+- The project is AGPL-3.0-or-later.

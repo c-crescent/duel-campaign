@@ -1,0 +1,110 @@
+// Campaign rules: save data, currency, packs, unlocks and deck legality. No interface code.
+export const PACK_PRICE = 100, PACK_SIZE = 9, START_DP = 300, LOSS_DP = 30, STARTER_PRICE = 800;
+export const DECK_MIN = 40, DECK_MAX = 60, EXTRA_MAX = 15;
+
+// Rarity tiers. `slot` is the chance that a pack's last card is this tier.
+export const TIERS = {
+  common: { label: "Common", sell: 5, buy: 25 },
+  rare: { label: "Rare", sell: 15, buy: 80, slot: 0.72 },
+  super: { label: "Super Rare", sell: 40, buy: 200, slot: 0.17 },
+  ultra: { label: "Ultra Rare", sell: 80, buy: 350, slot: 0.08 },
+  secret: { label: "Secret Rare", sell: 150, buy: 600, slot: 0.03 },
+};
+export const tierOf = (rarity) => /Secret/.test(rarity) ? "secret" : /Ultra/.test(rarity) ? "ultra"
+  : /Super Rare/.test(rarity) ? "super" : rarity === "Rare" ? "rare" : "common"; // short prints count as commons
+
+export const newSave = (data, starter) => {
+  const s = { version: 1, dp: START_DP, owned: {}, deck: { main: [], extra: [] }, wins: {}, losses: 0, packsOpened: 0, starters: [starter] };
+  for (const { id } of data.sets[starter]) { s.owned[id] = 1; s.deck[isExtra(data, id) ? "extra" : "main"].push(id); }
+  return s;
+};
+export const isExtra = (data, id) => (data.cards[id].type & 0x40) !== 0;
+export const beaten = (data, s) => data.opponents.filter((o) => s.wins[o.id]).length;
+export const packOpen = (data, s, pack) => beaten(data, s) >= pack.after;
+export const opponentOpen = (data, s, o) => data.opponents.every((x) => x.tier >= o.tier || s.wins[x.id]);
+
+export function openPack(data, s, pack, rand) {
+  if (s.dp < PACK_PRICE || !packOpen(data, s, pack)) return null;
+  const byTier = {};
+  for (const c of data.sets[pack.set]) (byTier[tierOf(c.rarity)] ??= []).push(c);
+  // Short prints turn up half as often as other commons.
+  const pool = byTier.common.flatMap((c) => (/Short/.test(c.rarity) ? [c] : [c, c]));
+  const pulls = [];
+  while (pulls.length < PACK_SIZE - 1) {
+    const c = pool[Math.floor(rand() * pool.length)];
+    if (!pulls.includes(c)) pulls.push(c);
+  }
+  let r = rand(), tier = "rare";
+  for (const t of ["secret", "ultra", "super"]) { if (r < TIERS[t].slot) { tier = t; break; } r -= TIERS[t].slot; }
+  pulls.push(byTier[tier][Math.floor(rand() * byTier[tier].length)]);
+  s.dp -= PACK_PRICE; s.packsOpened++;
+  return pulls.map((c) => {
+    const isNew = !s.owned[c.id];
+    s.owned[c.id] = (s.owned[c.id] ?? 0) + 1;
+    return { id: c.id, tier: tierOf(c.rarity), isNew };
+  });
+}
+export function buyStarter(data, s, name) {
+  if (s.dp < STARTER_PRICE || s.starters.includes(name)) return false;
+  s.dp -= STARTER_PRICE; s.starters.push(name);
+  for (const { id } of data.sets[name]) s.owned[id] = (s.owned[id] ?? 0) + 1;
+  return true;
+}
+
+// Cheapest tier a card appears in, across the sets open to the player.
+export function cardTier(data, s, id) {
+  const order = Object.keys(TIERS), open = [...s.starters, ...data.packs.filter((p) => packOpen(data, s, p)).map((p) => p.set)];
+  const found = open.flatMap((set) => data.sets[set].filter((c) => c.id === id).map((c) => tierOf(c.rarity)));
+  return found.sort((a, b) => order.indexOf(a) - order.indexOf(b))[0] ?? null;
+}
+export function buyCard(data, s, id) {
+  const tier = cardTier(data, s, id);
+  if (!tier || s.dp < TIERS[tier].buy) return false;
+  s.dp -= TIERS[tier].buy; s.owned[id] = (s.owned[id] ?? 0) + 1;
+  return true;
+}
+export const spare = (data, s, id) => Math.max(0, (s.owned[id] ?? 0) - Math.max(data.cards[id].limit, inDeck(s, id)));
+export const inDeck = (s, id) => [...s.deck.main, ...s.deck.extra].filter((x) => x === id).length;
+export function sellSpares(data, s, dryRun = false) {
+  let count = 0, dp = 0;
+  for (const id of Object.keys(s.owned).map(Number)) {
+    const n = spare(data, s, id);
+    if (!n) continue;
+    count += n; dp += n * TIERS[cardTier(data, s, id) ?? "common"].sell;
+    if (!dryRun) s.owned[id] -= n;
+  }
+  if (!dryRun) s.dp += dp;
+  return { count, dp };
+}
+
+export function deckProblems(data, s, deck = s.deck) {
+  const out = [], n = deck.main.length;
+  if (n < DECK_MIN) out.push(`Add ${DECK_MIN - n} more card${DECK_MIN - n === 1 ? "" : "s"} (minimum ${DECK_MIN})`);
+  if (n > DECK_MAX) out.push(`Remove ${n - DECK_MAX} (maximum ${DECK_MAX})`);
+  const count = {};
+  for (const id of [...deck.main, ...deck.extra]) count[id] = (count[id] ?? 0) + 1;
+  for (const [id, k] of Object.entries(count)) {
+    if (k > data.cards[id].limit) out.push(`${data.cards[id].name}: limit is ${data.cards[id].limit}`);
+    if (k > (s.owned[id] ?? 0)) out.push(`${data.cards[id].name}: you own ${s.owned[id] ?? 0}`);
+  }
+  return out;
+}
+export function recordDuel(s, opponent, won) {
+  const first = won && !s.wins[opponent.id];
+  const dp = won ? (first ? opponent.first : opponent.repeat) : LOSS_DP;
+  if (won) s.wins[opponent.id] = (s.wins[opponent.id] ?? 0) + 1; else s.losses++;
+  s.dp += dp;
+  return { first, dp };
+}
+export function progress(data, s, set) {
+  const ids = set ? data.sets[set].map((c) => c.id) : [...new Set(Object.values(data.sets).flatMap((l) => l.map((c) => c.id)))];
+  return { have: ids.filter((id) => s.owned[id]).length, total: ids.length };
+}
+// Rejects damaged or hand-edited files instead of crashing later.
+export function parseSave(data, text) {
+  const s = JSON.parse(text);
+  const ok = s?.version === 1 && Number.isFinite(s.dp) && s.owned && Array.isArray(s.deck?.main) && Array.isArray(s.deck?.extra)
+    && s.wins && Array.isArray(s.starters) && [...Object.keys(s.owned), ...s.deck.main, ...s.deck.extra].every((id) => data.cards[id]);
+  if (!ok) throw new Error("That file isn't a save from this game.");
+  return s;
+}

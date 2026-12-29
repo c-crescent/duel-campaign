@@ -1,0 +1,89 @@
+// Entry point: deck choice, menu and result screens. The duel itself is in duel-ui.js.
+import { newSave } from "./campaign.js";
+import { cardFace, h, isMonster, typeLine } from "./card-ui.js";
+import { playDuel } from "./duel-ui.js";
+
+const data = JSON.parse(document.getElementById("data").textContent), root = document.getElementById("app");
+const KEY = "ygo-campaign-settings", settings = { fast: false, askAlways: false, deck: 0, rival: 1 };
+try { Object.assign(settings, JSON.parse(localStorage.getItem(KEY))); } catch { /* storage may be blocked */ }
+const remember = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* play on without it */ } };
+
+const CPU_SKILL = 1;
+const decks = data.starters.map((set) => {
+  const deck = newSave(data, set).deck, cards = deck.main.map((id) => data.cards[id]);
+  const count = (bit) => cards.filter((c) => c.type & bit).length;
+  return { set, name: set.replace("Starter Deck: ", ""), deck, cards, monsters: count(1), spells: count(2), traps: count(4),
+    stars: cards.filter(isMonster).sort((a, b) => b.atk - a.atk || b.def - a.def).slice(0, 3) };
+});
+for (const k of ["deck", "rival"]) if (!decks[settings[k]]) settings[k] = k === "deck" ? 0 : 1;
+
+function dialog(title, ...body) {
+  const d = h("dialog", { "aria-label": title }, h("h2", {}, title), ...body);
+  d.addEventListener("close", () => d.remove());
+  document.body.append(d);
+  d.showModal();
+  return d;
+}
+const button = (label, onclick, cls = "") => h("button.act", { type: "button", class: cls, onclick }, label);
+
+function showCards(deck) {
+  const read = h("div.read", { "aria-live": "polite" }, h("p.quiet", {}, "Choose a card to read it."));
+  const group = (label, bit) => [h("h3", {}, label), h("ul.cards", {}, deck.cards.filter((c) => c.type & bit).sort((a, b) => b.atk - a.atk || a.name.localeCompare(b.name)).map((c) =>
+    h("li", {}, h("button.card", { type: "button", "aria-label": c.name, onclick: () => read.replaceChildren(h("h3", {}, c.name),
+      h("p.type", {}, `${typeLine(data, c)}${isMonster(c) ? `. ATK ${c.atk}, DEF ${c.def}` : ""}`), h("p.text", {}, c.desc)) }, cardFace(c)))))];
+  const d = dialog(`${deck.name} starter deck`, read, h("div.scroll", {}, ...group("Monsters", 1), ...group("Spells", 2), ...group("Traps", 4)), h("div.buttons", {}, button("Close", () => d.close(), "main")));
+  d.classList.add("wide");
+}
+
+function start() {
+  document.title = "Duel campaign";
+  const side = (deck, i) => {
+    const mine = settings.deck === i;
+    return h("section.choice", { class: `side-${i} ${mine ? "mine" : ""}` },
+      h("div.fan", { "aria-hidden": "true" }, deck.stars.map((c) => cardFace(c))),
+      h("h2", {}, deck.name),
+      h("p", {}, `${deck.monsters} monsters, ${deck.spells} Spells and ${deck.traps} Traps, led by ${deck.stars[0].name}.`),
+      h("div.buttons", {}, h("button.act.main", { type: "button", id: `deck-${i}`, "aria-pressed": String(mine), onclick: () => { settings.deck = i; if (settings.rival === i) settings.rival = 1 - i; remember(); start(); document.getElementById(`deck-${i}`).focus(); } }, mine ? "Your deck" : `Play ${deck.name}`),
+        button("See the cards", () => showCards(deck))));
+  };
+  const rival = h("select", { id: "rival", onchange: (e) => { settings.rival = +e.target.value; remember(); } }, decks.map((d, i) => h("option", { value: i, selected: i === settings.rival }, d.name)));
+  root.replaceChildren(h("main.start", {},
+    h("h1", {}, "Choose your starter deck"),
+    h("div.sides", {}, decks.map(side)),
+    h("div.bar", {}, h("label", { for: "rival" }, "The computer plays ", rival), button("Start the duel", duel, "main big"), button("Settings", () => menu({}))),
+    h("footer", {}, "An unofficial fan project. Card names, text and art belong to Konami and its partners. Duel rules by EDOPro's engine. Free software under the ",
+      h("a", { href: "https://www.gnu.org/licenses/agpl-3.0.html" }, "AGPL-3.0"), " licence; the source is at ", h("a", { href: "https://github.com/c-crescent/duel-campaign" }, "c-crescent/duel-campaign"), ".")));
+}
+
+function menu({ log, surrender }) {
+  const box = (key, label, note) => h("label.option", {}, h("input", { type: "checkbox", id: `set-${key}`, checked: settings[key], onchange: (e) => { settings[key] = e.target.checked; remember(); } }), h("span", {}, h("b", {}, label), h("small", {}, note)));
+  const d = dialog(surrender ? "Menu" : "Settings",
+    box("fast", "Fast duels", "Shorter pauses when cards are played."),
+    box("askAlways", "Ask at every chance to respond", "Normally you're only asked when something happens that your cards answer."),
+    log?.length ? h("details", {}, h("summary", {}, "Duel log"), h("ol.log", { tabindex: 0 }, log.map((l) => h("li", {}, l)))) : null,
+    h("div.buttons", {}, button(surrender ? "Back to the duel" : "Close", () => d.close(), "main"), surrender ? button("Give up", (e) => {
+      if (e.currentTarget.dataset.sure) { d.close(); surrender(); } else { e.currentTarget.dataset.sure = 1; e.currentTarget.textContent = "Give up this duel?"; }
+    }) : null));
+}
+
+async function duel() {
+  const you = decks[settings.deck], cpu = decks[settings.rival];
+  root.className = `you-${settings.deck} cpu-${settings.rival}`;
+  let r;
+  try {
+    r = await playDuel({ root, data, settings, openMenu: menu, you, cpu: { name: "CPU", deck: cpu.deck, skill: CPU_SKILL } });
+  } catch (e) { console.error(e); r = { result: "error", detail: e.message }; }
+  root.className = "";
+  document.querySelector("dialog[open]")?.close();
+  if (r.result === "quit") return start();
+  const title = { win: "You win", loss: "You lose", draw: "It's a draw", error: "The duel stopped" }[r.result];
+  const how = r.result === "error" ? `Something went wrong in the duel engine, so nobody wins. ${r.detail ?? ""}`
+    : r.result === "draw" ? `Both sides fell on turn ${r.turns}.`
+    : r.reason === 2 ? `${r.result === "win" ? "The CPU" : "You"} ran out of cards to draw on turn ${r.turns}.`
+    : `${r.turns} turns. You finished on ${r.lp[0]} life points and the CPU on ${r.lp[1]}.`;
+  const star = (r.result === "loss" ? cpu : you).stars[0];
+  root.replaceChildren(h("main.result", { class: `side-${r.result === "loss" ? settings.rival : settings.deck}` }, h("div.fan", { "aria-hidden": "true" }, cardFace(star)),
+    h("div", {}, h("h1", {}, title), h("p", {}, how), h("div.buttons", {}, button("Duel again", duel, "main big"), button("Change decks", start)))));
+  root.querySelector(".act").focus();
+}
+start();

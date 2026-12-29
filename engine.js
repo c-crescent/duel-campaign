@@ -1,0 +1,156 @@
+// Runs one duel under 2005 rules. Knows nothing about the interface: it asks each
+// player for decisions through `ask[p](question, context)`.
+import createCore, {
+  OcgDuelMode, OcgHintType, OcgLocation as Loc, OcgMessageType as M, OcgPosition as Pos,
+  OcgProcessResult as Status, OcgQueryFlags as Q,
+} from "ocgcore-wasm";
+
+export { Loc, M, Pos };
+export const isFaceDown = (position) => (position & Pos.FACEDOWN) !== 0;
+export const cardKey = (c) => `${c.controller}-${c.location}-${c.sequence}`;
+
+export function rng(seed) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+export function shuffle(list, rand) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+function toEngineCard(r) {
+  const packed = BigInt.asUintN(64, BigInt(r.setcode));
+  return {
+    code: r.id, alias: r.alias, type: r.type, level: r.level & 0xff, attribute: r.attribute, race: BigInt(r.race),
+    setcodes: [0n, 16n, 32n, 48n].map((s) => Number((packed >> s) & 0xffffn)).filter(Boolean),
+    attack: r.atk, defense: r.def, lscale: 0, rscale: 0, link_marker: 0,
+  };
+}
+
+// Prompt text: system strings, or a card's own numbered strings.
+export function describe(data, desc) {
+  const n = BigInt(desc ?? 0), code = Number(n >> 20n), i = Number(n & 0xfffffn);
+  if (!n) return "";
+  return (code ? data.cards[code]?.str[i] : data.system[i]) ?? "";
+}
+
+// SELECT_SUM: do the picked cards add up? A card can carry two values (e.g. counts as 2 tributes).
+export function sumIsValid(m, picked) {
+  const list = [...m.selects_must, ...picked.map((i) => m.selects[i])];
+  const values = list.map((c) => [c.amount & 0xffff, c.amount >>> 16].filter((v, i) => i === 0 || v));
+  let totals = [{ sum: 0, min: Infinity }];
+  for (const vs of values) totals = totals.flatMap((t) => vs.map((v) => ({ sum: t.sum + v, min: Math.min(t.min, v) })));
+  if (m.select_max === 0) return picked.length >= m.min && picked.length <= m.max && totals.some((t) => t.sum === m.amount);
+  return totals.some((t) => t.sum >= m.amount && t.sum - t.min < m.amount);
+}
+
+const FLAGS = Q.CODE | Q.POSITION | Q.ATTACK | Q.DEFENSE | Q.IS_PUBLIC | Q.COUNTERS;
+let corePromise;
+
+// `rules`: MODE_GOAT (2005), MODE_MR1 (2008, adds Synchros) or MODE_MR2 (2011).
+export async function createDuel({ data, decks, ask, onEvents, seed = Date.now(), rules = "MODE_GOAT" }) {
+  const core = await (corePromise ??= createCore({ sync: true }));
+  const rand = rng(seed), problems = [];
+  const team = { startingLP: 8000, startingDrawCount: 5, drawCountPerTurn: 1 };
+  const handle = core.createDuel({
+    flags: OcgDuelMode[rules], team1: team, team2: team,
+    seed: [0, 0, 0, 0].map(() => BigInt(Math.floor(rand() * 2 ** 32)) + 1n),
+    cardReader: (code) => {
+      const record = data.cards[code] ?? data.refs[code];
+      if (record) return toEngineCard(record);
+      if (code) problems.push(`missing card ${code}`);
+      return null;
+    },
+    scriptReader: (file) => data.scripts[file] ?? "", // Normal Monsters have no script
+    errorHandler: (_type, text) => problems.push(text),
+  });
+  if (!handle) throw new Error("The duel engine could not start");
+  for (const f of ["constant.lua", "utility.lua"]) core.loadScript(handle, f, data.scripts[f]);
+  decks.forEach((deck, t) => {
+    const put = (code, location) => core.duelNewCard(handle, {
+      team: t, controller: t, duelist: 0, code, location, sequence: 2, position: Pos.FACEDOWN_DEFENSE });
+    shuffle(deck.main, rand).forEach((c) => put(c, Loc.DECK)); // the engine does not shuffle opening decks
+    deck.extra.forEach((c) => put(c, Loc.EXTRA));
+  });
+
+  const state = { lp: [8000, 8000], turn: 0, turnPlayer: 0, phase: 0, lastActor: -1 };
+  let stopped = false;
+
+  // What player p is allowed to know. Hidden cards carry no code.
+  function view(p) {
+    const list = (who, location) => core.duelQueryLocation(handle, { flags: FLAGS, controller: who, location })
+      .map((c, sequence) => {
+        if (!c?.code) return null;
+        const place = { controller: who, location, sequence, position: c.position };
+        const onField = location === Loc.MZONE || location === Loc.SZONE;
+        const secret = who !== p && (location === Loc.HAND ? !c.isPublic : onField && isFaceDown(c.position));
+        return secret ? { ...place, hidden: true } : { ...place, code: c.code, atk: c.attack, def: c.defense, counters: c.counters };
+      });
+    const side = (who) => ({
+      lp: state.lp[who], hand: list(who, Loc.HAND), monsters: list(who, Loc.MZONE).slice(0, 5),
+      spells: list(who, Loc.SZONE).slice(0, 6), grave: list(who, Loc.GRAVE), banished: list(who, Loc.REMOVED),
+      deck: core.duelQueryCount(handle, who, Loc.DECK),
+      extra: who === p ? list(who, Loc.EXTRA) : [], extraCount: core.duelQueryCount(handle, who, Loc.EXTRA),
+    });
+    return { ...state, player: p, me: side(p), opp: side(1 - p) };
+  }
+
+  function track(m) {
+    const lp = (p, v) => { state.lp[p] = Math.max(0, v); };
+    switch (m.type) {
+      case M.NEW_TURN: state.turn++; state.turnPlayer = m.player; state.lastActor = -1; break;
+      case M.NEW_PHASE: state.phase = m.phase; state.lastActor = -1; break;
+      case M.DAMAGE: case M.PAY_LPCOST: lp(m.player, state.lp[m.player] - m.amount); break;
+      case M.RECOVER: lp(m.player, state.lp[m.player] + m.amount); break;
+      case M.LPUPDATE: lp(m.player, m.lp); break;
+      case M.SUMMONING: case M.SPSUMMONING: case M.FLIPSUMMONING: state.lastActor = m.controller; break;
+      case M.CHAINING: state.lastActor = m.triggering_controller; break;
+      case M.ATTACK: state.lastActor = m.card.controller; break;
+    }
+  }
+
+  async function run() {
+    let question = null, hint = "", retries = 0;
+    core.startDuel(handle);
+    try {
+      for (let step = 0; step < 100000 && !stopped; step++) {
+        const status = core.duelProcess(handle);
+        const events = [];
+        let winner = null, rejected = false;
+        for (const m of core.duelGetMessage(handle)) {
+          if (!m) continue;
+          if (m.type === M.RETRY) { rejected = true; continue; }
+          if (m.type === M.HINT) {
+            if (m.hint_type === OcgHintType.SELECTMSG) hint = describe(data, m.hint);
+            else events.push(m);
+            continue;
+          }
+          track(m);
+          events.push(m);
+          if (m.type === M.WIN) winner = m.player;
+        }
+        if (events.length) await onEvents?.(events, view);
+        if (stopped) break;
+        if (winner !== null) return { winner, turns: state.turn, lp: state.lp, problems };
+        if (status === Status.END) break;
+        if (status !== Status.WAITING) continue;
+        if (!rejected) { question = events.at(-1); retries = 0; }
+        else if (++retries > 30) throw new Error(`No valid answer for ${M[question.type]}`);
+        const answer = await ask[question.player](question, { hint, view: view(question.player), retries });
+        if (stopped) break;
+        core.duelSetResponse(handle, answer);
+        if (!rejected) hint = "";
+      }
+      return { winner: null, turns: state.turn, lp: state.lp, problems };
+    } finally {
+      core.destroyDuel(handle);
+    }
+  }
+  // Only call stop() while a question or event is pending; run() then cleans up when that settles.
+  return { run, view, stop: () => { stopped = true; } };
+}

@@ -1,0 +1,35 @@
+# Duel campaign (working title)
+
+Single-player browser Yu-Gi-Oh! campaign: start with a starter deck, win duels, open packs, complete the collection.
+Rules come from EDOPro's engine (`ocgcore-wasm`). Licence: AGPL-3.0-or-later. Unofficial; card names, text and art belong to Konami and its partners.
+
+## Setup
+Needs Git, Bash and Node 22 or newer.
+
+    npm install
+    npm run build    # the whole game in one file, out/index.html. Open it in a browser
+    npm test         # 200 random-card duels, win rates, economy simulation
+
+`data.json` holds the cards the game uses and is committed. Only to change the cards:
+
+    ./setup.sh       # once: downloads the card files the game uses (about 16 MB) into .sources/, rebuilds data.json
+    npm run data     # after each content change; fetches scripts for new cards. Commit the new data.json
+
+## Hosting
+Each push to `main` is tested, built and published to https://c-crescent.github.io/duel-campaign/ by `.github/workflows/pages.yml`.
+
+## Files
+| File | Role |
+|---|---|
+| campaign-data.mjs | Content: packs, opponents, decks, rewards. Edit this to add content |
+| build-data.mjs | Checks content; exports cards, scripts, set lists and image links to data.json |
+| engine.js | Runs a duel. Asks each player for decisions; hides what a player may not see |
+| bot.js | CPU player. Only sees its own view of the duel |
+| campaign.js | Save data, currency, pack pulls, unlocks, deck rules. No interface code |
+| ui.js | Deck choice, menu and result screens. Entry point of the page |
+| duel-ui.js | Duel screen: draws the player's view, turns clicks into answers for the engine |
+| card-ui.js | Draws cards and card facts. A drawn card shows when its picture can't load |
+| index.html, style.css | Page shell and styles |
+| test.mjs | Stress test, win rates, economy simulation |
+| build.mjs | Bundles everything into one HTML file |
+| .github/workflows/pages.yml | Tests, builds and publishes the site |
