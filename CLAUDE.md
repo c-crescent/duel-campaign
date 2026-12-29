@@ -7,7 +7,8 @@ Read PLAN.md for scope, decisions, status and next steps; README.md for file rol
 - First time: `npm install`. data.json is committed, so building and testing need nothing else.
 - Before changing cards: `./setup.sh` once (downloads the card files the game uses, about 16 MB, into .sources/).
 - After editing campaign-data.mjs or build-data.mjs: `npm run data`, and commit data.json.
-- Before every commit: `npm test`. The "problems" object must be empty.
+- Before every commit: `npm test`. It fails if anything is wrong. After changing a screen, also `npm run test:screens`.
+- To look into a reported duel, check out the commit in its record's "build" and run `node replay.mjs <record>`.
 - `npm run build` writes the whole game to out/index.html. The MVP 0.1 scope is in PLAN.md.
 - engine.js, bot.js and campaign.js contain no interface code. Keep it that way.
 - The CPU and the interface may only read duel state through `context.view`, never hidden cards.

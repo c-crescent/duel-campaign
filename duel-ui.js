@@ -11,7 +11,7 @@ const DESTROYED = 0x1, TRIBUTED = 0x2, DISCARDED = 0x4000;
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-// Resolves to { result: "win" | "loss" | "draw" | "quit" | "error", turns, lp, reason }.
+// Resolves to { result: "win" | "loss" | "draw" | "quit" | "error", turns, lp, reason, stopped, record, detail }.
 export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
   const me = Math.random() < 0.5 ? 0 : 1;       // the engine always lets player 0 go first
   const nameOf = (c) => (c?.code ? data.cards[c.code]?.name ?? "a card" : "a face-down card");
@@ -33,7 +33,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
   const middle = h("div.middle");
   const screen = h("main.duel", {},
     h("aside.side", {}, info, h("h2.log-title", {}, "Duel log"), history),
-    h("div.table", {}, h("header.top", {}, h("h1", {}, `${you.name} against ${cpu.name}`), h("button.plain", { type: "button", id: "menu", onclick: () => openMenu({ log, surrender }) }, "Menu")),
+    h("div.table", {}, h("header.top", {}, h("h1", {}, `${you.name} against ${cpu.name}`), h("button.plain", { type: "button", id: "menu", onclick: () => openMenu({ log, surrender, record: duel.record }) }, "Menu")),
       rivalHand, board, callout), hand, dock);
   root.replaceChildren(screen);
 
@@ -376,6 +376,9 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
     const r = await duel.run();
     if (r.problems.length) console.warn("Engine reported:", r.problems);
     const result = quitting ? "quit" : r.winner === me ? "win" : r.winner === 1 - me ? "loss" : r.winner === null ? "error" : "draw";
-    return { result, turns: r.turns, lp: [r.lp[me], r.lp[1 - me]], reason: winReason };
+    return { result, turns: r.turns, lp: [r.lp[me], r.lp[1 - me]], reason: winReason, stopped: r.stopped, record: duel.record };
+  } catch (e) {
+    console.error(e);
+    return { result: "error", detail: e.message, record: duel.record };
   } finally { document.removeEventListener("keydown", keys); }
 }

@@ -12,6 +12,8 @@ const LAST_RESORT = names("Cannon Soldier|Catapult Turtle|Final Destiny|Card Des
 const BATTLE_TRAPS = names("Waboku|Reinforcements|Castle Walls");
 const HARMFUL = /destroy|banish|control|target\(s\)|to the GY|return to the hand|change its battle/i;
 
+const PATIENCE = 120; // questions in one turn before the CPU stops starting anything new
+
 export function makeBot(data, skill, rand) {
   const card = (c) => (c?.code ? data.cards[c.code] : null);
   const roll = (n) => Math.floor(rand() * n);
@@ -20,7 +22,7 @@ export function makeBot(data, skill, rand) {
   const inAttack = (c) => (c.position & Pos.ATTACK) !== 0;
   // Cards are declared by their original passcode.
   const all = Object.values(data.cards), anyName = () => { const c = all[roll(all.length)]; return c.alias || c.id; };
-  let turn = -1, used = {}, attacker = null;
+  let turn = -1, used = {}, attacker = null, asked = 0;
 
   // What a monster threatens us with / how hard it is to beat.
   const wall = (c) => (c.hidden ? 1400 : inAttack(c) ? c.atk : c.def);
@@ -97,7 +99,14 @@ export function makeBot(data, skill, rand) {
       attacker = p.atk;
       return { type: R.SELECT_BATTLECMD, action: Battle.SELECT_BATTLE, index: p.index };
     }
-    return { type: R.SELECT_BATTLECMD, action: m.to_m2 ? Battle.TO_M2 : Battle.TO_EP, index: null };
+    return endBattle(m);
+  }
+
+  function endBattle(m) {
+    const act = (action, index = null) => ({ type: R.SELECT_BATTLECMD, action, index });
+    if (m.to_m2 || m.to_ep) return act(m.to_m2 ? Battle.TO_M2 : Battle.TO_EP);
+    // Some monsters must attack: the phase can't end until they have.
+    return m.attacks.length ? act(Battle.SELECT_BATTLE, roll(m.attacks.length)) : act(Battle.SELECT_CHAIN, roll(m.chains.length));
   }
 
   function chain(m, v) {
@@ -135,8 +144,21 @@ export function makeBot(data, skill, rand) {
     return selects.map((c, i) => ({ i, s: score(c) })).sort((a, b) => b.s - a.s).map((x) => x.i);
   }
 
+  // Declining everything optional gets us out of any loop we caused ourselves.
+  function decline(m) {
+    switch (m.type) {
+      case M.SELECT_IDLECMD: return { type: R.SELECT_IDLECMD, action: m.to_ep ? Idle.TO_EP : Idle.TO_BP, index: null };
+      case M.SELECT_BATTLECMD: return endBattle(m);
+      case M.SELECT_CHAIN: return { type: R.SELECT_CHAIN, index: m.forced ? 0 : null };
+      case M.SELECT_EFFECTYN: return { type: R.SELECT_EFFECTYN, yes: false };
+      case M.SELECT_YESNO: return { type: R.SELECT_YESNO, yes: false };
+      default: return null;
+    }
+  }
+
   function answer(m, { hint, view: v }) {
-    if (v.turn !== turn) { turn = v.turn; used = {}; }
+    if (v.turn !== turn) { turn = v.turn; used = {}; asked = 0; }
+    if (++asked > PATIENCE) { const a = decline(m); if (a) return a; }
     const top = (n) => ranked(m.selects, hint, v).slice(0, n).sort((a, b) => a - b);
     switch (m.type) {
       case M.SELECT_IDLECMD: return idle(m, v);
@@ -145,7 +167,8 @@ export function makeBot(data, skill, rand) {
       case M.SELECT_CARD: return { type: R.SELECT_CARD, indicies: top(Math.max(m.min, 1)) };
       case M.SELECT_TRIBUTE: return { type: R.SELECT_TRIBUTE, indicies: ranked(m.selects, "Tribute", v).slice(0, m.min) };
       case M.SELECT_UNSELECT_CARD:
-        return { type: R.SELECT_UNSELECT_CARD, index: m.can_finish || !m.select_cards.length ? null : ranked(m.select_cards, hint, v)[0] };
+        // Finishing before anything is chosen would cancel, for example the cost of an attack we just declared.
+        return { type: R.SELECT_UNSELECT_CARD, index: !m.select_cards.length || (m.can_finish && m.unselect_cards.length) ? null : ranked(m.select_cards, hint, v)[0] };
       case M.SELECT_SUM: return { type: R.SELECT_SUM, indicies: findSum(m) };
       default: return simple(m, v);
     }
@@ -170,7 +193,7 @@ export function makeBot(data, skill, rand) {
     }
   }
   return async (m, ctx) => {
-    if (ctx.retries) return m.type === M.ANNOUNCE_CARD ? { type: R.ANNOUNCE_CARD, card: anyName() } : fallback(m, rand);
+    if (ctx.retries) return m.type === M.ANNOUNCE_CARD ? { type: R.ANNOUNCE_CARD, card: anyName() } : decline(m) ?? fallback(m, rand);
     return answer(m, ctx);
   };
 }
@@ -221,7 +244,9 @@ function fallback(m, rand) {
     case M.SELECT_TRIBUTE: return { type: R.SELECT_TRIBUTE, indicies: take(m.selects.length, size(m.min, m.max)) };
     case M.SELECT_SUM: return { type: R.SELECT_SUM, indicies: take(m.selects.length, size(1, m.selects.length)) };
     case M.SELECT_UNSELECT_CARD: return { type: R.SELECT_UNSELECT_CARD, index: size(0, m.select_cards.length - 1) };
-    case M.SELECT_IDLECMD: return { type: R.SELECT_IDLECMD, action: Idle.TO_EP, index: null };
+    case M.SELECT_OPTION: return { type: R.SELECT_OPTION, index: size(0, m.options.length - 1) };
+    case M.SELECT_POSITION: { const all = [Pos.FACEUP_ATTACK, Pos.FACEUP_DEFENSE, Pos.FACEDOWN_DEFENSE, Pos.FACEDOWN_ATTACK].filter((p) => m.positions & p); return { type: R.SELECT_POSITION, position: all[size(0, all.length - 1)] }; }
+    case M.ANNOUNCE_RACE: return { type: R.ANNOUNCE_RACE, races: bits(m.available).sort(() => rand() - 0.5).slice(0, m.count) };
     default: return automatic(m);
   }
 }

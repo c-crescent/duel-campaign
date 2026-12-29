@@ -19,6 +19,7 @@ Decided by the owner on 29 December 2026: a few playable decks (the old Yugi and
 - Semi-adventure structure: starter decks, packs, CPU ladder, collection.
 - Three eras, ending with 5D's at YF01 (Dark Highlander, 5D's manga vol. 1, North America, 5 July 2011).
 - Every unique card released in the TCG before YF01 must be available in the game, not only booster cards (29 December 2026). card-pool.csv is the checklist.
+- Tests cover our own code thoroughly and treat EDOPro's rules and card scripts as trusted. For the engine: every card loads, duels finish, and a few known card results (29 December 2026).
 
 ## Working assumptions (made by Claude; the owner can change any of them)
 - "Three eras" means Duel Monsters, GX and 5D's. A card belongs to the era of its first booster, or of its first TCG product if it was never in a booster. GX starts at The Lost Millennium, 5D's at the 2008 starter deck.
@@ -27,6 +28,7 @@ Decided by the owner on 29 December 2026: a few playable decks (the old Yugi and
 - GX and 5D's use MODE_MR1, the rules from 2008 to early 2011. One rules mode and one set of card versions then covers both eras.
 - Dark Highlander is the final reward of the game.
 - Opponents are original characters, not characters from the show.
+- Ultimate and Gold Rares count as Ultra Rares, and Ghost Rares as Secret Rares. A pack from a set without the rarity it rolled gives the next one down.
 - Deck limits in era 1: EDOPro's April 2005 Goat list, but cards forbidden there are allowed at 1 copy.
 - Images are linked from YGOResources (small, blank text box), so the interface must show card text itself.
 
@@ -98,15 +100,17 @@ What to build, in order:
 4,250 random-deck duels between two CPU players, 3,500 under MODE_MR2 and 750 under MODE_MR1, using the modern script of each card. 4,176 finished. Effects of 2,081 different cards ran in the MODE_MR2 duels, about half of the cards that have effects, so the other half is still untested.
 
 - **No broken card scripts in what ran.** The only script error was Red-Eyes Darkness Metal Dragon, because the test skipped the pre-errata folder, where its only script is. build-data.mjs already reads that folder.
-- **CPU gets stuck in battle:** it can declare an attack, cancel the cost and declare it again until the step limit. In 13 duels it repeated a rejected battle choice until the duel stopped.
-- **Duels that never end:** besides the 4,250, a few duels (about 1 in 1,000) never finished. In one, the CPU kept activating Honest while its effect was negated. In another, turns kept passing and neither side could win. Limit repeated activations in a turn and the length of a duel. The first kind could lock up the page, so it comes first.
+- **CPU got stuck in battle (fixed):** it declared an attack, cancelled the cost and declared it again, because it finished a card choice before choosing anything. When a monster was forced to attack, it kept trying to end the phase instead.
+- **Duels that never end (fixed, except below):** after 120 questions in one turn the CPU declines everything optional. A duel that reaches 200 turns, or 10,000 engine steps in one turn, ends as a draw. `LIMITS` in engine.js holds the numbers.
+- **After those fixes:** 3,548 more duels under MODE_MR1 all finished, apart from the one below.
+- **The engine itself can hang (open):** in 1 of about 3,500 duels under MODE_MR1 the engine never returned from a battle where Great Dezard was on the field. The cause isn't known yet. The page can't stop this, because the engine runs on the same thread as the screen. Fix: run the engine in a Web Worker, so the page can end a stuck duel. It hasn't happened with the 527 cards now in the game.
 - **Size:** all 4,514 cards make 8.5 MB of data, 1.4 MB compressed. Loading per era isn't needed.
 
 ## Status
 | # | Workstream | State | Next step |
 |---|---|---|---|
-| A | Engine and rules | Working for 527 cards. 500 of 500 random-card duels finished, no script errors | 0.2: full-pool test, endless duels, rules mode per duel |
-| B | CPU player | Working; simple rules of thumb with a skill setting | 0.2: battle loops. 0.4: Fusion and Ritual. 0.6: Synchro |
+| A | Engine and rules | Working for 527 cards. Endless duels end as a draw, and any duel can be saved and replayed | 0.2: full-pool test, engine in a Web Worker, rules mode per duel |
+| B | CPU player | Working; simple rules of thumb with a skill setting. Battle loops fixed | 0.4: Fusion and Ritual. 0.6: Synchro |
 | C | Campaign logic | Working: saves, packs, unlocks, shop, deck checks | 0.3: grind target and economy (see Risks) |
 | D | Content, era 1 | First 4 of 14 boosters, 2 starters, 8 opponents | 0.4: remaining 10 boosters and 205 other cards |
 | E | Interface | MVP 0.1 built: deck choice, duel and result. Playable by a person | Owner playtest, then the campaign screens |
@@ -136,7 +140,7 @@ Each can be a separate chat in this project. Start it with: "Read PLAN.md and RE
 
 ## Rules for every chat
 1. One owner per file at a time. Say in the Status table which chat has it.
-2. Run `npm test` before saving. "problems" must be empty.
+2. Run `npm test` before saving, and `npm run test:screens` after changing a screen. Both must pass.
 3. The c-crescent/duel-campaign repository is the source of truth for code and for this plan.
 4. Log decisions and status changes here.
 

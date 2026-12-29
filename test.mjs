@@ -1,50 +1,51 @@
-// node test.mjs 200  -> duels with random cards from the whole pool, then each opponent, then the economy
+// node test.mjs 200  -> duels with random cards from the whole pool, then each opponent, then the economy.
+// Fails if any duel reports a problem or doesn't finish. Win rates and prices are information, not checks.
 import { readFileSync } from "node:fs";
-import { createDuel, rng, shuffle } from "./engine.js";
-import { makeBot } from "./bot.js";
+import { availableParallelism } from "node:os";
+import { Worker } from "node:worker_threads";
+import { rng } from "./engine.js";
 import * as C from "./campaign.js";
 const data = JSON.parse(readFileSync("data.json", "utf8"));
-const N = Number(process.argv[2] ?? 200);
-const problems = {}, prompts = {}, played = new Set();
-const note = (k) => { problems[k] = (problems[k] ?? 0) + 1; };
+const N = Number(process.argv[2] ?? 200), K = Math.max(20, Math.round(N / 5));
+if (!(N >= 1)) throw new Error("Usage: node test.mjs <number of random duels>");
+const DUEL_TIME = 30000; // a duel takes about 0.05 seconds
+const problems = {}, played = new Set();
+const note = (text, job) => { (problems[text] ??= { count: 0, first: job.starter ? `${job.starter}, ${job.opponent}, ${job.i}` : `random duel ${job.i}` }).count++; };
 
-async function duel(decks, skills, seed) {
-  const rand = rng(seed * 7 + 1), bots = skills.map((k) => makeBot(data, k, rand));
-  let rejected = 0;
-  const ask = bots.map((b) => (m, ctx) => {
-    prompts[m.type] = (prompts[m.type] ?? 0) + 1;
-    if (ctx.retries) { rejected++; if (ctx.retries === 1) note(`rejected answer, prompt type ${m.type}`); }
-    return b(m, ctx);
+const jobs = [];
+for (let i = 1; i <= N; i++) jobs.push({ i });
+for (const starter of data.starters) for (const o of data.opponents) for (let i = 1; i <= K; i++) jobs.push({ starter, opponent: o.id, i });
+
+let next = 0, done = 0, turns = 0;
+const wins = {}, t0 = performance.now();
+function runJobs() { // one worker; settles when no jobs are left
+  return new Promise((resolve) => {
+    const worker = new Worker("./duel-worker.mjs");
+    let job, timer;
+    const give = () => {
+      if (next >= jobs.length) { worker.terminate(); return resolve(); }
+      job = jobs[next++];
+      timer = setTimeout(() => replace(`the duel was still running after ${DUEL_TIME / 1000} seconds`), DUEL_TIME);
+      worker.postMessage(job);
+    };
+    const replace = (problem) => { clearTimeout(timer); note(problem, job); worker.removeAllListeners(); worker.on("error", () => {}); worker.terminate(); resolve(runJobs()); };
+    worker.on("message", (r) => {
+      clearTimeout(timer);
+      r.problems.forEach((p) => note(p, job));
+      if (job.starter) { if (r.won) wins[`${job.starter}/${job.opponent}`] = (wins[`${job.starter}/${job.opponent}`] ?? 0) + 1; }
+      else { turns += r.turns; if (r.finished) done++; r.played.forEach((c) => played.add(c)); }
+      give();
+    });
+    worker.on("error", (e) => replace(`crashed: ${e.message}`));
+    give();
   });
-  const g = await createDuel({ data, decks, ask, seed, onEvents: (ev) => ev.forEach((m) => { if (m.triggering_controller !== undefined) played.add(m.code); }) });
-  const r = await g.run();
-  r.problems.forEach(note);
-  return r;
 }
-const all = Object.keys(data.cards).map(Number), extras = all.filter((id) => C.isExtra(data, id)), mains = all.filter((id) => !C.isExtra(data, id));
-let done = 0, turns = 0, t0 = performance.now();
-for (let i = 1; i <= N; i++) {
-  const r = rng(i), deck = () => ({ main: shuffle(mains, r).slice(0, 40), extra: shuffle(extras, r).slice(0, 15) });
-  try { const x = await duel([deck(), deck()], [1, 1], i); if (x.winner !== null) done++; turns += x.turns; }
-  catch (e) { note(e.message); }
-}
-console.log({ randomDuels: N, finished: done, avgTurns: +(turns / N).toFixed(1), msEach: +((performance.now() - t0) / N).toFixed(0), effectsSeen: played.size });
+await Promise.all(Array.from({ length: Math.min(8, availableParallelism()) }, runJobs));
+console.log({ randomDuels: N, finished: done, avgTurns: +(turns / N).toFixed(1), effectsSeen: played.size, seconds: +((performance.now() - t0) / 1000).toFixed(0) });
 console.log("problems", problems);
+for (const starter of data.starters)
+  console.log(`${starter}, unmodified, win rate:`, Object.fromEntries(data.opponents.map((o) => [o.name, `${Math.round(((wins[`${starter}/${o.id}`] ?? 0) / K) * 100)}%`])));
 
-const K = Math.max(20, Math.round(N / 5));
-for (const starter of data.starters) {
-  const row = {};
-  for (const o of data.opponents) {
-    let w = 0;
-    for (let i = 1; i <= K; i++) {
-      const flip = i % 2, mine = C.newSave(data, starter).deck;
-      const r = await duel(flip ? [mine, o.deck] : [o.deck, mine], flip ? [1, o.skill] : [o.skill, 1], 1000 + i);
-      if (r.winner === (flip ? 0 : 1)) w++;
-    }
-    row[o.name] = `${Math.round((w / K) * 100)}%`;
-  }
-  console.log(`${starter}, unmodified, win rate:`, row);
-}
 // How many packs until each set is complete, selling spares and buying the last cards?
 const runs = 200, r = rng(5), out = {};
 for (const p of data.packs) {
@@ -60,3 +61,7 @@ for (const p of data.packs) {
   out[p.code] = Math.round(spent / runs);
 }
 console.log("average DP to complete each set:", out);
+if (Object.keys(problems).length) {
+  console.error(`FAILED: ${Object.keys(problems).length} kinds of problem, listed under "problems".`);
+  process.exitCode = 1;
+}

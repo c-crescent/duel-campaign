@@ -1,8 +1,11 @@
 // Bundles the game into one HTML file that opens without a server.
 import { build } from "esbuild";
+import { execSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+let commit = "unknown"; // named in duel records, so a report can be replayed on the version it came from
+try { commit = execSync("git describe --always --dirty --abbrev=12", { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { /* not a Git checkout */ }
 const { outputFiles } = await build({
-  entryPoints: ["ui.js"], bundle: true, format: "esm", minify: true, write: false, target: "es2022",
+  entryPoints: ["ui.js"], bundle: true, format: "esm", minify: true, write: false, target: "es2022", define: { BUILD: JSON.stringify(commit) },
   external: ["fs", "path", "url", "module", "crypto"],
   plugins: [{ name: "sync-engine-only", setup(b) { // leave out the unused async build of the engine
     b.onResolve({ filter: /jspi/ }, () => ({ path: "jspi", namespace: "empty" }));

@@ -10,7 +10,7 @@ export const TIERS = {
   ultra: { label: "Ultra Rare", sell: 80, buy: 350, slot: 0.08 },
   secret: { label: "Secret Rare", sell: 150, buy: 600, slot: 0.03 },
 };
-export const tierOf = (rarity) => /Secret/.test(rarity) ? "secret" : /Ultra/.test(rarity) ? "ultra"
+export const tierOf = (rarity) => /Secret|Ghost/.test(rarity) ? "secret" : /Ultra|Ultimate|Gold/.test(rarity) ? "ultra"
   : /Super Rare/.test(rarity) ? "super" : rarity === "Rare" ? "rare" : "common"; // short prints count as commons
 
 export const newSave = (data, starter) => {
@@ -27,6 +27,7 @@ export function openPack(data, s, pack, rand) {
   if (s.dp < PACK_PRICE || !packOpen(data, s, pack)) return null;
   const byTier = {};
   for (const c of data.sets[pack.set]) (byTier[tierOf(c.rarity)] ??= []).push(c);
+  if ((byTier.common?.length ?? 0) < PACK_SIZE - 1) throw new Error(`${pack.set} has too few commons for a pack`);
   // Short prints turn up half as often as other commons.
   const pool = byTier.common.flatMap((c) => (/Short/.test(c.rarity) ? [c] : [c, c]));
   const pulls = [];
@@ -36,6 +37,9 @@ export function openPack(data, s, pack, rand) {
   }
   let r = rand(), tier = "rare";
   for (const t of ["secret", "ultra", "super"]) { if (r < TIERS[t].slot) { tier = t; break; } r -= TIERS[t].slot; }
+  // Not every set has every rarity: take the next one down.
+  const order = ["secret", "ultra", "super", "rare", "common"];
+  tier = order.slice(order.indexOf(tier)).find((t) => byTier[t]);
   pulls.push(byTier[tier][Math.floor(rand() * byTier[tier].length)]);
   s.dp -= PACK_PRICE; s.packsOpened++;
   return pulls.map((c) => {
