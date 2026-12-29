@@ -1,6 +1,7 @@
 // Entry point: deck choice, menu and result screens. The duel itself is in duel-ui.js.
 import { newSave, randomDeck } from "./campaign.js";
-import { cardFace, h, isMonster, typeLine } from "./card-ui.js";
+import { button, cardFace, dialog, h, isMonster, typeLine } from "./card-ui.js";
+import { campaign } from "./campaign-ui.js";
 import { playDuel } from "./duel-ui.js";
 import { saveRecord } from "./engine.js";
 
@@ -20,15 +21,6 @@ const decks = data.starters.map((set) => {
 if (!decks[settings.deck]) settings.deck = 0;
 if (!decks[settings.rival]) settings.rival = settings.deck ? 0 : 1;
 
-function dialog(title, ...body) {
-  const d = h("dialog", { "aria-label": title }, h("h2", {}, title), ...body);
-  d.addEventListener("close", () => d.remove());
-  document.body.append(d);
-  d.showModal();
-  return d;
-}
-const button = (label, onclick, cls = "") => h("button.act", { type: "button", class: cls, onclick }, label);
-
 function showCards(deck, title = `${deck.name} starter deck`, buttons = (close) => [button("Close", close, "main")]) {
   const read = h("div.read", { "aria-live": "polite" }, h("p.quiet", {}, "Choose a card to read it."));
   const group = (label, bit) => [h("h3", {}, label), h("ul.cards", {}, deck.cards.filter((c) => c.type & bit).sort((a, b) => b.atk - a.atk || a.name.localeCompare(b.name)).map((c) =>
@@ -38,8 +30,7 @@ function showCards(deck, title = `${deck.name} starter deck`, buttons = (close) 
   d.classList.add("wide");
 }
 
-// Until the shop and deck editor exist, this is how the rest of the cards can be played: both sides get
-// a random deck of one era.
+// A way to try any card without the campaign: both sides get a random deck of one era.
 const ERAS = ["Duel Monsters", "GX", "5D's"];
 function deal(era) {
   const made = () => {
@@ -65,6 +56,7 @@ function start() {
   };
   const rival = h("select", { id: "rival", onchange: (e) => { settings.rival = +e.target.value; remember(); } }, decks.map((d, i) => h("option", { value: i, selected: i === settings.rival }, d.name)));
   root.replaceChildren(h("main.start", {},
+    h("div.to-campaign", {}, h("p", {}, `Beat ${data.opponents.length} opponents, open packs and build your own deck.`), button("Play the campaign", openCampaign, "main big")),
     h("h1", {}, "Choose your starter deck"),
     h("div.sides", {}, decks.map(side)),
     h("div.bar", {}, h("label", { for: "rival" }, "The computer plays ", rival), button("Start the duel", () => duel(), "main big"), button("Settings", () => menu({}))),
@@ -93,15 +85,17 @@ function menu({ log, surrender, record }) {
     }) : null));
 }
 
-async function duel(you = decks[settings.deck], cpu = decks[settings.rival]) {
-  root.className = `you-${settings.deck} cpu-${settings.rival}`;
+// Plays one duel and says how it ended, in words. `colours` picks the two sides' colours.
+async function play(you, cpu, colours = [settings.deck, settings.rival]) {
+  root.className = `you-${colours[0]} cpu-${colours[1]}`;
   let r;
   try {
-    r = await playDuel({ root, data, settings, openMenu: menu, you, cpu: { name: "CPU", deck: cpu.deck, skill: CPU_SKILL } });
+    r = await playDuel({ root, data, settings, openMenu: menu, you, cpu });
   } catch (e) { console.error(e); r = { result: "error", detail: e.message }; }
   root.className = "";
   document.querySelector("dialog[open]")?.close();
-  if (r.result === "quit") return start();
+  if (r.result === "quit") return r;
+  const rival = cpu.name === "CPU" ? "the CPU" : cpu.name, Rival = cpu.name === "CPU" ? "The CPU" : cpu.name;
   const title = { win: "You win", loss: "You lose", draw: "It's a draw", stuck: "No result", blocked: "The duel can't start here", error: "No result" }[r.result];
   const how = r.result === "blocked" ? ["The app or browser showing this page blocks the duel engine. If this is a preview inside another app, download the file and open it in a browser, or ",
       h("a", { href: SITE, target: "_blank", rel: "noopener" }, "play on the website"), "."]
@@ -109,11 +103,21 @@ async function duel(you = decks[settings.deck], cpu = decks[settings.rival]) {
     : r.result === "error" ? `Something went wrong in the duel engine, so nobody wins. Save the duel record to report it. ${r.detail ?? ""}`
     : r.stopped ? `The duel had no end in sight, so it was stopped as a draw on turn ${r.turns}.`
     : r.result === "draw" ? `Both sides fell on turn ${r.turns}.`
-    : r.reason === 2 ? `${r.result === "win" ? "The CPU" : "You"} ran out of cards to draw on turn ${r.turns}.`
-    : `${r.turns} turns. You finished on ${r.lp[0]} life points and the CPU on ${r.lp[1]}.`;
+    : r.reason === 2 ? `${r.result === "win" ? Rival : "You"} ran out of cards to draw on turn ${r.turns}.`
+    : `${r.turns} turns. You finished on ${r.lp[0]} life points and ${rival} on ${r.lp[1]}.`;
+  return { ...r, title, how, recordButton: recordButton(r.record) };
+}
+
+async function duel(you = decks[settings.deck], cpu = decks[settings.rival]) {
+  const r = await play(you, { name: "CPU", deck: cpu.deck, skill: CPU_SKILL });
+  if (r.result === "quit") return start();
   const star = (r.result === "loss" ? cpu : you).stars[0];
   root.replaceChildren(h("main.result", { class: `deck-${r.result === "loss" ? settings.rival : settings.deck}` }, h("div.fan", { "aria-hidden": "true" }, cardFace(star)),
-    h("div", {}, h("h1", {}, title), h("p", {}, how), h("div.buttons", {}, button(r.result === "blocked" ? "Try again" : "Duel again", () => duel(you, cpu), "main big"), button("Change decks", start), recordButton(r.record)))));
+    h("div", {}, h("h1", {}, r.title), h("p", {}, r.how), h("div.buttons", {}, button(r.result === "blocked" ? "Try again" : "Duel again", () => duel(you, cpu), "main big"), button("Change decks", start), r.recordButton))));
   root.querySelector(".act").focus();
 }
+
+const openCampaign = campaign({ data, root, leave: () => start(), showCards: (set) => showCards(decks.find((d) => d.set === set)),
+  // The player's side takes the colour of the deck they started with; opponents take the next one along.
+  duel: (you, cpu) => play(you, cpu, [0, 1]) });
 start();

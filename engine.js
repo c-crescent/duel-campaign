@@ -1,4 +1,4 @@
-// Runs one duel under 2005 rules. Knows nothing about the interface: it asks each
+// Runs one duel under the rules of its cards' era. Knows nothing about the interface: it asks each
 // player for decisions through `ask[p](question, context)`.
 import createCore, {
   cardMatchesOpcode,

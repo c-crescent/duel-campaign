@@ -42,7 +42,7 @@ const early = new Map([...db.values()].filter((c) => c.pre && c.alias).map((c) =
 // card-pool.csv is the checklist of every card in the game. The final reward is not on it.
 const [, ...rows] = readFileSync("card-pool.csv", "utf8").split(/\r?\n/).filter(Boolean)
   .map((line) => [...line.matchAll(/("(?:[^"]|"")*"|[^,]*)(,|$)/g)].map((m) => m[1].replace(/^"|"$/g, "").replaceAll('""', '"')));
-const pool = rows.map(([passcode, name, era, , , prints]) => ({ passcode: +passcode, name, era: +era, prints: prints.split(" ").filter(Boolean) }));
+const pool = rows.map(([passcode, name, era, kind, , prints]) => ({ passcode: +passcode, name, era: +era, kind, prints: prints.split(" ").filter(Boolean) }));
 pool.push({ ...reward, prints: [reward.print] });
 
 // Bugs found in EDOPro's scripts, fixed in our copy. The build stops if a script no longer matches, so drop the entry then.
@@ -51,6 +51,8 @@ const PATCHES = {
   "c504700151.lua": ["s.cfilter2(Duel.GetAttacker()) or s.cfilter2(Duel.GetAttackTarget())", "s.cfilter2(Duel.GetAttacker(),tp) or s.cfilter2(Duel.GetAttackTarget(),tp)"],
   // Ring of Magnetism (2005 version): asks the equipped monster about itself before it has one.
   "c504700030.lua": ["not e:GetHandler():GetEquipTarget():IsImmuneToEffect(e)", "not c:IsImmuneToEffect(e)"],
+  // Last Turn: its forced attack hangs the engine when a Battle Phase is already under way, so it can't be used then.
+  "c28566710.lua": ["return Duel.GetLP(tp)<=1000 and Duel.GetTurnPlayer()~=tp", "return Duel.GetLP(tp)<=1000 and Duel.GetTurnPlayer()~=tp and (Duel.GetCurrentPhase()<PHASE_BATTLE_START or Duel.GetCurrentPhase()>PHASE_BATTLE)"],
 };
 const cards = {}, scripts = {};
 const add = (id, era) => { if (db.has(id) && !cards[id]) cards[id] = { ...db.get(id), pre: undefined, era, limit: limits.get(id) ?? 3 }; };
@@ -67,7 +69,7 @@ for (const c of pool) {
 if (!existsSync("catalog.json")) {
   console.log("Downloading set lists (about 110 MB)...");
   const all = await (await fetch("https://dawnbrandbots.github.io/yaml-yugi/cards.json")).json();
-  writeFileSync("catalog.json", JSON.stringify(makeCatalog(all, pool, [...starters, ...packs.map((p) => p.set)]), null, 1));
+  writeFileSync("catalog.json", JSON.stringify(makeCatalog(all, pool, [...starters, ...packs.slice(0, 4).map((p) => p.set)]), null, 1));
 }
 const { sets, products, images } = JSON.parse(readFileSync("catalog.json", "utf8"));
 const setLists = {};
@@ -78,20 +80,38 @@ for (const [set, list] of Object.entries(sets)) {
     return { id, rarity };
   });
 }
+// Every other set, the later boosters included, lists what card-pool.csv's set numbers say.
 for (const [set, list] of Object.entries(products))
   setLists[set] ??= Object.entries(list).map(([passcode, rarity]) => ({ id: byPasscode.get(+passcode), rarity }));
 const obtainable = new Set(Object.values(setLists).flatMap((l) => l.map((c) => c.id)));
 const lost = pool.filter((c) => !obtainable.has(byPasscode.get(c.passcode)));
 if (lost.length) throw new Error(`In no set, so never obtainable: ${lost.map((c) => c.name).join(", ")}. Delete catalog.json to rebuild it`);
+// The cards that no booster or starter deck of the campaign holds, by era and by how the player gets them.
+const inPacks = new Set([...starters, ...packs.map((p) => p.set)].flatMap((set) => setLists[set].map((c) => c.id)));
+const extras = Object.fromEntries([1, 2, 3].map((era) => [era, { tournament: [], special: [], promo: [], prize: [] }]));
+for (const c of pool) {
+  const id = byPasscode.get(c.passcode);
+  if (!c.kind || inPacks.has(id)) continue; // the final reward has no kind, and is added below
+  extras[c.era][c.kind.startsWith("Tournament") ? "tournament" : c.kind.startsWith("Promos") ? "promo" : c.kind.startsWith("World") ? "prize" : "special"].push(id);
+}
+// Dark Highlander is a prize of the last era, so its last opponent gives it.
+extras[3].prize.push(byPasscode.get(reward.passcode));
+// An opponent's tier says which era's cards they hand out: Duel Monsters up to 10, GX up to 15, 5D's after.
 const outOpponents = opponents.map((o) => {
-  const main = o.deck.split("|").map((s) => s.trim()).filter(Boolean).flatMap((s) => {
+  const read = (text = "") => text.split("|").map((s) => s.trim()).filter(Boolean).flatMap((s) => {
     const [, n, name] = s.match(/^(\d) (.+)$/), id = byName.get(name);
     if (!cards[id]) throw new Error(`${o.name}: "${name}" is not in the game`);
-    if (+n > cards[id].limit) throw new Error(`${o.name}: ${n} copies of ${name}, limit is ${cards[id].limit}`);
     return Array(+n).fill(id);
   });
+  const main = read(o.deck), extra = read(o.extra);
+  for (const id of new Set([...main, ...extra])) {
+    const n = [...main, ...extra].filter((x) => x === id).length;
+    if (n > cards[id].limit) throw new Error(`${o.name}: ${n} copies of ${cards[id].name}, limit is ${cards[id].limit}`);
+  }
   if (main.length !== 40) throw new Error(`${o.name}: ${main.length} cards, expected 40`);
-  return { ...o, deck: { main, extra: [] } };
+  if (extra.length > 15) throw new Error(`${o.name}: ${extra.length} Extra Deck cards`);
+  if (main.some((id) => cards[id].type & 0x2040) || extra.some((id) => !(cards[id].type & 0x2040))) throw new Error(`${o.name}: a card is in the wrong deck`);
+  return { ...o, era: o.tier > 15 ? 3 : o.tier > 10 ? 2 : 1, extra: undefined, deck: { main, extra } };
 });
 for (const f of readdirSync(".sources/scripts")) if (f.endsWith(".lua")) scripts[f] = readFileSync(`.sources/scripts/${f}`, "utf8");
 // Download the scripts of the cards in the game, and no others. Period versions are preferred over current ones.
@@ -148,6 +168,6 @@ for (const c of Object.values(cards)) if (c.alias && !cards[c.alias] && db.has(c
 
 const system = {};
 for (const [, id, text] of readFileSync(".sources/dist/config/strings.conf", "utf8").matchAll(/^!system (\d+) (.*)$/gm)) system[id] = text.trim();
-const out = JSON.stringify({ cards, refs, scripts, system, sets: setLists, starters, strengths, packs, opponents: outOpponents, reward: byPasscode.get(reward.passcode) });
+const out = JSON.stringify({ cards, refs, scripts, system, sets: setLists, starters, strengths, packs, opponents: outOpponents, extras, reward: byPasscode.get(reward.passcode) });
 writeFileSync("data.json", out);
 console.log(`${Object.keys(cards).length} cards, ${Object.keys(scripts).length} scripts, ${(out.length / 1e6).toFixed(2)} MB`);
