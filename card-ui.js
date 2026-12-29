@@ -68,6 +68,20 @@ export function cardFace(d) {
   }
   return face;
 }
+// A booster pack or starter deck. The photo of the real product comes from another site; underneath is our own
+// design, a foil pack or a deck box with a card from the set on the front, for when the photo can't load.
+export function productArt(data, set, coverId, kind) {
+  const art = h("span.product", { class: kind, "aria-hidden": "true" },
+    h("span.wrap", {}, cardFace(data.cards[coverId]), h("span.label", {}, set.replace(/^(Starter Deck|Special pack): /, ""))));
+  const src = data.art[set];
+  if (src && !broken.has(src)) {
+    const img = h("img.photo", { src, alt: "", draggable: "false", referrerpolicy: "no-referrer" });
+    img.addEventListener("error", () => { broken.add(src); img.remove(); });
+    img.addEventListener("load", () => art.classList.add("loaded"));
+    art.append(img);
+  }
+  return art;
+}
 export const cardBack = () => h("span.back");
 
 // A card as `context.view` describes it. Hidden cards have no code, so they can only show a back.

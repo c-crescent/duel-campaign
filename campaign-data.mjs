@@ -7,6 +7,18 @@ export const starters = ["Starter Deck: Yugi", "Starter Deck: Kaiba", "Starter D
 export const strengths = { "Starter Deck: Yugi": "Medium", "Starter Deck: Kaiba": "Medium", "Starter Deck: Joey": "Medium", "Starter Deck: Pegasus": "Low",
   "Starter Deck: Yugi Evolution": "High", "Starter Deck: Kaiba Evolution": "High" };
 
+// The photo of each booster pack and starter deck: its TCGplayer product number, looked up through tcgcsv.com.
+export const productArt = {
+  LOB: 181264, MRD: 173429, MRL: 131075, PSV: 131078, LON: 215261, LOD: 131079, PGD: 216728,
+  MFC: 173420, DCR: 181269, IOC: 173415, AST: 216726, SOD: 216737, RDS: 131083, FET: 216719,
+  TLM: 158801, CRV: 216829, EEN: 27416, SOI: 173406, EOJ: 173411, POTD: 27413, CDIP: 27412,
+  STON: 27411, FOTB: 189796, TAEV: 27409, GLAS: 27408, PTDN: 27407, LODT: 27406,
+  TDGS: 131691, CSOC: 270769, CRMS: 29069, RGBT: 31945, ANPR: 33245, SOVR: 33738, ABPF: 34605,
+  TSHD: 35088, DREV: 35854, STBL: 38635, STOR: 39329, EXVC: 46796,
+  "Starter Deck: Yugi": 153326, "Starter Deck: Kaiba": 153329, "Starter Deck: Joey": 153334, "Starter Deck: Pegasus": 153335,
+  "Starter Deck: Yugi Evolution": 212811, "Starter Deck: Kaiba Evolution": 212808,
+};
+
 // Given for finishing the campaign. The one card in the game that isn't in card-pool.csv.
 export const reward = { passcode: 75326861, name: "Dark Highlander", era: 3, print: "YF01-EN001" };
 

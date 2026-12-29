@@ -27,7 +27,7 @@ Good to know:
 - A dragged card goes to the zone you drop it on. Otherwise the game picks the zone.
 - Drop a high-level monster onto one of yours to Tribute that one, and an Equip Spell onto the monster it should equip.
 - Your deck choice and settings are remembered. A duel is not: closing or reloading the page ends it.
-- Card pictures come from the internet. Without them the game draws its own cards and still works.
+- Card pictures, and the photos of packs and starter decks in the campaign, come from the internet. Without them the game draws its own and still works.
 
 ### Reporting a problem
 Press **Save duel record** in the menu or on the result screen, then [open an issue](https://github.com/c-crescent/duel-campaign/issues) and attach the file. It holds both decks and every choice made, so the duel can be replayed exactly.
