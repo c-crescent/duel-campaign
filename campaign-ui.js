@@ -1,6 +1,6 @@
 // The campaign's screens: opponents, shop, collection and deck editor. Their rules are in campaign.js.
 import * as C from "./campaign.js";
-import { button, cardFace, dialog, h, isMonster, typeLine } from "./card-ui.js";
+import { button, cardFace, dialog, h, isMonster, productArt, typeLine } from "./card-ui.js";
 
 const SAVE_KEY = "ygo-campaign-save", LOST_KEY = "ygo-campaign-save-unreadable";
 
@@ -54,6 +54,13 @@ export function campaign(shell) {
     return kind(x) - kind(y) || y.atk - x.atk || x.name.localeCompare(y.name);
   };
 
+  // The card on the front of our own pack and box designs: the set's strongest monster of its highest rarity.
+  const coverOf = (set) => {
+    const top = (rarity) => ["common", "rare", "super", "ultra"].indexOf(C.tierOf(rarity ?? "Common").replace("secret", "ultra"));
+    return data.sets[set].filter((c) => isMonster(data.cards[c.id]))
+      .sort((a, b) => top(b.rarity) - top(a.rarity) || data.cards[b.id].atk - data.cards[a.id].atk)[0].id;
+  };
+
   // ---- A new game ------------------------------------------------------------------------------
   function newGame() {
     document.title = "New campaign · Duel campaign";
@@ -63,7 +70,7 @@ export function campaign(shell) {
       unreadable() ? h("p.warn", { role: "alert" }, "This version of the game can't read your saved campaign. It has been set aside. ",
         h("button.plain", { type: "button", onclick: () => download(unreadable()) }, "Download it")) : null,
       h("p.lead", {}, `It is yours to keep. Beat opponents to earn DP, open packs, and work your way to ${last().name}.`),
-      h("ul.offers", {}, data.starters.map((set) => h("li", {}, h("h2", {}, nameOfStarter(set)), h("p", {}, `Strength: ${data.strengths[set]}`),
+      h("ul.offers", {}, data.starters.map((set) => h("li", {}, productArt(data, set, coverOf(set), "box"), h("h2", {}, nameOfStarter(set)), h("p", {}, `Strength: ${data.strengths[set]}`),
         h("div.buttons", {}, button(`Start with ${nameOfStarter(set)}`, () => { save = C.newSave(data, set); remember(); opponents(); }, "main"),
           button("See the cards", () => shell.showCards(set))))))));
   }
@@ -125,16 +132,16 @@ export function campaign(shell) {
       if (got) { remember(); shop(got, pack); }
     };
     const box = h("section.read-card", { "aria-live": "polite" });
-    const offer = (name, about, label, enabled, act) => h("li", {}, h("h2", {}, name), h("p", {}, about),
+    const offer = (art, name, about, label, enabled, act) => h("li", {}, art, h("h2", {}, name), h("p", {}, about),
       h("div.buttons", {}, h("button.act.main", { type: "button", disabled: !enabled, onclick: act }, label)));
     const boosters = (era) => data.packs.filter((pack) => pack.era === era).map((pack) => {
       const unlocked = C.packOpen(data, save, pack), { have, total } = C.progress(data, save, pack.set);
-      return offer(pack.set, unlocked ? `${C.PACK_SIZE} cards. You have ${have} of its ${total}.` : `Sold once you have beaten ${pack.after} opponents.`,
+      return offer(productArt(data, pack.set, coverOf(pack.set), "pack"), pack.set, unlocked ? `${C.PACK_SIZE} cards. You have ${have} of its ${total}.` : `Sold once you have beaten ${pack.after} opponents.`,
         unlocked ? `Open a pack for ${dpText(C.PACK_PRICE)}` : "Locked", unlocked && save.dp >= C.PACK_PRICE, () => open(pack));
     });
     const specialOffer = (era) => {
       const unlocked = C.specialOpen(data, save, era), left = leftIn(era), after = data.opponents.filter((o) => o.era < era).length + C.SPECIAL_AFTER;
-      return offer(special(era).set, unlocked ? `${C.SPECIAL_SIZE} cards you don't have, from reprint sets and decks. ${left} left.` : `Sold once you have beaten ${after} opponents.`,
+      return offer(productArt(data, special(era).set, data.extras[era].special[0], "pack"), special(era).set, unlocked ? `${C.SPECIAL_SIZE} cards you don't have, from reprint sets and decks. ${left} left.` : `Sold once you have beaten ${after} opponents.`,
         !unlocked ? "Locked" : left ? `Open a pack for ${dpText(C.PACK_PRICE)}` : "You have them all", unlocked && left > 0 && save.dp >= C.PACK_PRICE, () => open(special(era)));
     };
     // The newest era comes first.
@@ -147,7 +154,7 @@ export function campaign(shell) {
       eras.flatMap((era) => [h("h2.era", {}, C.ERAS[era]), h("ul.offers", {}, boosters(era), specialOffer(era))]),
       h("h2", {}, "Starter decks"),
       h("ul.offers", {}, data.starters.filter((s) => !save.starters.includes(s)).map((set) =>
-        offer(nameOfStarter(set), "All 50 cards of the deck.", `Buy for ${dpText(C.STARTER_PRICE)}`, save.dp >= C.STARTER_PRICE, () => { if (C.buyStarter(data, save, set)) { remember(); shop(); } }))));
+        offer(productArt(data, set, coverOf(set), "box"), nameOfStarter(set), "All 50 cards of the deck.", `Buy for ${dpText(C.STARTER_PRICE)}`, save.dp >= C.STARTER_PRICE, () => { if (C.buyStarter(data, save, set)) { remember(); shop(); } }))));
     if (pulls) { root.querySelector("#again").focus({ preventScroll: true }); root.querySelector(".pulls").scrollIntoView(); }
   }
 

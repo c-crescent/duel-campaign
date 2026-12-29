@@ -8,6 +8,7 @@ The campaign: start with a starter deck, beat eight opponents, open packs and bu
 - Every card can be collected. Those that no booster or starter deck holds come as a tournament card with every win, promo cards for each first win, prize cards for finishing a chapter, and the special packs.
 - A collection by set, where you can sell spare cards and buy ones you miss, and a deck editor.
 - Progress is kept in the browser, and can be downloaded to a file and loaded again.
+- Booster packs and starter decks have art: a photo of the original product, or our own pack and box design when it can't load.
 - Rewards are set so that a player owns every card after about 300 wins.
 - Last Turn can't be used during a Battle Phase, where it froze the duel.
 - A saved campaign the game can't read is set aside and can be downloaded, instead of being written over.

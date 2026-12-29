@@ -33,6 +33,7 @@ All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,21
 - Every unique card released in the TCG before YF01 must be available in the game, not only booster cards (29 December 2026). card-pool.csv is the checklist.
 - Tests cover our own code thoroughly and treat EDOPro's rules and card scripts as trusted. For the engine: every card loads, duels finish, and a few known card results (29 December 2026).
 - Starter decks stay as printed, although they are uneven. The deck choice shows each one's strength (29 December 2026).
+- Packs and starter decks show a photo of the original product, and our own pack or box design when it can't load (29 December 2026).
 - The CPU in 0.2 should play sensibly. Deeper strategy waits for 0.4 (29 December 2026).
 - No separate full-pool test (29 December 2026).
 - The duel screen (29 December 2026): cards can be dragged, and a card dropped on the board shows its choices there. Phases are a fixed vertical list to the right of the board, life points are to its left with the computer on top, and nothing sits between the two halves. The board is centred, with the card preview on the left and the log on the right. 0.2 waits for this. No lines that tell the player what to do next; a prompt appears only when the game needs a specific choice. Buttons that belong to a card, Confirm included, sit beside that card. Nothing covers the board to announce a move: a small strip over the bottom of the computer's hand does that. Every panel and dialog is dark.
