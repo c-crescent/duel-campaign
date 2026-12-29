@@ -1,0 +1,17 @@
+# Changelog
+
+## 0.1 (29 December 2026)
+The first release: a complete duel against the computer.
+
+- Two decks: Starter Deck: Yugi and Starter Deck: Kaiba, 50 cards each, 87 different cards in all. Either side can play either deck.
+- The rules of 2005, run by EDOPro's engine.
+- A computer opponent that sees only what a player in its seat could see. The decks are close to even: with the computer playing both sides, Yugi won 222 of 400 duels.
+- A duel screen for computer and phone, with card text, a duel log, faster duels and a setting to be asked at every chance to respond.
+- Duel records: save any duel to a file that replays it exactly, for reporting problems.
+- Protection against endless duels. A duel that reaches 200 turns ends as a draw, and if the engine freezes, the page stays usable and offers to end the duel.
+
+Known limits:
+- A duel in progress is lost when the page is closed or reloaded.
+- The computer plays by simple rules of thumb, always at the same strength.
+- The game chooses card zones for you.
+- There is no campaign yet. Opponents, packs, the shop, the collection and the deck editor are planned for 0.3.
