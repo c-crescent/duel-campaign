@@ -9,6 +9,8 @@ The campaign: start with a starter deck, beat eight opponents, open packs and bu
 - A collection by set, where you can sell spare cards and buy ones you miss, and a deck editor.
 - Progress is kept in the browser, and can be downloaded to a file and loaded again.
 - Rewards are set so that a player owns every card after about 300 wins.
+- Last Turn can't be used during a Battle Phase, where it froze the duel.
+- A saved campaign the game can't read is set aside and can be downloaded, instead of being written over.
 
 Every card released in the TCG before YF01 is now in the game: 4,515 of them.
 

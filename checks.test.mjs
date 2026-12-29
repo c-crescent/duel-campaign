@@ -316,7 +316,7 @@ test("selling spares keeps the deck and up to the limit of each card", () => {
 
 test("the collection counts what the campaign sells", () => {
   const s = C.newSave(data, data.starters[0]), all = C.progress(data, s);
-  assert.equal(all.total, 4514);
+  assert.equal(all.total, 4515);
   assert.equal(C.progress(data, s, data.starters[0]).have, C.progress(data, s, data.starters[0]).total);
 });
 
@@ -332,7 +332,7 @@ test("every card can be had in the campaign, each era from its own opponents", (
     assert.deepEqual(missing(era), []);
   }
   assert.ok(s.owned[data.reward], "the last opponent gives the final reward");
-  assert.equal(C.progress(data, s).total, 1620 + 1217 + 1678 - 1);
+  assert.equal(C.progress(data, s).total, 1620 + 1217 + 1678);
 });
 
 test("deck problems name what is wrong", () => {

@@ -51,6 +51,8 @@ const PATCHES = {
   "c504700151.lua": ["s.cfilter2(Duel.GetAttacker()) or s.cfilter2(Duel.GetAttackTarget())", "s.cfilter2(Duel.GetAttacker(),tp) or s.cfilter2(Duel.GetAttackTarget(),tp)"],
   // Ring of Magnetism (2005 version): asks the equipped monster about itself before it has one.
   "c504700030.lua": ["not e:GetHandler():GetEquipTarget():IsImmuneToEffect(e)", "not c:IsImmuneToEffect(e)"],
+  // Last Turn: its forced attack hangs the engine when a Battle Phase is already under way, so it can't be used then.
+  "c28566710.lua": ["return Duel.GetLP(tp)<=1000 and Duel.GetTurnPlayer()~=tp", "return Duel.GetLP(tp)<=1000 and Duel.GetTurnPlayer()~=tp and (Duel.GetCurrentPhase()<PHASE_BATTLE_START or Duel.GetCurrentPhase()>PHASE_BATTLE)"],
 };
 const cards = {}, scripts = {};
 const add = (id, era) => { if (db.has(id) && !cards[id]) cards[id] = { ...db.get(id), pre: undefined, era, limit: limits.get(id) ?? 3 }; };
@@ -89,9 +91,11 @@ const inPacks = new Set([...starters, ...packs.map((p) => p.set)].flatMap((set) 
 const extras = Object.fromEntries([1, 2, 3].map((era) => [era, { tournament: [], special: [], promo: [], prize: [] }]));
 for (const c of pool) {
   const id = byPasscode.get(c.passcode);
-  if (!c.kind || inPacks.has(id)) continue; // the final reward has no kind: the last opponent gives it
+  if (!c.kind || inPacks.has(id)) continue; // the final reward has no kind, and is added below
   extras[c.era][c.kind.startsWith("Tournament") ? "tournament" : c.kind.startsWith("Promos") ? "promo" : c.kind.startsWith("World") ? "prize" : "special"].push(id);
 }
+// Dark Highlander is a prize of the last era, so its last opponent gives it.
+extras[3].prize.push(byPasscode.get(reward.passcode));
 // An opponent's tier says which era's cards they hand out: Duel Monsters up to 10, GX up to 15, 5D's after.
 const outOpponents = opponents.map((o) => {
   const read = (text = "") => text.split("|").map((s) => s.trim()).filter(Boolean).flatMap((s) => {

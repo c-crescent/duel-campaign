@@ -154,7 +154,7 @@ In 1,200 more duels, when both sides had a monster to choose, the CPU used Castl
 ## Status
 | # | Workstream | State | Next step |
 |---|---|---|---|
-| A | Engine and rules | Working for all 4,515 cards. About 1 random duel in 2,000 still hangs inside the engine; the page offers to end it | Find the cause of the hang |
+| A | Engine and rules | Working for all 4,515 cards. The hangs seen in random duels all came from Last Turn used during a Battle Phase, so our copy of the card can't be used then. 1 random duel in 20,000 crashed the engine, cause unknown | Find the cause of the crash |
 | B | CPU player | Working; simple rules of thumb with a skill setting. Judges cards by role. Makes Synchro Summons | It Fusion and Ritual Summons (checked). Check roles of cards that opponent decks use |
 | C | Campaign logic | Working: saves, packs, special packs, unlocks, rewards, shop, deck checks | Balance with real play (see Risks) |
 | D | Content, era 1 | Cards and campaign in: 14 boosters, 6 starters, 20 opponents | 0.4: play it through and balance how fast cards outside boosters arrive |

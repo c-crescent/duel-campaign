@@ -90,7 +90,7 @@ export function openSpecial(data, s, era, rand) {
 }
 // Cards a won duel brings, on top of DP, from the opponent's era: one tournament card each time, promos for a first
 // win over someone, and everything left of the promos and prize cards for first beating the era's last opponent.
-// The very last opponent also gives the final reward.
+// The final reward is one of the last era's prizes.
 export function winCards(data, s, opponent, first, rand) {
   const from = data.extras[opponent.era], era = data.opponents.filter((o) => o.era === opponent.era);
   const out = grant(s, from.tournament, 1, rand);
@@ -98,7 +98,6 @@ export function winCards(data, s, opponent, first, rand) {
   const boss = opponent === era.at(-1);
   out.push(...grant(s, from.promo, boss ? from.promo.length : Math.ceil(from.promo.length / era.length), rand));
   if (boss) out.push(...grant(s, from.prize, from.prize.length, rand));
-  if (opponent === data.opponents.at(-1)) out.push(...grant(s, [data.reward], 1, rand));
   return out;
 }
 export function buyStarter(data, s, name) {
@@ -138,6 +137,7 @@ export function deckProblems(data, s, deck = s.deck) {
   const out = [], n = deck.main.length;
   if (n < DECK_MIN) out.push(`Add ${DECK_MIN - n} more card${DECK_MIN - n === 1 ? "" : "s"} (minimum ${DECK_MIN})`);
   if (n > DECK_MAX) out.push(`Remove ${n - DECK_MAX} (maximum ${DECK_MAX})`);
+  if (deck.extra.length > EXTRA_MAX) out.push(`Remove ${deck.extra.length - EXTRA_MAX} from the Extra Deck (maximum ${EXTRA_MAX})`);
   const count = {};
   for (const id of [...deck.main, ...deck.extra]) count[id] = (count[id] ?? 0) + 1;
   for (const [id, k] of Object.entries(count)) {
