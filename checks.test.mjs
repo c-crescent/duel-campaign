@@ -110,18 +110,6 @@ test("an endless duel is stopped as a draw", async () => {
   assert.deepEqual([bySteps.winner, bySteps.stopped], [2, "steps"]);
 });
 
-test("the page can still react while the engine works", async () => {
-  let ticks = 0, asked = 0;
-  const timer = setInterval(() => ticks++, 1);
-  const slow = bots(1).map((bot) => (m, ctx) => { // the first questions each take 10 ms of solid work
-    if (++asked <= 30) for (const end = performance.now() + 10; performance.now() < end;);
-    return bot(m, ctx);
-  });
-  await (await createDuel({ data, decks: starters, ask: slow, seed: 1 })).run();
-  clearInterval(timer);
-  assert.ok(ticks > 0);
-});
-
 test("the CPU leaves a loop of its own making, and attacks when it must", () => {
   const view = { turn: 1, player: 0, me: { monsters: [{ code: id("Battle Ox"), position: 1, atk: 1700 }], spells: [], hand: [] }, opp: { monsters: [], spells: [], hand: [] } };
   const attack = { controller: 0, location: Loc.MZONE, sequence: 0, code: id("Battle Ox"), can_direct: true };

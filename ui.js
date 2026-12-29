@@ -85,8 +85,9 @@ async function duel() {
   root.className = "";
   document.querySelector("dialog[open]")?.close();
   if (r.result === "quit") return start();
-  const title = { win: "You win", loss: "You lose", draw: "It's a draw", error: "The duel stopped" }[r.result];
-  const how = r.result === "error" ? `Something went wrong in the duel engine, so nobody wins. Save the duel record to report it. ${r.detail ?? ""}`
+  const title = { win: "You win", loss: "You lose", draw: "It's a draw", stuck: "No result", error: "No result" }[r.result];
+  const how = r.result === "stuck" ? `The duel engine stopped responding, so nobody wins. Save the duel record to report it.`
+    : r.result === "error" ? `Something went wrong in the duel engine, so nobody wins. Save the duel record to report it. ${r.detail ?? ""}`
     : r.stopped ? `The duel had no end in sight, so it was stopped as a draw on turn ${r.turns}.`
     : r.result === "draw" ? `Both sides fell on turn ${r.turns}.`
     : r.reason === 2 ? `${r.result === "win" ? "The CPU" : "You"} ran out of cards to draw on turn ${r.turns}.`

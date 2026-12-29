@@ -1,0 +1,38 @@
+// The page's side of a duel: starts the engine in a Web Worker and passes its questions and events on.
+// The engine can hang, and only a worker can be stopped from outside. See engine-worker.js.
+import code from "engine-worker-code"; // the bundled worker; build.mjs fills this in
+
+const QUIET = 5000; // milliseconds without a word from the engine before the page offers to end the duel
+let url;
+
+// `ask(m, context)` returns the player's answer. `onStuck(true)` means the engine has gone quiet, `onStuck(false)` that it is back.
+// `run()` resolves to the engine's result, or to null after `end()`.
+export function hostDuel({ data, decks, human, skill, ask, onEvents, onStuck }) {
+  const worker = new Worker(url ??= URL.createObjectURL(new Blob([code], { type: "text/javascript" })));
+  let record = null, busy = 0, stuck = false, timer, finish, fail;
+  const over = new Promise((resolve, reject) => { finish = resolve; fail = reject; });
+  over.catch(() => {}); // run() reports it
+  const close = () => { clearInterval(timer); worker.terminate(); };
+  const setStuck = (value) => { if (stuck !== value) { stuck = value; onStuck(value); } };
+  const send = (message) => { busy = performance.now(); worker.postMessage(message); };
+
+  worker.onmessage = async ({ data: message }) => {
+    busy = message.type === "answer" || message.type === "record" ? performance.now() : null; // null: the engine waits for us
+    setStuck(false);
+    try {
+      switch (message.type) {
+        case "record": record = message.record; break;
+        case "answer": record.answers.push(message.answer); break;
+        case "events": await onEvents(message.events, message.view); send({ type: "reply" }); break;
+        case "ask": send({ type: "reply", answer: await ask(message.m, message) }); break;
+        case "done": close(); finish(message.result); break;
+        case "failed": close(); fail(new Error(message.detail)); break;
+      }
+    } catch (e) { close(); fail(e); }
+  };
+  worker.onerror = (e) => { close(); fail(new Error(e.message || "The duel engine could not start")); };
+  timer = setInterval(() => { if (busy !== null && performance.now() - busy > QUIET) setStuck(true); }, 1000);
+  send({ type: "start", data, decks, human, skill });
+
+  return { run: () => over, end: () => { close(); finish(null); }, get record() { return record; } };
+}

@@ -1,5 +1,6 @@
 // node replay.mjs duel-123.json  -> replays a duel record saved from the game and prints what happened.
 // Records only replay on the version that made them: check out the commit in the record's "build" first.
+// If the engine itself got stuck, so will this, after printing everything up to that point. Stop it with Ctrl+C.
 import { readFileSync } from "node:fs";
 import { M, loadRecord, replayDuel } from "./engine.js";
 const data = JSON.parse(readFileSync("data.json", "utf8")), record = loadRecord(readFileSync(process.argv[2], "utf8"));

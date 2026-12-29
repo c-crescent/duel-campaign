@@ -103,13 +103,13 @@ What to build, in order:
 - **CPU got stuck in battle (fixed):** it declared an attack, cancelled the cost and declared it again, because it finished a card choice before choosing anything. When a monster was forced to attack, it kept trying to end the phase instead.
 - **Duels that never end (fixed, except below):** after 120 questions in one turn the CPU declines everything optional. A duel that reaches 200 turns, or 10,000 engine steps in one turn, ends as a draw. `LIMITS` in engine.js holds the numbers.
 - **After those fixes:** 3,548 more duels under MODE_MR1 all finished, apart from the one below.
-- **The engine itself can hang (open):** in 1 of about 3,500 duels under MODE_MR1 the engine never returned from a battle where Great Dezard was on the field. The cause isn't known yet. The page can't stop this, because the engine runs on the same thread as the screen. Fix: run the engine in a Web Worker, so the page can end a stuck duel. It hasn't happened with the 527 cards now in the game.
+- **The engine itself can hang (contained):** in 1 of about 3,500 duels under MODE_MR1 the engine never returned from a battle where Great Dezard was on the field. The cause isn't known yet, and it hasn't happened with the 527 cards now in the game. The engine runs in a Web Worker, so the page keeps working: after 5 seconds of silence it offers to end the duel, and the duel record can still be saved.
 - **Size:** all 4,514 cards make 8.5 MB of data, 1.4 MB compressed. Loading per era isn't needed.
 
 ## Status
 | # | Workstream | State | Next step |
 |---|---|---|---|
-| A | Engine and rules | Working for 527 cards. Endless duels end as a draw, and any duel can be saved and replayed | 0.2: full-pool test, engine in a Web Worker, rules mode per duel |
+| A | Engine and rules | Working for 527 cards. Endless duels end as a draw, and any duel can be saved and replayed | 0.2: full-pool test, rules mode per duel |
 | B | CPU player | Working; simple rules of thumb with a skill setting. Battle loops fixed | 0.4: Fusion and Ritual. 0.6: Synchro |
 | C | Campaign logic | Working: saves, packs, unlocks, shop, deck checks | 0.3: grind target and economy (see Risks) |
 | D | Content, era 1 | First 4 of 14 boosters, 2 starters, 8 opponents | 0.4: remaining 10 boosters and 205 other cards |
@@ -123,7 +123,7 @@ Each can be a separate chat in this project. Start it with: "Read PLAN.md and RE
 
 **E. Interface** (ui.js, duel-ui.js, card-ui.js, index.html, style.css)
 - Built: starter choice, duel, result. Still to build: opponent ladder, shop, pack opening, collection, deck editor.
-- Duel: `createDuel({ data, decks, ask, onEvents })`. The human's `ask` returns a promise that settles on a click. Use `context.view` for drawing; never query the engine for hidden cards.
+- Duel: `hostDuel` in duel-host.js runs `createDuel` and the CPU player in a Web Worker. The human's `ask` returns a promise that settles on a click. Use `context.view` for drawing; never query the engine for hidden cards.
 - Reuse `automatic()` from bot.js for zone choice and sorting. Prompts needing real UI: idle, battle, chain, card, tribute, sum, unselect, yes/no, option, position, declare Type, declare card name.
 - Do not prompt on every possible chain: pass silently when `spe_count` is 0 and the choice is not forced. A setting turns every prompt on.
 - Engine prompts and events name every card, hidden ones included. duel-ui.js passes them through `visible()`; keep doing that for anything new.
