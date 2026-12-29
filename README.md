@@ -1,13 +1,13 @@
 # Duel campaign (working title)
 
-A single-player Yu-Gi-Oh! game that runs in your browser. Version 0.1 is one duel at a time: pick the 2002 Yugi or Kaiba starter deck and play it against the computer.
+A single-player Yu-Gi-Oh! game that runs in your browser. It is one duel at a time for now: pick one of six starter decks from 2002 to 2004 and play it against the computer.
 
 **[Play it here](https://c-crescent.github.io/duel-campaign/).** There is nothing to install and no account. It works on a computer or a phone.
 
 The goal is a full campaign: start with a starter deck, win duels, open packs, complete the collection. [PLAN.md](PLAN.md) has the road map and [CHANGELOG.md](CHANGELOG.md) says what each version contains.
 
 ## How to play
-1. Choose your deck, and the deck the computer plays. **See the cards** lists every card in a deck with its text.
+1. Choose your deck, and the deck the computer plays. The decks are the ones sold at the time, so some are stronger than others; each shows its strength. **See the cards** lists every card in a deck with its text.
 2. Press **Start the duel**. Who goes first is random. Both sides start with 8000 life points and 5 cards.
 3. When it's your move, the cards you can use are outlined. Choose one to read it and see what it can do: Summon, Set, Activate, Attack and so on.
 4. The buttons under the board move the turn on: **Battle Phase**, **Main Phase 2**, **End turn**.
@@ -35,7 +35,7 @@ Needs Git, Bash and Node 22 or newer.
 
     npm install
     npm run build    # the whole game in one file, out/index.html. Open it in a browser
-    npm test         # exact checks, 200 random-card duels, win rates, economy simulation. Fails on any problem
+    npm test         # exact checks, 200 random-card duels, every pair of starters, win rates, economy simulation. Fails on any problem
     npm run test:screens   # builds, then plays whole duels in Chrome. Set CHROME_PATH if Chrome isn't found
 
 `data.json` holds the cards the game uses and is committed. Only to change the cards:
@@ -58,6 +58,7 @@ Every pull request is tested by `.github/workflows/test.yml`. Each push to `main
 | card-pool.csv | Checklist of the 4,514 TCG cards released before YF01. Not read by the game yet |
 | campaign-data.mjs | Content: packs, opponents, decks, rewards. Edit this to add content |
 | build-data.mjs | Checks content; exports cards, scripts, set lists and image links to data.json |
+| card-roles.mjs | Works out what each Spell and Trap is for, so the CPU can judge it. Add a card here when the build asks |
 | engine.js | Runs a duel. Asks each player for decisions; hides what a player may not see |
 | bot.js | CPU player. Only sees its own view of the duel |
 | engine-worker.js, duel-host.js | Run the engine and CPU player off the screen's thread, so the page can end a duel the engine is stuck in |

@@ -2,14 +2,9 @@
 import { OcgResponseType as R, SelectBattleCMDAction as Battle, SelectIdleCMDAction as Idle } from "ocgcore-wasm";
 import { Loc, M, Pos, isFaceDown, sumIsValid } from "./engine.js";
 
-const T = { MONSTER: 1, SPELL: 2, TRAP: 4, EFFECT: 0x20, QUICK: 0x10000, EQUIP: 0x40000, FIELD: 0x80000, FLIP: 0x200000 };
-const names = (s) => new Set(s.split("|"));
-const DRAW = names("Pot of Greed|Graceful Charity|Upstart Goblin|Delinquent Duo|Confiscation|The Forceful Sentry");
-const REMOVE_BACKROW = names("Mystical Space Typhoon|Dust Tornado|De-Spell|Remove Trap");
-const REMOVE_MONSTER = names("Raigeki|Fissure|Tribute to The Doomed|Change of Heart|Snatch Steal|Nobleman of Crossout|Swords of Revealing Light");
-const REVIVE = names("Monster Reborn|Premature Burial|Call of the Haunted");
-const LAST_RESORT = names("Cannon Soldier|Catapult Turtle|Final Destiny|Card Destruction|Share the Pain|Cold Wave|Soul Release|Shield & Sword");
-const BATTLE_TRAPS = names("Waboku|Reinforcements|Castle Walls");
+const T = { MONSTER: 1, SPELL: 2, TRAP: 4, EFFECT: 0x20, RITUAL: 0x80, QUICK: 0x10000, EQUIP: 0x40000, FIELD: 0x80000, FLIP: 0x200000 };
+// What a card is for is in data.cards[…].role, worked out by card-roles.mjs. These roles point at the other side's cards.
+const AGAINST = new Set(["removal", "hinder", "crossout", "toDefense", "toAttack", "backrow", "removeTrap", "exterminate"]);
 const HARMFUL = /destroy|banish|control|target\(s\)|to the GY|return to the hand|change its battle/i;
 
 const PATIENCE = 120; // questions in one turn before the CPU stops starting anything new
@@ -27,6 +22,45 @@ export function makeBot(data, skill, rand) {
   // What a monster threatens us with / how hard it is to beat.
   const wall = (c) => (c.hidden ? 1400 : inAttack(c) ? c.atk : c.def);
   const worth = (c) => { const d = card(c); return !d ? 1000 : d.type & T.MONSTER ? Math.max(c.atk ?? d.atk, 0) + (d.type & T.EFFECT ? 300 : 0) : 1500; };
+
+  const faceUp = (list) => list.filter((c) => c && !isFaceDown(c.position));
+  const suits = (d, c) => !d.fits || Boolean(d.fits.race & card(c).race || d.fits.attribute & card(c).attribute);
+  // Megamorph doubles a monster while its player is behind on life points, and halves it while ahead.
+  const helps = (d, v) => d.role === "boost" || d.role === "megamorph" && v.me.lp < v.opp.lp;
+  const hurts = (d, v) => AGAINST.has(d.role) || d.role === "megamorph" && v.me.lp > v.opp.lp;
+
+  // How much we want to activate a card in our own turn. 0 is never.
+  function useful(c, d, v) {
+    const mine = alive(v.me.monsters), theirs = alive(v.opp.monsters), hand = v.me.hand.map(card);
+    const back = alive(v.opp.spells), myBack = alive(v.me.spells), myBest = Math.max(0, ...mine.map((x) => x.atk ?? 0));
+    switch (d.role) {
+      case "draw": return 95;
+      case "storm": return back.length > myBack.length ? 85 : 0;
+      case "backrow": return back.length ? 80 : 0;
+      case "removeTrap": return faceUp(back).some((x) => card(x).type & T.TRAP) ? 80 : 0;
+      case "exterminate": return back.some((x) => x.hidden) ? 80 : 0;
+      case "sweep": return theirs.length > mine.length ? 80 : 0;
+      case "soulExchange": return theirs.length && hand.some((x) => x.type & T.MONSTER && x.level >= 5) ? 78 : 0;
+      case "removal": return theirs.length ? 75 : 0;
+      case "crossout": return theirs.some((x) => x.hidden) ? 75 : 0;
+      case "hinder": return (d.type & T.EQUIP ? faceUp(theirs).some((x) => suits(d, x)) : theirs.length) ? 74 : 0;
+      case "revive": return 72;
+      // Tributes cost cards, so the new monster has to be better than what we have, or take one of theirs.
+      case "ritual": return hand.some((x) => x.type & T.MONSTER && x.type & T.RITUAL && (x.atk > myBest || !x.atk && theirs.length)) ? 70 : 0;
+      case "fusion": return 60;
+      case "toonWorld": return hand.some((x) => x.type & T.MONSTER && /\bToon\b/.test(x.desc)) && v.me.lp > 1500 ? 73 : 0;
+      case "field": return v.me.spells[5]?.code === c.code ? 0 : 65;
+      case "toDefense": return faceUp(theirs).some((x) => inAttack(x) && x.atk >= myBest && x.def < myBest) ? 62 : 0;
+      case "toAttack": return theirs.some((x) => !inAttack(x) && (x.hidden || x.atk < myBest && x.def >= myBest)) && myBest >= 1500 ? 62 : 0;
+      case "megamorph": case "boost":
+        if (!(d.type & T.EQUIP)) return d.type & T.QUICK || d.type & T.TRAP ? 0 : 40; // the rest wait for a battle
+        return faceUp(helps(d, v) ? mine : hurts(d, v) ? theirs : []).some((x) => suits(d, x)) ? 40 : 0;
+      case "offering": return v.me.lp > 2500 && hand.some((x) => x.type & T.MONSTER && x.level < 5 && x.atk >= 1200) ? 45 : 0;
+      case "finisher": return v.opp.lp <= 1000 ? 90 : 0;
+      case "shield": case "never": return 0;
+      default: return 45; // life, search, negate, minor and monster effects
+    }
+  }
 
   function idle(m, v) {
     const mine = alive(v.me.monsters), theirs = alive(v.opp.monsters);
@@ -49,19 +83,9 @@ export function makeBot(data, skill, rand) {
     });
     m.special_summons.forEach((c, i) => add(Idle.SELECT_SPECIAL_SUMMON, i, 70));
     m.activates.forEach((c, i) => {
-      const d = card(c), n = d.name;
+      const d = card(c);
       if ((used[c.code] ?? 0) >= (d.type & T.MONSTER ? 1 : 2)) return;
-      let s = 45;
-      if (DRAW.has(n)) s = 95;
-      else if (n === "Heavy Storm" || n === "Giant Trunade") s = back > myBack ? 85 : 0;
-      else if (REMOVE_BACKROW.has(n)) s = back ? 80 : 0;
-      else if (n === "Dark Hole") s = theirs.length > mine.length ? 80 : 0;
-      else if (REMOVE_MONSTER.has(n)) s = theirs.length ? 75 : 0;
-      else if (REVIVE.has(n)) s = 72;
-      else if (LAST_RESORT.has(n)) s = v.opp.lp <= 1000 ? 90 : 0;
-      else if (BATTLE_TRAPS.has(n)) s = 0;
-      else if (d.type & T.FIELD) s = v.me.spells[5]?.code === c.code ? 0 : 65;
-      else if (d.type & T.EQUIP) s = mine.some((x) => !isFaceDown(x.position)) ? 40 : 0;
+      const s = useful(c, d, v);
       add(Idle.SELECT_ACTIVATE, i, s);
     });
     m.pos_changes.forEach((c, i) => {
@@ -71,7 +95,10 @@ export function makeBot(data, skill, rand) {
       else if (d.type & T.FLIP && isFaceDown(me.position)) add(Idle.SELECT_POS_CHANGE, i, 44);
       else if (d.atk > threat && d.atk >= 1000) add(Idle.SELECT_POS_CHANGE, i, 43);
     });
-    if (myBack < 4) m.spell_sets.forEach((c, i) => { if (card(c).type & T.TRAP) add(Idle.SELECT_SPELL_SET, i, 30); });
+    if (myBack < 4) m.spell_sets.forEach((c, i) => {
+      const d = card(c); // a Quick-Play Spell only works in their turn if it was Set
+      if (d.type & T.TRAP ? d.role !== "never" : d.type & T.QUICK && d.role === "boost") add(Idle.SELECT_SPELL_SET, i, 30);
+    });
 
     let pick = null;
     if (options.length) {
@@ -114,10 +141,14 @@ export function makeBot(data, skill, rand) {
     if (!m.selects.length) return pass;
     const good = m.selects.map((c, index) => ({ c, index, d: card(c) })).filter(({ c, d }) => {
       if (!d || m.forced) return true;
-      if (d.type & T.MONSTER) return !LAST_RESORT.has(d.name);          // our own trigger effects
+      if (d.type & T.MONSTER) return d.role !== "finisher";             // our own trigger effects
       if (v.lastActor !== 1 - v.player) return false;                    // don't answer ourselves
-      if (BATTLE_TRAPS.has(d.name)) return v.turnPlayer !== v.player && v.phase >= 8 && v.phase <= 128;
-      if (d.name === "Mystical Space Typhoon" || d.name === "Dust Tornado") return alive(v.opp.spells).length > 0;
+      const fight = v.turnPlayer !== v.player && v.phase >= 8 && v.phase <= 128;
+      if (d.role === "never" || d.role === "finisher") return false;
+      if (d.role === "shield") return fight;
+      if (d.role === "boost") return fight && faceUp(v.me.monsters).length > 0;
+      if (d.role === "backrow") return alive(v.opp.spells).length > 0;
+      if (d.role === "sweep") return alive(v.opp.monsters).length > alive(v.me.monsters).length;
       return (used[c.code] ?? 0) < 2;
     });
     if (!good.length || (!m.forced && rand() > 0.6 + 0.4 * skill)) return m.forced ? { ...pass, index: 0 } : pass;
@@ -135,13 +166,23 @@ export function makeBot(data, skill, rand) {
     };
     const score = (c) => {
       const n = now(c), mine = c.controller === v.player, w = worth(n);
+      const source = card({ code: v.source }), onField = c.location & (Loc.MZONE | Loc.SZONE);
       if (/attack target/i.test(hint)) return attacker > wall(n) ? 5000 + (inAttack(n) ? attacker - wall(n) : 100) : -wall(n);
-      if (/discard|Tribute|Material/i.test(hint)) return -w;
+      if (/discard|Tribute|Material/i.test(hint)) return mine ? -w : 5000 + w; // Soul Exchange tributes theirs
+      // The engine's question often doesn't say whether the effect is good or bad for the target, but the card's role does.
+      if (source && onField && helps(source, v)) return mine ? 5000 + w : -w;
+      if (source && onField && hurts(source, v)) return mine ? -w : 5000 + w;
       if (/Special Summon|add to your hand|equip/i.test(hint)) return mine ? w + 1 : w;
-      if (HARMFUL.test(hint) || c.location & (Loc.MZONE | Loc.SZONE)) return mine ? -w : 5000 + w;
+      if (HARMFUL.test(hint) || onField) return mine ? -w : 5000 + w;
       return w;
     };
     return selects.map((c, i) => ({ i, s: score(c) })).sort((a, b) => b.s - a.s).map((x) => x.i);
+  }
+
+  // Tributes that add up, using the cards we would miss least.
+  function cheapest(m, v) {
+    const order = ranked(m.selects, "Tribute", v);
+    return findSum({ ...m, selects: order.map((i) => m.selects[i]) }).map((i) => order[i]);
   }
 
   // Declining everything optional gets us out of any loop we caused ourselves.
@@ -169,7 +210,7 @@ export function makeBot(data, skill, rand) {
       case M.SELECT_UNSELECT_CARD:
         // Finishing before anything is chosen would cancel, for example the cost of an attack we just declared.
         return { type: R.SELECT_UNSELECT_CARD, index: !m.select_cards.length || (m.can_finish && m.unselect_cards.length) ? null : ranked(m.select_cards, hint, v)[0] };
-      case M.SELECT_SUM: return { type: R.SELECT_SUM, indicies: findSum(m) };
+      case M.SELECT_SUM: return { type: R.SELECT_SUM, indicies: cheapest(m, v) };
       default: return simple(m, v);
     }
   }

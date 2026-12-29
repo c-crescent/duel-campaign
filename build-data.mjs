@@ -3,7 +3,8 @@
 import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import initSqlJs from "sql.js";
-import { starters, packs, opponents } from "./campaign-data.mjs";
+import { starters, strengths, packs, opponents } from "./campaign-data.mjs";
+import { byHand, fitsOf, roleOf } from "./card-roles.mjs";
 
 const SQL = await initSqlJs();
 const TOKEN = 0x4000;
@@ -91,12 +92,25 @@ for (const id of Object.keys(cards)) {
 
 for (const c of Object.values(cards)) c.img = images[c.name];
 
+// What the CPU uses each card for. See card-roles.mjs.
+const constants = Object.fromEntries([...scripts["constant.lua"].matchAll(/^((?:RACE|ATTRIBUTE)_\w+)\s*=\s*(0x[\da-f]+)/gm)].map(([, name, n]) => [name, Number(n)]));
+const unknown = [];
+for (const c of Object.values(cards)) {
+  const script = scripts[`c${c.id}.lua`];
+  c.role = roleOf(c, script);
+  if (c.role) c.fits = fitsOf(c, script, constants);
+  else if (c.type & 6) unknown.push(c.name);
+}
+if (unknown.length) throw new Error(`The CPU doesn't know what these are for. Add them to card-roles.mjs: ${unknown.join(", ")}`);
+const inGame = new Set(Object.values(cards).map((c) => c.name)), gone = Object.values(byHand).flatMap((l) => l.split("|")).filter((n) => !inGame.has(n));
+if (gone.length) console.warn(`card-roles.mjs names cards that aren't in the game: ${gone.join(", ")}`);
+
 // Period versions are aliases of the original card, which the engine also looks up.
 const refs = {};
 for (const c of Object.values(cards)) if (c.alias && !cards[c.alias] && db.has(c.alias)) refs[c.alias] = db.get(c.alias);
 
 const system = {};
 for (const [, id, text] of readFileSync(".sources/dist/config/strings.conf", "utf8").matchAll(/^!system (\d+) (.*)$/gm)) system[id] = text.trim();
-const out = JSON.stringify({ cards, refs, scripts, system, sets: setLists, starters, packs, opponents: outOpponents });
+const out = JSON.stringify({ cards, refs, scripts, system, sets: setLists, starters, strengths, packs, opponents: outOpponents });
 writeFileSync("data.json", out);
 console.log(`${Object.keys(cards).length} cards, ${Object.keys(scripts).length} scripts, ${(out.length / 1e6).toFixed(2)} MB`);
