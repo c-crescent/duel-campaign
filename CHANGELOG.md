@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.2 (not released yet)
+## 0.2 (29 December 2026)
+Four more decks, and a computer opponent that knows what its cards do.
+
 - Four more decks: Joey, Pegasus, Yugi Evolution and Kaiba Evolution. With Yugi and Kaiba that makes six, with 196 different cards.
 - The deck choice shows how strong each deck is, and lists Fusion Monsters too.
 - The computer judges Spells and Traps by what they do. It no longer strengthens your monsters with its own cards, and it saves cards such as Toon World and Megamorph for when they help.

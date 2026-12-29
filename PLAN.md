@@ -8,7 +8,7 @@ Single-player, in the browser, free and open source. No online play.
 Loop: pick a starter deck -> duel CPU opponents -> earn DP -> open packs -> improve the deck -> face stronger opponents -> complete the collection.
 
 ## MVP 0.1 (released 29 December 2026)
-The owner marked it as released. CHANGELOG.md lists what it contains; the next target is 0.2.
+The owner marked it as released. CHANGELOG.md lists what each version contains. 0.2 followed the same day; the next target is 0.3.
 Scope decided by the owner on 29 December 2026: a few playable decks (the old Yugi and Kaiba starter decks) and a working CPU player.
 
 - In: choose a deck, choose which deck the CPU plays, duel, see the result.
@@ -70,7 +70,7 @@ Each version is playable. Card counts are cumulative.
 | Version | What the player gets | Cards | Done when |
 |---|---|---|---|
 | **0.1** Two decks | Yugi or Kaiba against the CPU | 87 | Released 29 December 2026 |
-| **0.2** Six decks | The other era 1 starter decks: Joey, Pegasus, Yugi Evolution, Kaiba Evolution. A CPU that uses its cards on the right side | 196 | The checks under "0.2" below pass |
+| **0.2** Six decks | The other era 1 starter decks: Joey, Pegasus, Yugi Evolution, Kaiba Evolution. A CPU that uses its cards on the right side | 196 | Released 29 December 2026 |
 | **0.3** The campaign | Opponent ladder, DP, shop, packs, collection, deck editor, saved progress. LOB to PSV, 8 opponents | About 550 | A person goes from starter deck to beating The Curator, with progress saved |
 | **0.4** Duel Monsters complete | The other 10 boosters and 205 other cards, about 12 more opponents | 1,620 | Every era 1 card can be obtained. The CPU uses Fusion and Ritual Monsters |
 | **0.5** GX | 13 boosters, GX products, about 16 opponents | 2,837 | Every era 2 card can be obtained. The CPU plays archetype decks |
@@ -79,7 +79,7 @@ Each version is playable. Card counts are cumulative.
 
 What to build, in order:
 
-**0.2** (agreed 29 December 2026; built, not released)
+**0.2** (agreed and released 29 December 2026)
 
 Already done in 0.1: the CPU's battle loops, limits on endless duels, duel records, tests that fail on real problems, and an engine that can freeze without locking the page.
 
