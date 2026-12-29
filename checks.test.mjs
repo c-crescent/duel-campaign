@@ -121,6 +121,17 @@ test("the CPU Synchro Summons, and every card it declares is one it may", async 
   assert.ok(monsters.length > 1000 && monsters.every((c) => c.type & 1));
 });
 
+test("the CPU Fusion Summons and Ritual Summons", async () => {
+  for (const [bit, extra, ...main] of [[0x40, ["Thousand Dragon"], "Polymerization", "Baby Dragon", "Time Wizard", "Battle Ox"],
+    [0x80, [], "Black Luster Ritual", "Black Luster Soldier", "Giant Soldier of Stone", "Mystical Elf"]]) {
+    const deck = { main: forty(...main).main, extra: extra.map(id) };
+    let summons = 0;
+    const onEvents = (events) => events.forEach((m) => { if (m.type === M.SPSUMMONING && data.cards[m.code].type & bit) summons++; });
+    for (let seed = 1; seed <= 10; seed++) await (await createDuel({ data, decks: [deck, deck], ask: bots(seed), seed, onEvents })).run();
+    assert.ok(summons > 3, `only ${summons} of them`);
+  }
+});
+
 // ---- What a player may see -----------------------------------------------------------------
 // No card in either starter deck shows a hand for longer than its own effect, so between effects
 // every card in the other hand must be hidden.
@@ -253,7 +264,7 @@ const total = (s) => Object.values(s.owned).reduce((a, b) => a + b, 0);
 test("every starter and opponent deck is legal", () => {
   for (const starter of data.starters) { const s = C.newSave(data, starter); assert.deepEqual(C.deckProblems(data, s), []); }
   for (const o of data.opponents) {
-    const owned = {}; for (const c of o.deck.main) owned[c] = 3;
+    const owned = {}; for (const c of [...o.deck.main, ...o.deck.extra]) owned[c] = 3;
     assert.deepEqual(C.deckProblems(data, { owned }, o.deck), [], o.name);
   }
 });
@@ -301,6 +312,27 @@ test("selling spares keeps the deck and up to the limit of each card", () => {
   assert.equal(total(s), total(before) - sold.count);
   assert.deepEqual(C.deckProblems(data, s), []);
   for (const [c, n] of Object.entries(before.owned)) assert.equal(s.owned[c], Math.min(n, Math.max(data.cards[c].limit, C.inDeck(s, +c))));
+});
+
+test("the collection counts what the campaign sells", () => {
+  const s = C.newSave(data, data.starters[0]), all = C.progress(data, s);
+  assert.equal(all.total, 4515);
+  assert.equal(C.progress(data, s, data.starters[0]).have, C.progress(data, s, data.starters[0]).total);
+});
+
+test("every card can be had in the campaign, each era from its own opponents", () => {
+  const s = C.newSave(data, data.starters[0]), r = rng(1);
+  const sold = new Set([...data.starters, ...data.packs.map((p) => p.set)].flatMap((set) => data.sets[set].map((c) => c.id)));
+  const missing = (era) => Object.values(data.cards).filter((c) => c.era === era && !(c.type & 0x4000) && c.id !== data.reward && !sold.has(c.id) && !s.owned[c.id]).map((c) => c.name);
+  for (const era of [1, 2, 3]) {
+    assert.ok(C.eraOpen(data, s, era));
+    if (era < 3) assert.ok(!C.eraOpen(data, s, era + 1));
+    for (const o of data.opponents.filter((o) => o.era === era)) { assert.ok(C.opponentOpen(data, s, o), o.name); s.wins[o.id] = 1; C.winCards(data, s, o, true, r); }
+    for (let i = 0; i < 200; i++) { s.dp = C.PACK_PRICE; C.openSpecial(data, s, era, r); C.winCards(data, s, data.opponents.find((o) => o.era === era), false, r); }
+    assert.deepEqual(missing(era), []);
+  }
+  assert.ok(s.owned[data.reward], "the last opponent gives the final reward");
+  assert.equal(C.progress(data, s).total, 1620 + 1217 + 1678);
 });
 
 test("deck problems name what is wrong", () => {

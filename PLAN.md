@@ -12,11 +12,11 @@ The owner marked it as released. CHANGELOG.md lists what each version contains. 
 Scope decided by the owner on 29 December 2026: a few playable decks (the old Yugi and Kaiba starter decks) and a working CPU player.
 
 - In: choose a deck, choose which deck the CPU plays, duel, see the result.
-- After 0.1: opponent ladder, DP, shop, packs, collection, deck editor and saved progress. Their rules already work in campaign.js; they have no screens. Nothing in 0.1 depends on them.
+- After 0.1: opponent ladder, DP, shop, packs, collection, deck editor and saved progress. Their screens are built (on claude/campaign-0.3).
 - Measured: with both sides played by the CPU, Yugi beats Kaiba 222 to 178 over 400 duels, so the match is close to even.
 
 ## The whole card pool (on claude/project-thread-2bmev0, not yet released)
-All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,217 from era 2 and 1,678 from era 3 (Dark Highlander included). The road map below first added cards era by era with their opponents; the owner asked for every card at once, so what is left for 0.4 to 0.6 is opponents, shop and pack screens, rewards and balance.
+All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,217 from era 2 and 1,678 from era 3 (Dark Highlander included). The road map below first added cards era by era with their opponents; the owner asked for every card at once. The campaign (on claude/campaign-0.3) now holds all three eras, so what is left of 0.4 to 0.6 is real play and balance.
 
 - Versions: the 2005 version for era 1 cards, the pre-errata version for later cards where EDOPro has one, otherwise the current one.
 - Rules: a duel with any era 2 or 3 card uses MODE_MR1, otherwise MODE_GOAT.
@@ -154,12 +154,12 @@ In 1,200 more duels, when both sides had a monster to choose, the CPU used Castl
 ## Status
 | # | Workstream | State | Next step |
 |---|---|---|---|
-| A | Engine and rules | Working for all 4,515 cards. About 1 random duel in 2,000 still hangs inside the engine; the page offers to end it | Find the cause of the hang |
-| B | CPU player | Working; simple rules of thumb with a skill setting. Judges cards by role. Makes Synchro Summons | 0.4: Fusion and Ritual. Check roles of cards that opponent decks use |
-| C | Campaign logic | Working: saves, packs, unlocks, shop, deck checks | 0.3: grind target and economy (see Risks) |
-| D | Content, era 1 | All cards in. Campaign: first 4 boosters, 6 starters, 8 opponents | 0.4: packs and opponents for the other 10 boosters |
-| E | Interface | Deck choice, duel and result, for six decks | 0.3: the campaign screens |
-| F | Content, eras 2 and 3 | All cards in. No packs or opponents yet | 0.5 and 0.6 |
+| A | Engine and rules | Working for all 4,515 cards. The hangs seen in random duels all came from Last Turn used during a Battle Phase, so our copy of the card can't be used then. 1 random duel in 20,000 crashed the engine, cause unknown | Find the cause of the crash |
+| B | CPU player | Working; simple rules of thumb with a skill setting. Judges cards by role. Makes Synchro Summons | It Fusion and Ritual Summons (checked). Check roles of cards that opponent decks use |
+| C | Campaign logic | Working: saves, packs, special packs, unlocks, rewards, shop, deck checks | Balance with real play (see Risks) |
+| D | Content, era 1 | Cards and campaign in: 14 boosters, 6 starters, 20 opponents | 0.4: play it through and balance how fast cards outside boosters arrive |
+| E | Interface | Deck choice, duel, result and the campaign screens (opponents, shop, collection, deck editor, save files) | 0.3: the owner plays it through |
+| F | Content, eras 2 and 3 | Cards and campaign in: 13 GX and 12 5D's boosters, a special pack each, 10 opponents each | 0.5 and 0.6: play them through; more opponents (about 16 an era were planned) |
 
 Order: follow the road map above. B and D can run beside E.
 
@@ -194,10 +194,14 @@ Each can be a separate chat in this project. Start it with: "Read PLAN.md and RE
 4. Log decisions and status changes here.
 
 ## Risks and open questions
-- **Grind:** completing one booster costs about 8,400 to 9,700 DP. Repeat wins pay 120 to 350. At 39 boosters that is roughly 350,000 DP, or well over 1,000 wins, before the other 936 cards. Proposed target: the full collection in about 300 wins, through larger rewards, box deals and milestones.
+- **Ladder order:** within each chapter, opponents are ordered by how often each beats the others with the CPU playing both sides: 2% (Pim) to about 80% in Duel Monsters, 26% to 80% in GX and 32% to 77% in 5D's. That says nothing about how hard they are against a player's deck.
+- **Rewards (29 December 2026, a working assumption):** set for the proposed target of about 300 wins to own every card: first wins pay 400 to 6,000 DP, repeat wins 150 to 1,125, a loss 100. `npm test` plays the economy through without duels, counting every duel as won, and gets there in 304 wins (it fails outside 250 to 400). Half of all cards arrive in about the first 30 wins and 90% in about 180.
+- **Cards outside boosters (29 December 2026, a working assumption):** of the Duel Monsters cards, 151 are in no booster or starter deck the game sells. Every win gives one tournament card (68). A first win over an opponent gives 3 promo cards (50), and beating The Founder gives the rest and the 2 prize cards. A special pack of 3 cards you lack, for 100 DP after 4 opponents, holds the 31 reprint-set and deck cards. This replaces buying whole decks and tournament packs from the table above. None of these can be bought singly. GX and 5D's work the same way: each opponent hands out their own era's cards, each era has its own special pack (176 and 401 cards), and its last opponent gives its prize cards. Dark Highlander comes from the last opponent of all.
+- **GX and 5D's in the campaign (29 December 2026, a working assumption):** an era opens when every opponent before it is beaten. Its boosters open two or three at a time, as in Duel Monsters. There are no GX or 5D's starter decks to choose; a player carries their deck on. The 40 decks were written by hand and have not been played by a person. Filling the 5D's special pack alone takes about 13,400 DP.
+- **Difficulty:** a simulated player with simple deck building, played by the CPU, got through 20 to 36 of the 40 opponents in 500 duels and won fewer than 1 in 10. A person builds and plays better than that, so how hard the ladder is can only be settled by real play.
 - **CPU quality:** hundreds of era 2 and 3 cards only work in combos. The CPU is the part of the road map most likely to take longer than planned.
 - **Difficulty jump:** a bot with an unmodified starter beats opponents 1 and 2 about 82% and 50% of the time, then 14 to 20% for 3 and 4. Upgrades should help, but this is unmeasured.
 - **Card wording by era:** default scripts use modern errata. Only some cards have period versions (about 190 Goat, 69 Pre-Errata overall), so eras 2 and 3 will not be perfectly period-accurate.
 - **Rights:** the project is unofficial and uses Konami's names, art and text. Free and open source does not remove that risk.
 - **Hosting:** GitHub Pages at https://c-crescent.github.io/duel-campaign/. `.github/workflows/pages.yml` tests, builds and publishes every push to `main`. The site is public. data.json is committed, so builds don't download card sources and card versions stay fixed until someone runs `npm run data`.
-- **Owner to decide:** the grind target (proposed: about 300 wins). The other assumptions above stand unless the owner changes them.
+- **Owner to decide:** the grind target (proposed: about 300 wins, which the rewards are now set for). The other assumptions above stand unless the owner changes them.

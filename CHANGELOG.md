@@ -1,6 +1,17 @@
 # Changelog
 
 ## Unreleased
+The campaign: start with a starter deck, beat eight opponents, open packs and build your own deck.
+
+- Forty opponents in three chapters (Duel Monsters, GX, 5D's) and twenty tiers, ordered by strength. A win pays DP, and the first win against each pays more. The last one gives Dark Highlander.
+- A shop with all 39 boosters (Legend of Blue Eyes White Dragon to Extreme Victory), which open up as you beat opponents, a special pack for each chapter, and the other starter decks.
+- Every card can be collected. Those that no booster or starter deck holds come as a tournament card with every win, promo cards for each first win, prize cards for finishing a chapter, and the special packs.
+- A collection by set, where you can sell spare cards and buy ones you miss, and a deck editor.
+- Progress is kept in the browser, and can be downloaded to a file and loaded again.
+- Rewards are set so that a player owns every card after about 300 wins.
+- Last Turn can't be used during a Battle Phase, where it froze the duel.
+- A saved campaign the game can't read is set aside and can be downloaded, instead of being written over.
+
 Every card released in the TCG before YF01 is now in the game: 4,515 of them.
 
 - All 4,514 cards in card-pool.csv and the final reward, Dark Highlander, each with its script, sets and rarities: 1,620 from Duel Monsters, 1,217 from GX and 1,678 from 5D's.

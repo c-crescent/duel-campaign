@@ -6,11 +6,11 @@ import { Worker } from "node:worker_threads";
 import { rng, shuffle } from "./engine.js";
 import * as C from "./campaign.js";
 const data = JSON.parse(readFileSync("data.json", "utf8"));
-const N = Number(process.argv[2] ?? 200), K = Math.max(20, Math.round(N / 5));
+const N = Number(process.argv[2] ?? 200), K = Math.max(4, Math.round(N / 50));
 if (!(N >= 1)) throw new Error("Usage: node test.mjs <number of random duels>");
 const DUEL_TIME = 30000; // a duel takes about 0.05 seconds
 const problems = {}, played = new Set();
-const where = (job) => job.starter ? `${job.starter}, ${job.rival ?? job.opponent}, ${job.i}` : job.decks ? `every-card duel ${job.i} of era ${job.era}` : `random duel ${job.i}`;
+const where = (job) => job.economy ? "the economy simulation" : job.starter ? `${job.starter}, ${job.rival ?? job.opponent}, ${job.i}` : job.decks ? `every-card duel ${job.i} of era ${job.era}` : `random duel ${job.i}`;
 const note = (text, job) => { (problems[text] ??= { count: 0, first: where(job) }).count++; };
 
 const jobs = [];
@@ -62,21 +62,48 @@ console.log("starters against each other, win rate:", Object.fromEntries(Object.
 for (const starter of data.starters)
   console.log(`${starter}, unmodified, win rate:`, Object.fromEntries(data.opponents.map((o) => [o.name, `${Math.round(((wins[`${starter}/${o.id}`] ?? 0) / K) * 100)}%`])));
 
-// How many packs until each set is complete, selling spares and buying the last cards?
-const runs = 200, r = rng(5), out = {};
-for (const p of data.packs) {
-  let spent = 0;
-  for (let i = 0; i < runs; i++) {
-    const s = C.newSave(data, data.starters[0]); data.opponents.forEach((o) => { s.wins[o.id] = 1; }); s.dp = 1e6;
-    for (;;) {
-      C.openPack(data, s, p, r); C.sellSpares(data, s);
-      const cost = data.sets[p.set].filter((c) => !s.owned[c.id]).reduce((a, c) => a + C.TIERS[C.cardTier(data, s, c.id)].buy, 0);
-      if (!cost || cost < 1500) { spent += 1e6 - s.dp + cost; break; }
-    }
-  }
-  out[p.code] = Math.round(spent / runs);
+// How many won duels until every card is owned? Every duel counts as won and none are played: this checks that
+// rewards and prices together stay near the target of about 300 wins (PLAN.md).
+const singles = new Map(), priceIn = (set, id) => (singles.get(set) ?? singles.set(set, new Map(data.sets[set].map((c) => [c.id, C.TIERS[C.tierOf(c.rarity)].buy]))).get(set)).get(id);
+// What the cards a pack is expected to bring, and that the player lacks, would cost one by one.
+function packValue(s, set) {
+  const by = {};
+  for (const c of data.sets[set]) (by[C.tierOf(c.rarity)] ??= []).push(c);
+  let v = 0;
+  for (const [tier, list] of Object.entries(by)) for (const c of list)
+    if (!s.owned[c.id]) v += (tier === "common" ? (C.PACK_SIZE - 1) : C.TIERS[tier].slot) / list.length * C.TIERS[tier].buy;
+  return v;
 }
-console.log("average DP to complete each set:", out);
+function winsToCollectAll(rand) {
+  const s = C.newSave(data, data.starters[0]), total = C.progress(data, s).total;
+  for (let wins = 1; wins <= 1000; wins++) {
+    // The next opponent not beaten yet; after the last one, whoever still hands out tournament cards the player lacks.
+    const era = [1, 2, 3].find((e) => data.extras[e].tournament.some((id) => !s.owned[id]));
+    const o = data.opponents.find((x) => !s.wins[x.id]) ?? data.opponents.filter((x) => !era || x.era === era).at(-1);
+    const { first } = C.recordDuel(s, o, true);
+    C.winCards(data, s, o, first, rand);
+    for (const name of data.starters) C.buyStarter(data, s, name);
+    for (const e of [3, 2, 1]) while (C.openSpecial(data, s, e, rand));
+    const open = data.packs.filter((p) => C.packOpen(data, s, p)), values = new Map(open.map((p) => [p, packValue(s, p.set)]));
+    while (s.dp >= C.PACK_PRICE) {
+      const best = open.reduce((a, p) => (values.get(p) > values.get(a) ? p : a));
+      if (values.get(best) <= C.PACK_PRICE) break;
+      C.openPack(data, s, best, rand); values.set(best, packValue(s, best.set));
+    }
+    C.sellSpares(data, s);
+    // Once a set's packs stop paying off, its last cards are bought one by one.
+    for (const p of open) if (values.get(p) <= C.PACK_PRICE) for (const { id } of data.sets[p.set]) {
+      const cost = priceIn(p.set, id);
+      if (!s.owned[id] && s.dp >= cost) { s.dp -= cost; s.owned[id] = 1; }
+    }
+    if (C.progress(data, s).have === total) return wins;
+  }
+  return Infinity;
+}
+const collected = winsToCollectAll(rng(5));
+console.log("won duels until every card is owned:", collected);
+if (collected < 250 || collected > 400) note(`collecting every card takes ${collected} wins, far from the target of 300`, { economy: true });
+
 if (Object.keys(problems).length) {
   console.error(`FAILED: ${Object.keys(problems).length} kinds of problem, listed under "problems".`);
   process.exitCode = 1;

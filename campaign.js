@@ -1,5 +1,6 @@
 // Campaign rules: save data, currency, packs, unlocks and deck legality. No interface code.
-export const PACK_PRICE = 100, PACK_SIZE = 9, START_DP = 300, LOSS_DP = 30, STARTER_PRICE = 800;
+export const SPECIAL_SIZE = 3, SPECIAL_AFTER = 4;
+export const PACK_PRICE = 100, PACK_SIZE = 9, START_DP = 300, LOSS_DP = 100, STARTER_PRICE = 800;
 export const DECK_MIN = 40, DECK_MAX = 60, EXTRA_MAX = 15;
 
 // Rarity tiers. `slot` is the chance that a pack's last card is this tier.
@@ -67,6 +68,38 @@ export function openPack(data, s, pack, rand) {
     return { id: c.id, tier: tierOf(c.rarity), isNew };
   });
 }
+// Picks cards from a list, ones the player lacks first, and adds them to the collection.
+function grant(s, list, n, rand) {
+  const fresh = list.filter((id) => !s.owned[id]), pulls = [];
+  while (pulls.length < n && fresh.length) pulls.push(...fresh.splice(Math.floor(rand() * fresh.length), 1));
+  for (const id of pulls) s.owned[id] = 1;
+  return pulls;
+}
+export const ERAS = { 1: "Duel Monsters", 2: "GX", 3: "5D's" };
+// An era opens once every opponent before it is beaten.
+export const eraOpen = (data, s, era) => data.opponents.every((o) => o.era >= era || s.wins[o.id]);
+export const extrasOf = (data, era) => Object.values(data.extras[era]).flat();
+export const allExtras = (data) => Object.keys(data.extras).flatMap((era) => extrasOf(data, era));
+// Each era has a special pack with the reprint-set and deck cards that no booster has. It runs out: you never get one twice.
+export const specialOpen = (data, s, era) => eraOpen(data, s, era) && beaten(data, s) >= data.opponents.filter((o) => o.era < era).length + SPECIAL_AFTER;
+export function openSpecial(data, s, era, rand) {
+  const list = data.extras[era].special;
+  if (s.dp < PACK_PRICE || !specialOpen(data, s, era) || list.every((id) => s.owned[id])) return null;
+  s.dp -= PACK_PRICE; s.packsOpened++;
+  return grant(s, list, SPECIAL_SIZE, rand);
+}
+// Cards a won duel brings, on top of DP, from the opponent's era: one tournament card each time, promos for a first
+// win over someone, and everything left of the promos and prize cards for first beating the era's last opponent.
+// The final reward is one of the last era's prizes.
+export function winCards(data, s, opponent, first, rand) {
+  const from = data.extras[opponent.era], era = data.opponents.filter((o) => o.era === opponent.era);
+  const out = grant(s, from.tournament, 1, rand);
+  if (!first) return out;
+  const boss = opponent === era.at(-1);
+  out.push(...grant(s, from.promo, boss ? from.promo.length : Math.ceil(from.promo.length / era.length), rand));
+  if (boss) out.push(...grant(s, from.prize, from.prize.length, rand));
+  return out;
+}
 export function buyStarter(data, s, name) {
   if (s.dp < STARTER_PRICE || s.starters.includes(name)) return false;
   s.dp -= STARTER_PRICE; s.starters.push(name);
@@ -104,6 +137,7 @@ export function deckProblems(data, s, deck = s.deck) {
   const out = [], n = deck.main.length;
   if (n < DECK_MIN) out.push(`Add ${DECK_MIN - n} more card${DECK_MIN - n === 1 ? "" : "s"} (minimum ${DECK_MIN})`);
   if (n > DECK_MAX) out.push(`Remove ${n - DECK_MAX} (maximum ${DECK_MAX})`);
+  if (deck.extra.length > EXTRA_MAX) out.push(`Remove ${deck.extra.length - EXTRA_MAX} from the Extra Deck (maximum ${EXTRA_MAX})`);
   const count = {};
   for (const id of [...deck.main, ...deck.extra]) count[id] = (count[id] ?? 0) + 1;
   for (const [id, k] of Object.entries(count)) {
@@ -119,8 +153,10 @@ export function recordDuel(s, opponent, won) {
   s.dp += dp;
   return { first, dp };
 }
+// How much of a set the player has, or of everything the campaign sells so far.
 export function progress(data, s, set) {
-  const ids = set ? data.sets[set].map((c) => c.id) : [...new Set(Object.values(data.sets).flatMap((l) => l.map((c) => c.id)))];
+  const sets = set ? [set] : [...data.starters, ...data.packs.map((p) => p.set)];
+  const ids = [...new Set([...sets.flatMap((name) => data.sets[name].map((c) => c.id)), ...(set ? [] : allExtras(data))])];
   return { have: ids.filter((id) => s.owned[id]).length, total: ids.length };
 }
 // Rejects damaged or hand-edited files instead of crashing later.
