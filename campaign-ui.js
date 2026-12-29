@@ -67,16 +67,21 @@ export function campaign(shell) {
     const problems = C.deckProblems(data, save);
     page("Opponents", "Choose an opponent",
       problems.length ? h("p.warn", { role: "alert" }, "Your deck can't duel yet. ", h("button.plain", { type: "button", onclick: editor }, "Fix it in the deck editor")) : null,
-      save.wins[last().id] ? h("p.lead", {}, `You beat ${last().name}. The campaign ends here for now; packs and rematches stay open.`) : null,
-      h("ul.offers", {}, data.opponents.map((o) => {
-        const open = C.opponentOpen(data, save, o), wins = save.wins[o.id] ?? 0;
-        return h("li", { class: open ? "" : "locked", "data-opponent": o.id },
-          h("h2", {}, open ? o.name : "Locked"),
-          h("p.quiet", {}, open ? o.place : `Beat the ${data.opponents.filter((x) => x.tier < o.tier).length} opponents before this one first.`),
-          open ? h("p", {}, `“${o.line}”`) : null,
-          open ? h("p", {}, wins ? `Beaten ${wins === 1 ? "once" : `${wins} times`}. A win pays ${dpText(o.repeat)}.` : `First win pays ${dpText(o.first)}.`) : null,
-          h("div.buttons", {}, h("button.act.main", { type: "button", disabled: !open || problems.length > 0, "aria-label": open ? `Duel ${o.name}` : "Locked", onclick: () => fight(o) }, "Duel")));
-      })));
+      save.wins[last().id] ? h("p.lead", {}, `You beat ${last().name} and finished the campaign. Packs and rematches stay open.`) : null,
+      Object.entries(C.ERAS).map(([era, name]) => {
+        const list = data.opponents.filter((o) => o.era === +era);
+        return h("section", { "aria-label": name }, h("h2.era", {}, name),
+          C.eraOpen(data, save, +era) ? h("ul.offers", {}, list.map((o) => offerDuel(o, problems))) : h("p.quiet", {}, `${list.length} more opponents. Beat ${data.opponents.filter((o) => o.era < +era).at(-1).name} to meet them.`));
+      }));
+  }
+  function offerDuel(o, problems) {
+    const open = C.opponentOpen(data, save, o), wins = save.wins[o.id] ?? 0;
+    return h("li", { class: open ? "" : "locked", "data-opponent": o.id },
+      h("h2", {}, open ? o.name : "Locked"),
+      h("p.quiet", {}, open ? o.place : `Beat the ${data.opponents.filter((x) => x.tier < o.tier).length} opponents before this one first.`),
+      open ? h("p", {}, `“${o.line}”`) : null,
+      open ? h("p", {}, wins ? `Beaten ${wins === 1 ? "once" : `${wins} times`}. A win pays ${dpText(o.repeat)}.` : `First win pays ${dpText(o.first)}.`) : null,
+      h("div.buttons", {}, h("button.act.main", { type: "button", disabled: !open || problems.length > 0, "aria-label": open ? `Duel ${o.name}` : "Locked", onclick: () => fight(o) }, "Duel")));
   }
 
   async function fight(o) {
@@ -94,7 +99,7 @@ export function campaign(shell) {
     root.replaceChildren(h("main.camp.over", {},
       h("h1", {}, r.title), h("p.lead", {}, r.how),
       reward ? h("p.reward", {}, `You earn ${dpText(reward.dp)}${reward.first ? " for your first win" : ""}. You have ${dpText(save.dp)}.`) : null,
-      reward?.first && o === last() ? h("p.lead", {}, `“${o.end}” You have finished the campaign so far.`) : null,
+      reward?.first && o.end ? h("p.lead", {}, `“${o.end}”${o === last() ? " You have finished the campaign." : ""}`) : null,
       news.map((n) => h("p", {}, n)),
       cards.length ? h("section", { "aria-label": "Cards you won" }, h("p", {}, cards.length === 1 ? "You also win a card:" : `You also win ${cards.length} cards:`),
         h("ul.cards.won", {}, cards.map((id) => h("li", {}, cardFace(data.cards[id]), h("span.note", {}, data.cards[id].name))))) : null,
@@ -106,27 +111,34 @@ export function campaign(shell) {
   const openOpponents = () => data.opponents.filter((o) => C.opponentOpen(data, save, o)).map((o) => o.name);
 
   // ---- Shop ------------------------------------------------------------------------------------
-  const SPECIAL = { set: "Special pack" };
+  const special = (era) => ({ set: `Special pack: ${C.ERAS[era]}`, era });
+  const leftIn = (era) => data.extras[era].special.filter((id) => !save.owned[id]).length;
   function shop(pulls = null, opened = null) {
     const open = (pack) => {
-      const got = pack === SPECIAL ? C.openSpecial(data, save, Math.random)?.map((id) => ({ id, tier: null, isNew: true })) : C.openPack(data, save, pack, Math.random);
+      const got = pack.code ? C.openPack(data, save, pack, Math.random) : C.openSpecial(data, save, pack.era, Math.random)?.map((id) => ({ id, tier: null, isNew: true }));
       if (got) { remember(); shop(got, pack); }
     };
-    const left = data.extras.special.filter((id) => !save.owned[id]).length;
     const box = h("section.read-card", { "aria-live": "polite" });
     const offer = (name, about, label, enabled, act) => h("li", {}, h("h2", {}, name), h("p", {}, about),
       h("div.buttons", {}, h("button.act.main", { type: "button", disabled: !enabled, onclick: act }, label)));
+    const boosters = (era) => data.packs.filter((pack) => pack.era === era).map((pack) => {
+      const unlocked = C.packOpen(data, save, pack), { have, total } = C.progress(data, save, pack.set);
+      return offer(pack.set, unlocked ? `${C.PACK_SIZE} cards. You have ${have} of its ${total}.` : `Sold once you have beaten ${pack.after} opponents.`,
+        unlocked ? `Open a pack for ${dpText(C.PACK_PRICE)}` : "Locked", unlocked && save.dp >= C.PACK_PRICE, () => open(pack));
+    });
+    const specialOffer = (era) => {
+      const unlocked = C.specialOpen(data, save, era), left = leftIn(era), after = data.opponents.filter((o) => o.era < era).length + C.SPECIAL_AFTER;
+      return offer(special(era).set, unlocked ? `${C.SPECIAL_SIZE} cards you don't have, from reprint sets and decks. ${left} left.` : `Sold once you have beaten ${after} opponents.`,
+        !unlocked ? "Locked" : left ? `Open a pack for ${dpText(C.PACK_PRICE)}` : "You have them all", unlocked && left > 0 && save.dp >= C.PACK_PRICE, () => open(special(era)));
+    };
+    // The newest era comes first.
+    const eras = Object.keys(C.ERAS).map(Number).filter((era) => C.eraOpen(data, save, era)).reverse();
     page("Shop", "Shop",
       pulls ? h("section.pulls", { "aria-label": "Cards from your pack" }, h("h2", {}, `From ${opened.set}`),
         h("ul.cards", {}, pulls.map((p) => tile(p.id, p.tier ? `${C.TIERS[p.tier].label}${p.isNew ? ", new" : ""}` : "new", () => read(box, p.id), p.isNew ? "new" : ""))),
-        h("div.buttons", {}, h("button.act.main", { type: "button", id: "again", disabled: save.dp < C.PACK_PRICE || (opened === SPECIAL && !left), onclick: () => open(opened) }, `Open another for ${dpText(C.PACK_PRICE)}`), button("Done", () => shop())),
+        h("div.buttons", {}, h("button.act.main", { type: "button", id: "again", disabled: save.dp < C.PACK_PRICE || (!opened.code && !leftIn(opened.era)), onclick: () => open(opened) }, `Open another for ${dpText(C.PACK_PRICE)}`), button("Done", () => shop())),
         box) : null,
-      h("ul.offers", {}, data.packs.map((pack) => {
-        const unlocked = C.packOpen(data, save, pack), { have, total } = C.progress(data, save, pack.set);
-        return offer(pack.set, unlocked ? `${C.PACK_SIZE} cards. You have ${have} of its ${total}.` : `Sold once you have beaten ${pack.after} opponents.`,
-          unlocked ? `Open a pack for ${dpText(C.PACK_PRICE)}` : "Locked", unlocked && save.dp >= C.PACK_PRICE, () => open(pack));
-      }), offer(SPECIAL.set, C.specialOpen(data, save) ? `${C.SPECIAL_SIZE} cards you don't have, from reprint sets and decks. ${left} left.` : `Sold once you have beaten ${C.SPECIAL_AFTER} opponents.`,
-        !C.specialOpen(data, save) ? "Locked" : left ? `Open a pack for ${dpText(C.PACK_PRICE)}` : "You have them all", C.specialOpen(data, save) && left > 0 && save.dp >= C.PACK_PRICE, () => open(SPECIAL))),
+      eras.flatMap((era) => [h("h2.era", {}, C.ERAS[era]), h("ul.offers", {}, boosters(era), specialOffer(era))]),
       h("h2", {}, "Starter decks"),
       h("ul.offers", {}, data.starters.filter((s) => !save.starters.includes(s)).map((set) =>
         offer(nameOfStarter(set), "All 50 cards of the deck.", `Buy for ${dpText(C.STARTER_PRICE)}`, save.dp >= C.STARTER_PRICE, () => { if (C.buyStarter(data, save, set)) { remember(); shop(); } }))));
@@ -134,10 +146,11 @@ export function campaign(shell) {
   }
 
   // ---- Collection ------------------------------------------------------------------------------
-  // Cards from outside the boosters and starter decks share one shelf.
+  // Cards from outside the boosters and starter decks share one shelf per era.
   const EXTRAS = "Special, tournament and promo cards";
-  const shelves = () => [...data.packs.map((p) => p.set), ...data.starters, EXTRAS];
-  const shelf = (set) => (set === EXTRAS ? Object.values(data.extras).flat() : data.sets[set].map((c) => c.id));
+  const extraShelves = new Map(Object.entries(C.ERAS).map(([era, name]) => [`${EXTRAS}: ${name}`, +era]));
+  const shelves = () => [...data.packs.map((p) => p.set), ...data.starters, ...extraShelves.keys()];
+  const shelf = (set) => (extraShelves.has(set) ? C.extrasOf(data, extraShelves.get(set)) : data.sets[set].map((c) => c.id));
   function collection(set = data.packs[0].set, chosen = null) {
     const { have, total } = C.progress(data, save), here = { have: shelf(set).filter((id) => save.owned[id]).length, total: shelf(set).length }, sale = C.sellSpares(data, save, true);
     const box = h("section.read-card", { "aria-live": "polite" }, h("p.quiet", {}, "Choose a card to read it."));
@@ -145,7 +158,7 @@ export function campaign(shell) {
       const tier = C.cardTier(data, save, id), owned = save.owned[id] ?? 0, limit = data.cards[id].limit;
       read(box, id, h("p.quiet", {}, `You own ${owned}. A deck may hold ${limit}.`),
         tier && owned < limit ? h("button.act", { type: "button", id: "buy", disabled: save.dp < C.TIERS[tier].buy, onclick: () => { if (C.buyCard(data, save, id)) { remember(); collection(set, id); } } }, `Buy for ${dpText(C.TIERS[tier].buy)}`)
-          : tier ? null : h("p.quiet", {}, Object.values(data.extras).some((l) => l.includes(id)) ? "Not sold alone. Win it, or find it in the special pack." : "Not for sale until its pack is in the shop."));
+          : tier ? null : h("p.quiet", {}, C.allExtras(data).includes(id) ? "Not sold alone. Win it, or find it in the special pack." : "Not for sale until its pack is in the shop."));
     };
     page("Collection", "Collection",
       h("p.lead", {}, `${have} of ${total} cards. ${here.have} of ${here.total} in this set.`),

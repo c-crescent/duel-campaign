@@ -84,23 +84,30 @@ for (const [set, list] of Object.entries(products))
 const obtainable = new Set(Object.values(setLists).flatMap((l) => l.map((c) => c.id)));
 const lost = pool.filter((c) => !obtainable.has(byPasscode.get(c.passcode)));
 if (lost.length) throw new Error(`In no set, so never obtainable: ${lost.map((c) => c.name).join(", ")}. Delete catalog.json to rebuild it`);
-// The Duel Monsters cards that no booster or starter deck of the campaign holds, by how the player gets them.
+// The cards that no booster or starter deck of the campaign holds, by era and by how the player gets them.
 const inPacks = new Set([...starters, ...packs.map((p) => p.set)].flatMap((set) => setLists[set].map((c) => c.id)));
-const extras = { tournament: [], special: [], promo: [], prize: [] };
+const extras = Object.fromEntries([1, 2, 3].map((era) => [era, { tournament: [], special: [], promo: [], prize: [] }]));
 for (const c of pool) {
   const id = byPasscode.get(c.passcode);
-  if (c.era !== 1 || inPacks.has(id)) continue;
-  extras[c.kind.startsWith("Tournament") ? "tournament" : c.kind.startsWith("Promos") ? "promo" : c.kind.startsWith("World") ? "prize" : "special"].push(id);
+  if (!c.kind || inPacks.has(id)) continue; // the final reward has no kind: the last opponent gives it
+  extras[c.era][c.kind.startsWith("Tournament") ? "tournament" : c.kind.startsWith("Promos") ? "promo" : c.kind.startsWith("World") ? "prize" : "special"].push(id);
 }
+// An opponent's tier says which era's cards they hand out: Duel Monsters up to 10, GX up to 15, 5D's after.
 const outOpponents = opponents.map((o) => {
-  const main = o.deck.split("|").map((s) => s.trim()).filter(Boolean).flatMap((s) => {
+  const read = (text = "") => text.split("|").map((s) => s.trim()).filter(Boolean).flatMap((s) => {
     const [, n, name] = s.match(/^(\d) (.+)$/), id = byName.get(name);
     if (!cards[id]) throw new Error(`${o.name}: "${name}" is not in the game`);
-    if (+n > cards[id].limit) throw new Error(`${o.name}: ${n} copies of ${name}, limit is ${cards[id].limit}`);
     return Array(+n).fill(id);
   });
+  const main = read(o.deck), extra = read(o.extra);
+  for (const id of new Set([...main, ...extra])) {
+    const n = [...main, ...extra].filter((x) => x === id).length;
+    if (n > cards[id].limit) throw new Error(`${o.name}: ${n} copies of ${cards[id].name}, limit is ${cards[id].limit}`);
+  }
   if (main.length !== 40) throw new Error(`${o.name}: ${main.length} cards, expected 40`);
-  return { ...o, deck: { main, extra: [] } };
+  if (extra.length > 15) throw new Error(`${o.name}: ${extra.length} Extra Deck cards`);
+  if (main.some((id) => cards[id].type & 0x2040) || extra.some((id) => !(cards[id].type & 0x2040))) throw new Error(`${o.name}: a card is in the wrong deck`);
+  return { ...o, era: o.tier > 15 ? 3 : o.tier > 10 ? 2 : 1, extra: undefined, deck: { main, extra } };
 });
 for (const f of readdirSync(".sources/scripts")) if (f.endsWith(".lua")) scripts[f] = readFileSync(`.sources/scripts/${f}`, "utf8");
 // Download the scripts of the cards in the game, and no others. Period versions are preferred over current ones.

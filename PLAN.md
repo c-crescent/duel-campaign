@@ -16,7 +16,7 @@ Scope decided by the owner on 29 December 2026: a few playable decks (the old Yu
 - Measured: with both sides played by the CPU, Yugi beats Kaiba 222 to 178 over 400 duels, so the match is close to even.
 
 ## The whole card pool (on claude/project-thread-2bmev0, not yet released)
-All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,217 from era 2 and 1,678 from era 3 (Dark Highlander included). The road map below first added cards era by era with their opponents; the owner asked for every card at once, so what is left for 0.4 to 0.6 is opponents, shop and pack screens, rewards and balance.
+All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,217 from era 2 and 1,678 from era 3 (Dark Highlander included). The road map below first added cards era by era with their opponents; the owner asked for every card at once. The campaign (on claude/campaign-0.3) now holds all three eras, so what is left of 0.4 to 0.6 is real play and balance.
 
 - Versions: the 2005 version for era 1 cards, the pre-errata version for later cards where EDOPro has one, otherwise the current one.
 - Rules: a duel with any era 2 or 3 card uses MODE_MR1, otherwise MODE_GOAT.
@@ -156,10 +156,10 @@ In 1,200 more duels, when both sides had a monster to choose, the CPU used Castl
 |---|---|---|---|
 | A | Engine and rules | Working for all 4,515 cards. About 1 random duel in 2,000 still hangs inside the engine; the page offers to end it | Find the cause of the hang |
 | B | CPU player | Working; simple rules of thumb with a skill setting. Judges cards by role. Makes Synchro Summons | It Fusion and Ritual Summons (checked). Check roles of cards that opponent decks use |
-| C | Campaign logic | Working: saves, packs, unlocks, shop, deck checks. Rewards raised for a target of about 40 wins for the four boosters | Rewards for tiers 5 to 10 run to 8,000 DP for the final win. Balance with real play (see Risks) |
-| D | Content, era 1 | All cards in. Campaign: all 14 boosters, 6 starters, 20 opponents | 0.4: play it through and balance how fast the 151 cards outside boosters and starters arrive |
+| C | Campaign logic | Working: saves, packs, special packs, unlocks, rewards, shop, deck checks | Balance with real play (see Risks) |
+| D | Content, era 1 | Cards and campaign in: 14 boosters, 6 starters, 20 opponents | 0.4: play it through and balance how fast cards outside boosters arrive |
 | E | Interface | Deck choice, duel, result and the campaign screens (opponents, shop, collection, deck editor, save files) | 0.3: the owner plays it through |
-| F | Content, eras 2 and 3 | All cards in. No packs or opponents yet | 0.5 and 0.6 |
+| F | Content, eras 2 and 3 | Cards and campaign in: 13 GX and 12 5D's boosters, a special pack each, 10 opponents each | 0.5 and 0.6: play them through; more opponents (about 16 an era were planned) |
 
 Order: follow the road map above. B and D can run beside E.
 
@@ -194,9 +194,10 @@ Each can be a separate chat in this project. Start it with: "Read PLAN.md and RE
 4. Log decisions and status changes here.
 
 ## Risks and open questions
-- **Ladder order:** the 20 opponents are ordered by how often each beats the others with the CPU playing both sides, from 2% (Pim) to about 80% (the last three). That says nothing about how hard they are against a player's deck.
+- **Ladder order:** within each chapter, opponents are ordered by how often each beats the others with the CPU playing both sides: 2% (Pim) to about 80% in Duel Monsters, 26% to 80% in GX and 32% to 77% in 5D's. That says nothing about how hard they are against a player's deck.
 - **Rewards (29 December 2026, a working assumption):** first wins pay 800 to 3,000 DP, repeat wins 400 to 1,000, a loss 100. With the first 8 opponents, a simulated player with simple deck building beat The Curator after 7 to 10 wins in most runs, and about 1 run in 6 was still stuck after 600 duels. It opens over 100 packs on the way, so the ladder is probably too short and too easy once packs arrive. Needs real play.
-- **Cards outside boosters (29 December 2026, a working assumption):** of the Duel Monsters cards, 151 are in no booster or starter deck the game sells. Every win gives one tournament card (68). A first win over an opponent gives 3 promo cards (50), and beating The Founder gives the rest and the 2 prize cards. A special pack of 3 cards you lack, for 100 DP after 4 opponents, holds the 31 reprint-set and deck cards. This replaces buying whole decks and tournament packs from the table above. None of these can be bought singly.
+- **Cards outside boosters (29 December 2026, a working assumption):** of the Duel Monsters cards, 151 are in no booster or starter deck the game sells. Every win gives one tournament card (68). A first win over an opponent gives 3 promo cards (50), and beating The Founder gives the rest and the 2 prize cards. A special pack of 3 cards you lack, for 100 DP after 4 opponents, holds the 31 reprint-set and deck cards. This replaces buying whole decks and tournament packs from the table above. None of these can be bought singly. GX and 5D's work the same way: each opponent hands out their own era's cards, each era has its own special pack (176 and 401 cards), and its last opponent gives its prize cards. Dark Highlander comes from the last opponent of all.
+- **GX and 5D's in the campaign (29 December 2026, a working assumption):** an era opens when every opponent before it is beaten. Its boosters open two or three at a time, as in Duel Monsters. There are no GX or 5D's starter decks to choose; a player carries their deck on. The 40 decks were written by hand and have not been played by a person. Filling the 5D's special pack alone takes about 13,400 DP.
 - **Grind:** completing one booster costs about 8,400 to 9,700 DP. Repeat wins pay 120 to 350. At 39 boosters that is roughly 350,000 DP, or well over 1,000 wins, before the other 936 cards. Proposed target: the full collection in about 300 wins, through larger rewards, box deals and milestones.
 - **CPU quality:** hundreds of era 2 and 3 cards only work in combos. The CPU is the part of the road map most likely to take longer than planned.
 - **Difficulty jump:** a bot with an unmodified starter beats opponents 1 and 2 about 82% and 50% of the time, then 14 to 20% for 3 and 4. Upgrades should help, but this is unmeasured.

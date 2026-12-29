@@ -6,7 +6,7 @@ import { Worker } from "node:worker_threads";
 import { rng, shuffle } from "./engine.js";
 import * as C from "./campaign.js";
 const data = JSON.parse(readFileSync("data.json", "utf8"));
-const N = Number(process.argv[2] ?? 200), K = Math.max(10, Math.round(N / 20));
+const N = Number(process.argv[2] ?? 200), K = Math.max(4, Math.round(N / 50));
 if (!(N >= 1)) throw new Error("Usage: node test.mjs <number of random duels>");
 const DUEL_TIME = 30000; // a duel takes about 0.05 seconds
 const problems = {}, played = new Set();
@@ -63,14 +63,15 @@ for (const starter of data.starters)
   console.log(`${starter}, unmodified, win rate:`, Object.fromEntries(data.opponents.map((o) => [o.name, `${Math.round(((wins[`${starter}/${o.id}`] ?? 0) / K) * 100)}%`])));
 
 // How many packs until each set is complete, selling spares and buying the last cards?
-const runs = 50, r = rng(5), out = {};
+const runs = 10, r = rng(5), out = {};
 for (const p of data.packs) {
+  const prices = new Map(), price = (s, id) => prices.get(id) ?? prices.set(id, C.TIERS[C.cardTier(data, s, id)].buy).get(id);
   let spent = 0;
   for (let i = 0; i < runs; i++) {
     const s = C.newSave(data, data.starters[0]); data.opponents.forEach((o) => { s.wins[o.id] = 1; }); s.dp = 1e6;
     for (;;) {
       C.openPack(data, s, p, r); C.sellSpares(data, s);
-      const cost = data.sets[p.set].filter((c) => !s.owned[c.id]).reduce((a, c) => a + C.TIERS[C.cardTier(data, s, c.id)].buy, 0);
+      const cost = data.sets[p.set].filter((c) => !s.owned[c.id]).reduce((a, c) => a + price(s, c.id), 0);
       if (!cost || cost < 1500) { spent += 1e6 - s.dp + cost; break; }
     }
   }

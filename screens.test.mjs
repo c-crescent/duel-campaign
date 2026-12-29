@@ -262,8 +262,9 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("ygo-campaign-save")));
     await page.getByRole("button", { name: "Play the campaign" }).click();
     await page.getByRole("button", { name: "Start with Yugi", exact: true }).click();
-    assert.equal(await page.locator("[data-opponent]").count(), data.opponents.length);
-    assert.equal(await page.locator("[data-opponent].locked").count(), data.opponents.length - 2);
+    const first = data.opponents.filter((o) => o.era === 1).length; // later eras are still closed
+    assert.equal(await page.locator("[data-opponent]").count(), first);
+    assert.equal(await page.locator("[data-opponent].locked").count(), first - 2);
     assert.equal(await sideways(), false, "the opponents scroll sideways");
 
     await page.getByRole("button", { name: "Duel Pim" }).click();

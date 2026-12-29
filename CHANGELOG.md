@@ -3,9 +3,9 @@
 ## Unreleased
 The campaign: start with a starter deck, beat eight opponents, open packs and build your own deck.
 
-- Twenty opponents in ten tiers, ordered by strength. A win pays DP, and the first win against each pays more.
-- A shop with all 14 Duel Monsters boosters (Legend of Blue Eyes White Dragon to Flaming Eternity), which open up as you beat opponents, and the other starter decks.
-- The 151 Duel Monsters cards that no booster or starter deck holds: a tournament card with every win, promo cards for each first win, the prize cards for beating the last opponent, and a special pack in the shop.
+- Forty opponents in three chapters (Duel Monsters, GX, 5D's) and twenty tiers, ordered by strength. A win pays DP, and the first win against each pays more. The last one gives Dark Highlander.
+- A shop with all 39 boosters (Legend of Blue Eyes White Dragon to Extreme Victory), which open up as you beat opponents, a special pack for each chapter, and the other starter decks.
+- Every card can be collected. Those that no booster or starter deck holds come as a tournament card with every win, promo cards for each first win, prize cards for finishing a chapter, and the special packs.
 - A collection by set, where you can sell spare cards and buy ones you miss, and a deck editor.
 - Progress is kept in the browser, and can be downloaded to a file and loaded again.
 - Rewards are several times larger than in the earlier plan, so that the boosters are within reach.

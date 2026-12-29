@@ -75,21 +75,30 @@ function grant(s, list, n, rand) {
   for (const id of pulls) s.owned[id] = 1;
   return pulls;
 }
-// The special pack holds reprint-set and deck cards that no booster has. It runs out: you never get one twice.
-export const specialOpen = (data, s) => beaten(data, s) >= SPECIAL_AFTER;
-export function openSpecial(data, s, rand) {
-  if (s.dp < PACK_PRICE || !specialOpen(data, s) || data.extras.special.every((id) => s.owned[id])) return null;
+export const ERAS = { 1: "Duel Monsters", 2: "GX", 3: "5D's" };
+// An era opens once every opponent before it is beaten.
+export const eraOpen = (data, s, era) => data.opponents.every((o) => o.era >= era || s.wins[o.id]);
+export const extrasOf = (data, era) => Object.values(data.extras[era]).flat();
+export const allExtras = (data) => Object.keys(data.extras).flatMap((era) => extrasOf(data, era));
+// Each era has a special pack with the reprint-set and deck cards that no booster has. It runs out: you never get one twice.
+export const specialOpen = (data, s, era) => eraOpen(data, s, era) && beaten(data, s) >= data.opponents.filter((o) => o.era < era).length + SPECIAL_AFTER;
+export function openSpecial(data, s, era, rand) {
+  const list = data.extras[era].special;
+  if (s.dp < PACK_PRICE || !specialOpen(data, s, era) || list.every((id) => s.owned[id])) return null;
   s.dp -= PACK_PRICE; s.packsOpened++;
-  return grant(s, data.extras.special, SPECIAL_SIZE, rand);
+  return grant(s, list, SPECIAL_SIZE, rand);
 }
-// Cards a won duel brings, on top of DP: one tournament card each time, promos for a first win over someone,
-// and everything left of the promos and prize cards for first beating the last opponent.
+// Cards a won duel brings, on top of DP, from the opponent's era: one tournament card each time, promos for a first
+// win over someone, and everything left of the promos and prize cards for first beating the era's last opponent.
+// The very last opponent also gives the final reward.
 export function winCards(data, s, opponent, first, rand) {
-  const out = grant(s, data.extras.tournament, 1, rand);
+  const from = data.extras[opponent.era], era = data.opponents.filter((o) => o.era === opponent.era);
+  const out = grant(s, from.tournament, 1, rand);
   if (!first) return out;
-  const last = opponent === data.opponents.at(-1), promos = data.extras.promo;
-  out.push(...grant(s, promos, last ? promos.length : Math.ceil(promos.length / data.opponents.length), rand));
-  if (last) out.push(...grant(s, data.extras.prize, data.extras.prize.length, rand));
+  const boss = opponent === era.at(-1);
+  out.push(...grant(s, from.promo, boss ? from.promo.length : Math.ceil(from.promo.length / era.length), rand));
+  if (boss) out.push(...grant(s, from.prize, from.prize.length, rand));
+  if (opponent === data.opponents.at(-1)) out.push(...grant(s, [data.reward], 1, rand));
   return out;
 }
 export function buyStarter(data, s, name) {
@@ -147,7 +156,7 @@ export function recordDuel(s, opponent, won) {
 // How much of a set the player has, or of everything the campaign sells so far.
 export function progress(data, s, set) {
   const sets = set ? [set] : [...data.starters, ...data.packs.map((p) => p.set)];
-  const ids = [...new Set([...sets.flatMap((name) => data.sets[name].map((c) => c.id)), ...(set ? [] : Object.values(data.extras).flat())])];
+  const ids = [...new Set([...sets.flatMap((name) => data.sets[name].map((c) => c.id)), ...(set ? [] : allExtras(data))])];
   return { have: ids.filter((id) => s.owned[id]).length, total: ids.length };
 }
 // Rejects damaged or hand-edited files instead of crashing later.
