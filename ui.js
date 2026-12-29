@@ -30,8 +30,7 @@ function showCards(deck, title = `${deck.name} starter deck`, buttons = (close) 
   d.classList.add("wide");
 }
 
-// Until the shop and deck editor exist, this is how the rest of the cards can be played: both sides get
-// a random deck of one era.
+// A way to try any card without the campaign: both sides get a random deck of one era.
 const ERAS = ["Duel Monsters", "GX", "5D's"];
 function deal(era) {
   const made = () => {
