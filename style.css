@@ -59,9 +59,8 @@ button { cursor: pointer; touch-action: manipulation; }
 .shell, .result, .over { height: 100dvh; overflow: hidden; background:
   repeating-linear-gradient(135deg, #ffffff06 0 18px, transparent 18px 44px) top / 100% 110px no-repeat,
   repeating-linear-gradient(135deg, #ffffff06 0 18px, transparent 18px 44px) bottom / 100% 110px no-repeat, var(--table); }
-.shell { display: grid; grid-template: "slot menu" minmax(0, 1fr) / minmax(0, 1fr) clamp(220px, 30vw, 440px); }
-.shell.moded { grid-template: "ribbon ribbon" auto "slot menu" minmax(0, 1fr) / minmax(0, 1fr) clamp(220px, 30vw, 440px); }
-.ribbon { grid-area: ribbon; display: flex; align-items: stretch; justify-content: space-between; gap: 16px; min-height: 48px; border-bottom: 1px solid var(--line); }
+.shell { --ribbon: 48px; --row: clamp(62px, 11dvh, 84px); display: grid; grid-template: "ribbon ribbon" var(--ribbon) "slot menu" minmax(0, 1fr) / minmax(0, 1fr) clamp(220px, 30vw, 440px); }
+.ribbon { grid-area: ribbon; display: flex; align-items: stretch; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--line); }
 .ribbon > b { display: flex; align-items: center; padding: 0 46px 0 max(3vw, 16px); background: var(--pale); color: var(--shadow); font: 700 20px/1 var(--display); text-transform: uppercase; letter-spacing: .12em; clip-path: polygon(0 0, 100% 0, calc(100% - 26px) 100%, 0 100%); }
 .purse { white-space: nowrap; display: flex; gap: 14px; align-items: center; padding-right: max(3vw, 16px); } .purse b { font: 700 20px/1 var(--display); color: var(--go); } .purse span { color: var(--soft); }
 .brand { grid-area: slot; align-self: end; display: grid; gap: 14px; padding: 24px max(3vw, 16px); }
@@ -69,9 +68,10 @@ button { cursor: pointer; touch-action: manipulation; }
 .brand h1::after { content: ""; display: block; width: 3.2em; height: 6px; margin-top: .25em; background: linear-gradient(90deg, var(--go) 0 18%, transparent 18% 22%, var(--line) 22%); }
 .brand footer { color: var(--soft); font-size: 14px; max-width: 64ch; }
 .menu { grid-area: menu; position: relative; z-index: 2; display: flex; align-items: center; padding: 16px max(2.5vw, 12px) 16px 0; min-height: 0; }
-.menu ul { list-style: none; padding: 0; width: 100%; display: grid; gap: clamp(8px, 2.2dvh, 20px); }
-.menu li { display: grid; gap: 3px; }
-.item { display: flex; align-items: center; justify-content: flex-end; gap: 14px; width: 100%; min-height: clamp(46px, 9dvh, 68px); padding: 6px 22px; border: 0; background: var(--line); clip-path: var(--cut); position: relative; isolation: isolate; font: 700 clamp(17px, 2.1vw, 27px)/1.1 var(--display); text-transform: uppercase; letter-spacing: .05em; text-align: right; }
+/* Four places, filled from the top, so the first button is at the same height on every menu. */
+.menu ul { list-style: none; padding: 0; width: 100%; display: grid; grid-template-rows: repeat(4, var(--row)); gap: clamp(6px, 1.6dvh, 16px); }
+.menu li { display: grid; grid-template-rows: minmax(0, 1fr) 10px; gap: 3px; }
+.item { display: flex; align-items: center; justify-content: flex-end; gap: 14px; width: 100%; height: 100%; padding: 4px 22px; border: 0; background: var(--line); clip-path: var(--cut); position: relative; isolation: isolate; font: 700 clamp(15px, min(2.1vw, 3.8dvh), 27px)/1.1 var(--display); text-transform: uppercase; letter-spacing: .05em; text-align: right; }
 .item::before { content: ""; position: absolute; inset: 1px; z-index: -1; background: var(--table); clip-path: var(--cut); }
 .item::after { content: ""; flex: none; width: .5em; height: .75em; background: currentColor; clip-path: polygon(0 0, 40% 0, 100% 50%, 40% 100%, 0 100%, 55% 50%); }
 .item:hover:not(:disabled), .item:focus-visible, .item[aria-current] { color: var(--shadow); outline: none; }
@@ -90,7 +90,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .panel h2 { font-size: 16px; color: var(--soft); }
 .panel-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
 .panel-body > * { flex: none; }
-.panel-body > :is(.list, .browse, .pulls) { flex: 1 1 0; min-height: 0; }
+.panel-body > :is(.list, .browse, .builder, .pulls) { flex: 1 1 0; min-height: 0; }
 .list { overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding: 3px; }
 ul.list { list-style: none; margin: 0; }
 .rows { display: grid; align-content: start; gap: 8px; }
@@ -126,6 +126,21 @@ select, input[type=search] { min-height: 44px; padding: 6px 12px; border: 1px so
 
 /* Cards to browse, with the chosen one read beside them. */
 .lead { font-size: 18px; max-width: 70ch; }
+/* Deck construction takes the whole window: the chosen card, the deck under its tabs, and the storage. */
+.shell.full { grid-template-columns: minmax(0, 1fr); grid-template-areas: "ribbon" "slot"; }
+.shell.full .panel { margin: 8px; border-right-width: 1px; }
+.builder { display: grid; grid-template: minmax(0, 1fr) / clamp(170px, 20%, 290px) minmax(0, 1fr) minmax(0, 1.3fr); gap: 12px; overflow: hidden; }
+.pile-of { position: relative; display: flex; flex-direction: column; gap: 8px; min-height: 0; } .pile-of > .list { flex: 1; min-height: 0; }
+.tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--line); }
+.tabs button { flex: 1; min-height: 40px; padding: 4px 8px; border: 0; background: var(--felt); color: var(--soft); font: 600 15px/1.1 var(--display); text-transform: uppercase; letter-spacing: .04em; clip-path: var(--cut); }
+.tabs button[aria-selected=true] { background: var(--pale); color: var(--shadow); }
+.tabs button:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--go); }
+.head-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; border-bottom: 2px solid var(--line); }
+.search-row { display: flex; gap: 8px; } .search-row input { flex: 1; width: 0; }
+.more { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; }
+.more :is(select, .act) { min-height: 38px; width: 100%; padding-block: 2px; font-size: 15px; }
+.filter-toggle { display: none; }
+.builder .count { font-size: 14px; }
 .warn { color: var(--warn); font-weight: 700; } ul.warn { list-style: none; padding: 0; }
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; } .filters input { flex: 1; }
 .cards.list { display: grid; grid-template-columns: repeat(auto-fill, 84px); grid-auto-rows: max-content; align-content: start; justify-content: start; padding: 4px; }
@@ -133,8 +148,6 @@ select, input[type=search] { min-height: 44px; padding: 6px 12px; border: 1px so
 .note { font-size: 13px; line-height: 1.1; text-align: center; color: var(--soft); } .cards li.new .note { color: var(--go); font-weight: 700; }
 .cards li.missing .face { filter: grayscale(1) brightness(.5); }
 .browse { overflow: hidden; display: grid; grid-template: minmax(0, 1fr) / clamp(160px, 24%, 280px) minmax(0, 1fr); gap: 12px; }
-.browse:has(.pile-of) { grid-template-columns: clamp(150px, 22%, 250px) minmax(0, 1fr) minmax(0, 1fr); }
-.pile-of { display: flex; flex-direction: column; gap: 8px; min-height: 0; } .pile-of .list { flex: 1; }
 .read-card { --w: clamp(72px, 16dvh, 130px); display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; padding: 10px; background: var(--felt); }
 .read-card .picture { align-self: center; flex: none; }
 .read-card .words { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -166,7 +179,15 @@ dialog .quiet, dialog .type, dialog small { color: var(--soft); }
 dialog .log { max-height: 34dvh; }
 .scroll { overflow: auto; flex: 1; min-height: 0; padding: 4px; }
 .cards { --w: 84px; list-style: none; padding: 8px 0 18px; display: grid; grid-template-columns: repeat(auto-fill, 84px); justify-content: space-between; gap: 10px; }
-.read { min-height: 7.5em; max-height: 32dvh; overflow: auto; flex: none; }
+/* A card from a list: a preview under the mouse, or a panel over the right of the list once chosen. */
+.peek, .card-panel { --w: 150px; background: var(--shadow); border: 1px solid var(--line); border-top: 3px solid var(--pale); }
+.peek { position: fixed; z-index: 2; display: flex; gap: 12px; width: min(460px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: hidden; padding: 12px; box-shadow: 0 10px 30px #000a; pointer-events: none; }
+.peek .words { flex: 1; display: grid; align-content: start; gap: 6px; }
+.card-panel { --w: min(200px, 30dvh); position: absolute; inset: 0 0 0 auto; z-index: 3; width: min(320px, 100%); display: flex; flex-direction: column; gap: 10px; padding: 12px; overflow: auto; box-shadow: -10px 0 30px #000a; animation: slide-over .2s ease-out; }
+.card-panel > * { flex: none; } .card-panel .act { align-self: flex-end; } .card-panel .picture { align-self: center; } .card-panel .words { display: grid; gap: 6px; }
+.peek[hidden], .card-panel[hidden] { display: none; }
+.peek h3, .card-panel h3 { font: 700 17px/1.2 var(--display); }
+@keyframes slide-over { from { translate: 100% 0; } }
 
 /* Duel. --z is one zone's width; it follows whichever of width and height is tighter. --hand is the width of a card in your hand.
    On a phone the life points sit above and below the left end of the board, because a column of their own would shrink the zones. */
@@ -284,19 +305,17 @@ dialog .log { max-height: 34dvh; }
 
 /* A narrow window: the menu moves to the bottom, and an open panel takes the space above it. */
 @media (max-width: 759px) {
-  .shell { grid-template: "slot" minmax(0, 1fr) "menu" auto / minmax(0, 1fr); }
-  .shell.moded { grid-template: "ribbon" auto "slot" minmax(0, 1fr) "menu" auto / minmax(0, 1fr); }
-  .menu { flex-direction: column; gap: 6px; padding: 10px 12px 12px; }
-  .menu .back { position: static; align-self: flex-end; }
+  .shell { --row: 62px; grid-template: "ribbon" var(--ribbon) "slot" minmax(0, 1fr) "menu" auto / minmax(0, 1fr); }
+  .menu { flex-direction: column; padding: 10px 12px 64px; }
   .shell.open .menu { flex-direction: row; flex-wrap: wrap; align-items: stretch; padding: 0 8px 8px; }
   .shell.open .menu ul { display: flex; flex: 1; gap: 4px; }
+  .shell.open .menu li { display: block; }
   .shell.open .menu li { flex: 1; }
   .shell.open .number, .shell.open .item::after { display: none; }
   .shell.open .item { justify-content: center; text-align: center; min-height: 48px; height: 100%; padding: 4px 3px; font-size: 11.5px; letter-spacing: 0; text-transform: none; }
-  .shell.open .menu .back { align-self: center; padding-inline: 8px; }
+  .shell.open .menu .back { position: static; align-self: center; padding-inline: 8px; }
   .panel { margin: 6px 8px; padding: 8px 10px; gap: 8px; border-right-width: 1px; border-top: 3px solid var(--pale); }
   .browse { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 8px; }
-  .browse:has(.pile-of) { grid-template: auto minmax(0, 1fr) minmax(0, 1.3fr) / minmax(0, 1fr); }
   .pulls { grid-template: "title" auto "cards" minmax(0, 1fr) "buttons" auto "read" auto / minmax(0, 1fr); }
   .read-card { --w: 64px; flex-direction: row; height: 172px; }
   .read-card .picture { align-self: flex-start; }
@@ -304,26 +323,35 @@ dialog .log { max-height: 34dvh; }
   .pulls .read-card:empty { display: none; }
   .read-card:not(:has(.picture)) { height: auto; }
   .cards.list { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); --w: 72px; gap: 8px; }
-  .pile-of h2 { display: none; }
   .lead { font-size: 16px; line-height: 1.3; }
+  .shell.full .panel { margin: 6px; }
+  .builder { grid-template: auto minmax(0, 1fr) minmax(0, 1.25fr) / minmax(0, 1fr); gap: 8px; }
   .ribbon > b { font-size: 17px; padding-right: 36px; } .purse { gap: 10px; font-size: 15px; }
   .bar .big { width: 100%; }
 }
 /* A short window, such as a phone on its side. */
 @media (max-height: 500px) {
-  .ribbon { min-height: 34px; } .ribbon > b { font-size: 16px; }
+  .shell { --ribbon: 34px; --row: 34px; } .ribbon > b { font-size: 16px; }
   .panel { margin-block: 6px; padding-block: 6px; gap: 6px; } .panel > header .plain { min-height: 34px; padding-block: 4px; }
-  .menu { padding-block: 6px; } .menu ul { gap: 6px; } .item { min-height: 34px; font-size: 16px; } .number { display: none; }
-  .menu .back { position: static; min-height: 32px; align-self: flex-end; }
-  .menu { flex-direction: column; justify-content: center; align-items: stretch; }
+  .menu { padding-block: 6px; } .menu ul { gap: 6px; } .item { font-size: 14px; } .number { display: none; } .menu li { display: block; }
+  .menu .back { min-height: 32px; bottom: 4px; }
   .lead { font-size: 14px; line-height: 1.2; }
   .panel h1 { font-size: 17px; } .panel h2 { font-size: 13px; }
   .filters { gap: 6px 10px; } .filters :is(select, input, .act) { min-height: 34px; padding-block: 2px; font-size: 14px; }
   .panel-body:has(> .browse) > .filters { flex-wrap: nowrap; }
   .read-card { --w: 48px; padding: 6px; gap: 5px; } .read-card .act { min-height: 34px; padding: 4px 10px; font-size: 14px; }
-  .browse .cards.list { --w: 56px; grid-template-columns: repeat(auto-fill, 56px); gap: 6px; }
-  .pile-of h2 { display: none; } .pile-of { gap: 4px; } .pile-of .filters { flex-wrap: nowrap; } .pile-of .filters label { font-size: 0; } .pile-of .filters input { width: 0; }
+  .browse .cards.list, .builder .cards.list { --w: 56px; grid-template-columns: repeat(auto-fill, 56px); gap: 6px; }
   .offers .product { zoom: .5; } .opponent, .choice { padding-block: 6px; } .choice .thumb { --w: 40px; }
   .bar { padding-top: 6px; } .bar :is(select, .act) { min-height: 36px; padding-block: 2px; font-size: 15px; }
 }
-@media (prefers-reduced-motion: reduce) { .lp em, .panel.enter { animation: none; } }
+/* Where there is little room, the storage's filters stay folded behind a button and open over the cards. */
+@media (max-width: 759px), (max-height: 500px) {
+  .filter-toggle { display: block; }
+  .more { display: none; }
+  .more.open { display: grid; grid-template-columns: 1fr 1fr; position: absolute; inset: auto 0 0 0; top: var(--under, 92px); z-index: 2; align-content: start; overflow: auto; padding: 8px; background: var(--shadow); border: 1px solid var(--line); }
+}
+@media (max-height: 500px) {
+  .tabs button, .head-row { min-height: 30px; } .search-row :is(input, .act) { min-height: 34px; padding-block: 2px; }
+  .builder .count, .builder .read-card .picture { display: none; } .more.open { --under: 72px; }
+}
+@media (prefers-reduced-motion: reduce) { .lp em, .panel.enter, .card-panel { animation: none; } }

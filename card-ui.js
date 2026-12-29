@@ -107,4 +107,29 @@ export function dialog(title, ...body) {
   d.showModal();
   return d;
 }
+// Reading cards in a list without keeping room for it: a mouse over a card shows it beside the pointer's card,
+// and choosing one opens a panel with its art and text. `hover` and `panel` go in the same box as the list.
+export function cardPreview(data) {
+  const hover = h("div.peek", { hidden: true, "aria-hidden": "true" }), panel = h("aside.card-panel", { hidden: true, "aria-label": "Card details" });
+  let chosen = null;
+  const details = (c) => [h("div.picture", {}, cardFace(c)), h("div.words", {}, h("h3", {}, c.name),
+    h("p.type", {}, `${typeLine(data, c)}${isMonster(c) ? `. ATK ${stat(c.atk)}, DEF ${stat(c.def)}` : ""}`), h("p.text", {}, c.desc.replace(/\r/g, "")))];
+  const unhover = () => { hover.hidden = true; };
+  const close = () => { panel.hidden = true; chosen?.focus({ preventScroll: true }); };
+  const card = (c) => h("button.card", { type: "button", "aria-label": c.name,
+    onpointerenter: (e) => {
+      if (e.pointerType !== "mouse" || !panel.hidden) return;
+      hover.replaceChildren(...details(c)); hover.hidden = false;
+      // To the right of the card if it fits there, otherwise to its left, and always inside the window.
+      const at = e.currentTarget.getBoundingClientRect(), { offsetWidth: w, offsetHeight: t } = hover;
+      hover.style.left = `${Math.max(8, at.right + 10 + w <= innerWidth ? at.right + 10 : at.left - 10 - w)}px`;
+      hover.style.top = `${Math.max(8, Math.min(at.top, innerHeight - t - 8))}px`;
+    },
+    onpointerleave: unhover,
+    onclick: (e) => {
+      chosen = e.currentTarget; unhover();
+      panel.replaceChildren(button("Close card", close), ...details(c)); panel.hidden = false;
+    } }, cardFace(c));
+  return { card, hover, panel, close, unhover };
+}
 export const button = (label, onclick, cls = "") => h("button.act", { type: "button", class: cls, onclick }, label);

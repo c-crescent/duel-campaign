@@ -1,6 +1,6 @@
 // Entry point: the main menu, free duels and settings. The duel itself is in duel-ui.js.
 import { newSave, randomDeck } from "./campaign.js";
-import { button, cardFace, dialog, h, isMonster, typeLine } from "./card-ui.js";
+import { button, cardFace, cardPreview, dialog, h, isMonster } from "./card-ui.js";
 import { campaign } from "./campaign-ui.js";
 import { playDuel } from "./duel-ui.js";
 import { createMenu } from "./menu-ui.js";
@@ -23,12 +23,14 @@ if (!decks[settings.deck]) settings.deck = 0;
 if (!decks[settings.rival]) settings.rival = settings.deck ? 0 : 1;
 
 function showCards(deck, title = `${deck.name} starter deck`, buttons = (close) => [button("Close", close, "main")]) {
-  const read = h("div.read", { "aria-live": "polite" }, h("p.quiet", {}, "Choose a card to read it."));
+  const preview = cardPreview(data);
   const group = (label, bit) => [h("h3", {}, label), h("ul.cards", {}, deck.cards.filter((c) => c.type & bit).sort((a, b) => b.atk - a.atk || a.name.localeCompare(b.name)).map((c) =>
-    h("li", {}, h("button.card", { type: "button", "aria-label": c.name, onclick: () => read.replaceChildren(h("h3", {}, c.name),
-      h("p.type", {}, `${typeLine(data, c)}${isMonster(c) ? `. ATK ${c.atk}, DEF ${c.def}` : ""}`), h("p.text", {}, c.desc)) }, cardFace(c)))))];
-  const d = dialog(title, read, h("div.scroll", {}, ...group("Monsters", 1), ...group("Spells", 2), ...group("Traps", 4)), h("div.buttons", {}, buttons(() => d.close())));
+    h("li", {}, preview.card(c))))];
+  const d = dialog(title, h("div.scroll", { onscroll: preview.unhover }, ...group("Monsters", 1), ...group("Spells", 2), ...group("Traps", 4)), h("div.buttons", {}, buttons(() => d.close())));
   d.classList.add("wide");
+  d.append(preview.hover, preview.panel);
+  // Escape puts the card away first, and only then the list.
+  d.addEventListener("cancel", (e) => { if (!preview.panel.hidden) { e.preventDefault(); preview.close(); } });
 }
 
 // A way to try any card without the campaign: both sides get a random deck of one era.

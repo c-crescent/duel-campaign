@@ -182,13 +182,36 @@ for (const [era, button] of ["Duel Monsters", "GX", "5D's"].entries())
     assert.deepEqual(errors, []);
   });
 
+test("the top button of each menu is in the same place", { timeout: 60000 }, async () => {
+  for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
+    const { page, errors } = await open({ viewport });
+    const top = async () => { const { x, y, height } = await page.locator(".menu .item").first().boundingBox(); return [x, y, height].map(Math.round); };
+    const main = await top();
+    await press(page, "Free Duel");
+    assert.deepEqual(await top(), main, `Free Duel at ${viewport.width}`);
+    await press(page, "Back", "Campaign");
+    await page.getByRole("button", { name: "Close panel" }).click();
+    assert.deepEqual(await top(), main, `Campaign at ${viewport.width}`);
+    assert.deepEqual(await overflowing(page), []);
+    assert.deepEqual(errors, []);
+  }
+});
+
 test("the deck choice lists every card, and never leaves both sides with a deck by accident", async () => {
   const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
   await freeDuel(page);
   await page.locator("section.choice", { hasText: "Joey" }).getByRole("button", { name: "See the cards" }).click();
   assert.equal(await page.locator("dialog ul.cards li").count(), 50);
-  await page.locator("dialog").getByRole("button", { name: "Thousand Dragon", exact: true }).click();
-  await page.locator("dialog").getByRole("button", { name: "Close" }).click();
+  const dragon = page.locator("dialog").getByRole("button", { name: "Thousand Dragon", exact: true }), details = page.locator(".card-panel");
+  await dragon.hover();
+  assert.match(await page.locator(".peek").innerText(), /Thousand Dragon[\s\S]*ATK 2400/i);
+  await dragon.click();
+  assert.match(await details.innerText(), /Time Wizard/);
+  assert.equal(await page.locator(".peek").isVisible(), false);
+  await page.keyboard.press("Escape"); // puts the card away, and leaves the list open
+  assert.equal(await details.isVisible(), false);
+  assert.equal(await page.locator("dialog").count(), 1);
+  await page.locator("dialog").getByRole("button", { name: "Close", exact: true }).click();
   await page.getByRole("button", { name: "Play Kaiba", exact: true }).click(); // the computer had Kaiba, so it takes Yugi
   assert.equal(await page.locator("#rival option:checked").innerText(), "Yugi");
   assert.equal(await page.locator("#deck-1").getAttribute("aria-pressed"), "true");
@@ -308,9 +331,31 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     assert.equal((await saved()).deck.main.length, deck - 1);
     await page.getByRole("button", { name: "Add to deck" }).click();
     assert.equal((await saved()).deck.main.length, deck);
+    // To the Side Deck and back, then the storage's search and filters.
+    await page.getByRole("button", { name: "Take out" }).click();
+    await page.getByRole("button", { name: "Add to side" }).click();
+    assert.equal((await saved()).deck.side.length, 1);
+    await page.getByRole("tab", { name: "Side 1" }).click();
+    assert.equal(await page.locator("#in-deck li").count(), 1);
+    await page.getByRole("button", { name: "Take out" }).click();
+    await page.getByRole("button", { name: "Add to deck" }).click();
+    assert.equal((await saved()).deck.main.length, deck);
+    await page.getByRole("tab", { name: `Main ${deck}` }).click();
+    await page.getByRole("button", { name: "Take out" }).click();
+    const stored = await page.locator("#spare li").count();
+    assert.ok(stored > 0);
+    const filters = page.getByRole("button", { name: "Filters", exact: true });
+    if (await filters.isVisible()) await filters.click();
+    await page.locator("#filter-type").selectOption("2");
+    const inStorage = await page.locator("#spare li").count();
+    await page.getByRole("button", { name: "Reset filters" }).click();
+    assert.ok(inStorage < stored);
+    assert.equal(await page.locator("#spare li").count(), stored);
+    assert.deepEqual(await overflowing(page), [], "the filters");
     await page.getByRole("searchbox").fill("zzz");
     assert.equal(await page.locator("#spare li").count(), 0);
     assert.deepEqual(await overflowing(page), [], "the deck editor");
+    assert.equal(await page.locator(".menu").count(), 0, "deck construction takes the whole window");
 
     const keep = await saved();
     await page.reload();

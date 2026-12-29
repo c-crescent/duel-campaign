@@ -1,5 +1,6 @@
 // The campaign's screens: opponents, shop, collection and deck editor. Their rules are in campaign.js.
 import * as C from "./campaign.js";
+import { deckEditor } from "./deck-ui.js";
 import { button, cardFace, dialog, h, isMonster, productArt, typeLine } from "./card-ui.js";
 
 const SAVE_KEY = "ygo-campaign-save", LOST_KEY = "ygo-campaign-save-unreadable";
@@ -34,9 +35,10 @@ export function campaign(shell) {
       status: save ? h("p.purse", {}, h("b", { id: "dp" }, dpText(save.dp)), h("span", {}, `${C.beaten(data, save)} of ${data.opponents.length} beaten`)) : null,
       items: TABS.map(([key, label, go]) => [key, label, go, !save]) });
   }
+  const warning = () => (stored ? null : h("p.warn", { role: "alert" }, "This browser won't keep your progress. Download your save from Settings before you leave."));
   function page(key, title, ...body) {
     menu({ key, title, close: () => menu(), body: [
-      stored ? null : h("p.warn", { role: "alert" }, "This browser won't keep your progress. Download your save from Settings before you leave."), ...body] });
+      warning(), ...body] });
   }
   // A card to look at, with whatever can be done with it.
   function read(box, id, ...actions) {
@@ -53,6 +55,7 @@ export function campaign(shell) {
     return kind(x) - kind(y) || y.atk - x.atk || x.name.localeCompare(y.name);
   };
 
+  const editor = deckEditor({ data, read, tile, order, warning, remember: () => remember(), save: () => save, show: (panel) => menu(panel), leave: () => menu() });
   // The card on the front of our own pack and box designs: the set's strongest monster of its highest rarity.
   const coverOf = (set) => {
     const top = (rarity) => ["common", "rare", "super", "ultra"].indexOf(C.tierOf(rarity ?? "Common").replace("secret", "ultra"));
@@ -95,7 +98,8 @@ export function campaign(shell) {
   }
 
   async function fight(o) {
-    const you = { name: "You", deck: save.deck, stars: stars(save.deck) };
+    // The Side Deck stays behind.
+    const you = { name: "You", deck: { main: save.deck.main, extra: save.deck.extra }, stars: stars(save.deck) };
     const r = await shell.duel(you, { name: o.name, deck: o.deck, skill: o.skill, stars: stars(o.deck) });
     if (r.result === "quit") return opponents();
     // A duel that broke off, or that the engine abandoned, counts for neither side.
@@ -180,42 +184,6 @@ export function campaign(shell) {
       h("div.browse", {}, box,
         h("ul.cards.list", { "data-list": `set-${set}` }, shelf(set).sort(order).map((id) => tile(id, save.owned[id] ? `×${save.owned[id]}` : "missing", () => show(id), save.owned[id] ? "" : "missing")))));
     if (chosen) show(chosen);
-  }
-
-  // ---- Deck editor -----------------------------------------------------------------------------
-  const view = { kind: 0, search: "" };
-  function editor(chosen = null) {
-    const box = h("section.read-card", { "aria-live": "polite" }, h("p.quiet", {}, "Choose a card to read it, then add it or take it out."));
-    const pileOf = (id) => save.deck[C.isExtra(data, id) ? "extra" : "main"];
-    const move = (id, by) => {
-      const pile = pileOf(id);
-      if (by > 0) pile.push(id); else pile.splice(pile.lastIndexOf(id), 1);
-      remember(); editor(id);
-    };
-    const show = (id) => {
-      const have = save.owned[id] ?? 0, used = C.inDeck(save, id), limit = data.cards[id].limit;
-      read(box, id, h("p.quiet", {}, `${used} in your deck, ${have} owned, limit ${limit}.`),
-        h("button.act.main", { type: "button", id: "add", disabled: used >= Math.min(have, limit) || (C.isExtra(data, id) ? save.deck.extra.length >= C.EXTRA_MAX : save.deck.main.length >= C.DECK_MAX), onclick: () => move(id, 1) }, "Add to deck"),
-        h("button.act", { type: "button", id: "remove", disabled: !used, onclick: () => move(id, -1) }, "Take out"));
-    };
-    const counted = (list) => [...list.reduce((m, id) => m.set(id, (m.get(id) ?? 0) + 1), new Map())].sort(([a], [b]) => order(a, b));
-    const problems = C.deckProblems(data, save);
-    const spare = h("ul.cards.list", { id: "spare", "data-list": "spare", "aria-label": "Cards not in your deck" });
-    const list = () => spare.replaceChildren(...Object.keys(save.owned).map(Number)
-      .filter((id) => save.owned[id] > C.inDeck(save, id) && (!view.kind || data.cards[id].type & view.kind) && data.cards[id].name.toLowerCase().includes(view.search.trim().toLowerCase()))
-      .sort(order).map((id) => tile(id, `×${save.owned[id] - C.inDeck(save, id)}`, () => show(id))));
-    const filters = h("div.filters", {},
-      h("label", {}, "Show ", h("select", { id: "kind", onchange: (e) => { view.kind = +e.target.value; list(); } }, [["everything", 0], ["monsters", 1], ["Spells", 2], ["Traps", 4]].map(([name, bit]) => h("option", { value: bit, selected: view.kind === bit }, name)))),
-      h("input", { type: "search", "aria-label": "Find a card by name", placeholder: "Find a card", value: view.search, oninput: (e) => { view.search = e.target.value; list(); } }));
-    page("deck", "Deck construction",
-      h("p.lead", { id: "deck-count" }, `${save.deck.main.length} cards in the Main Deck (${C.DECK_MIN} to ${C.DECK_MAX}), ${save.deck.extra.length} in the Extra Deck (up to ${C.EXTRA_MAX}).`),
-      problems.length ? h("ul.warn", { role: "alert" }, problems.map((p) => h("li", {}, p))) : null,
-      h("div.browse", {}, box,
-        h("div.pile-of", {}, h("h2", {}, "In your deck"),
-          h("ul.cards.list", { id: "in-deck", "data-list": "in-deck", "aria-label": "Cards in your deck" }, counted([...save.deck.main, ...save.deck.extra]).map(([id, n]) => tile(id, `×${n}`, () => show(id))))),
-        h("div.pile-of", {}, h("h2", {}, "Your other cards"), filters, spare)));
-    list();
-    if (chosen) { show(chosen); box.querySelector("button:enabled")?.focus({ preventScroll: true }); }
   }
 
   // ---- Save files ------------------------------------------------------------------------------

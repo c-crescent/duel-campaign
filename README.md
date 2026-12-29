@@ -73,6 +73,7 @@ Every pull request is tested by `.github/workflows/test.yml`. Each push to `main
 | campaign.js | Save data, currency, pack pulls, unlocks, deck rules. No interface code |
 | ui.js | Main menu, free duels, settings and result screens. Entry point of the page |
 | menu-ui.js | The menu layout: the menu on the right and the panel that slides in beside it |
+| deck-ui.js | Deck construction: the Main, Side and Extra Decks, and the storage with its filters |
 | campaign-ui.js | The campaign screens: opponents, shop, collection, deck editor and save files |
 | duel-ui.js | Duel screen: draws the player's view, turns clicks and drags into answers for the engine |
 | motion.js | Card animations: one recipe for each thing that can happen to a card |
