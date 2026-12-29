@@ -172,8 +172,9 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
     if (!el) return;
     const q = (el.querySelector(".face, .back") ?? el).getBoundingClientRect(), tall = near.offsetHeight, wide = near.offsetWidth, [controller, location] = near.anchor.split("-").map(Number);
     const over = dock.contains(el) || (location === Loc.HAND ? controller === me : controller !== me), top = over ? q.top - tall - 8 : q.bottom + 8;
-    near.style.left = `${Math.max(8, Math.min(q.x + q.width / 2 - wide / 2, innerWidth - wide - 8))}px`;
-    near.style.top = `${Math.max(8, Math.min(top, innerHeight - tall - 8))}px`;
+    const side = phases.getBoundingClientRect(), y = Math.max(8, Math.min(top, innerHeight - tall - 8)), room = y < side.bottom && y + tall > side.top && q.x < side.left ? side.left + 2 : innerWidth; // never over the phases
+    near.style.left = `${Math.max(8, Math.min(q.x + q.width / 2 - wide / 2, room - wide - 8))}px`;
+    near.style.top = `${y}px`;
   }
 
   function tapCard(key) {
@@ -379,9 +380,10 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
         return { actions, buttons, about: m.selects.length === 1 ? cardKey(m.selects[0]) : null, message: () => (m.forced ? "Choose which effect goes first." : `${lastEvent ? `${lastEvent}. ` : ""}Do you want to respond?`) };
       }
       case M.SELECT_CARD: {
+        const barred = plan?.attack && plan.target ? "That monster can't be attacked now. " : ""; // dropped onto it, but an effect protects it
         const p = pick(m.selects, { max: m.max, valid: (x) => x.length >= Math.max(1, m.min) && x.length <= m.max, done: (x) => reply({ type: R.SELECT_CARD, indicies: x.sort((a, b) => a - b) }) });
         return { ...p, buttons: m.can_cancel ? [{ label: "Cancel", act: () => reply({ type: R.SELECT_CARD, indicies: null }) }] : [],
-          message: () => m.max > 1 ? `${hinted("Choose cards")} (${count(m.min, m.max)}, ${prompt.pick.chosen.size} chosen)` : hinted("Choose a card") };
+          message: () => m.max > 1 ? `${hinted("Choose cards")} (${count(m.min, m.max)}, ${prompt.pick.chosen.size} chosen)` : `${barred}${hinted("Choose a card")}` };
       }
       case M.SELECT_TRIBUTE: {
         const p = pick(m.selects, { max: m.max, confirm: "Tribute", valid: (x) => x.length <= m.max && sum(x.map((i) => m.selects[i].release_param)) >= m.min, done: (x) => reply({ type: R.SELECT_TRIBUTE, indicies: x }) });
