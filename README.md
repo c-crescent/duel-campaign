@@ -21,6 +21,7 @@ Each push to `main` is tested, built and published to https://c-crescent.github.
 ## Files
 | File | Role |
 |---|---|
+| card-pool.csv | Checklist of the 4,514 TCG cards released before YF01. Not read by the game yet |
 | campaign-data.mjs | Content: packs, opponents, decks, rewards. Edit this to add content |
 | build-data.mjs | Checks content; exports cards, scripts, set lists and image links to data.json |
 | engine.js | Runs a duel. Asks each player for decisions; hides what a player may not see |
