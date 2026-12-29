@@ -9,6 +9,7 @@ const KEY = "ygo-campaign-settings", settings = { fast: false, askAlways: false,
 try { Object.assign(settings, JSON.parse(localStorage.getItem(KEY))); } catch { /* storage may be blocked */ }
 const remember = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* play on without it */ } };
 
+const SITE = "https://c-crescent.github.io/duel-campaign/";
 const CPU_SKILL = 1;
 const decks = data.starters.map((set) => {
   const deck = newSave(data, set).deck, cards = [...deck.main, ...deck.extra].map((id) => data.cards[id]);
@@ -87,8 +88,10 @@ async function duel() {
   root.className = "";
   document.querySelector("dialog[open]")?.close();
   if (r.result === "quit") return start();
-  const title = { win: "You win", loss: "You lose", draw: "It's a draw", stuck: "No result", error: "No result" }[r.result];
-  const how = r.result === "stuck" ? `The duel engine stopped responding, so nobody wins. Save the duel record to report it.`
+  const title = { win: "You win", loss: "You lose", draw: "It's a draw", stuck: "No result", blocked: "The duel can't start here", error: "No result" }[r.result];
+  const how = r.result === "blocked" ? ["The app or browser showing this page blocks the duel engine. If this is a preview inside another app, download the file and open it in a browser, or ",
+      h("a", { href: SITE, target: "_blank", rel: "noopener" }, "play on the website"), "."]
+    : r.result === "stuck" ? `The duel engine stopped responding, so nobody wins. Save the duel record to report it.`
     : r.result === "error" ? `Something went wrong in the duel engine, so nobody wins. Save the duel record to report it. ${r.detail ?? ""}`
     : r.stopped ? `The duel had no end in sight, so it was stopped as a draw on turn ${r.turns}.`
     : r.result === "draw" ? `Both sides fell on turn ${r.turns}.`
@@ -96,7 +99,7 @@ async function duel() {
     : `${r.turns} turns. You finished on ${r.lp[0]} life points and the CPU on ${r.lp[1]}.`;
   const star = (r.result === "loss" ? cpu : you).stars[0];
   root.replaceChildren(h("main.result", { class: `deck-${r.result === "loss" ? settings.rival : settings.deck}` }, h("div.fan", { "aria-hidden": "true" }, cardFace(star)),
-    h("div", {}, h("h1", {}, title), h("p", {}, how), h("div.buttons", {}, button("Duel again", duel, "main big"), button("Change decks", start), recordButton(r.record)))));
+    h("div", {}, h("h1", {}, title), h("p", {}, how), h("div.buttons", {}, button(r.result === "blocked" ? "Try again" : "Duel again", duel, "main big"), button("Change decks", start), recordButton(r.record)))));
   root.querySelector(".act").focus();
 }
 start();
