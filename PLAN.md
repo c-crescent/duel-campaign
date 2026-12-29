@@ -21,6 +21,9 @@ Scope decided by the owner on 29 December 2026: a few playable decks (the old Yu
 - Three eras, ending with 5D's at YF01 (Dark Highlander, 5D's manga vol. 1, North America, 5 July 2011).
 - Every unique card released in the TCG before YF01 must be available in the game, not only booster cards (29 December 2026). card-pool.csv is the checklist.
 - Tests cover our own code thoroughly and treat EDOPro's rules and card scripts as trusted. For the engine: every card loads, duels finish, and a few known card results (29 December 2026).
+- Starter decks stay as printed, although they are uneven. The deck choice shows each one's strength (29 December 2026).
+- The CPU in 0.2 should play sensibly. Deeper strategy waits for 0.4 (29 December 2026).
+- No separate full-pool test (29 December 2026).
 
 ## Working assumptions (made by Claude; the owner can change any of them)
 - "Three eras" means Duel Monsters, GX and 5D's. A card belongs to the era of its first booster, or of its first TCG product if it was never in a booster. GX starts at The Lost Millennium, 5D's at the 2008 starter deck.
@@ -76,13 +79,13 @@ Each version is playable. Card counts are cumulative.
 
 What to build, in order:
 
-**0.2** (proposed 29 December 2026, for the owner to review)
+**0.2** (agreed 29 December 2026; built, not released)
 
 Already done in 0.1: the CPU's battle loops, limits on endless duels, duel records, tests that fail on real problems, and an engine that can freeze without locking the page.
 
-1. **CPU: judge cards by what they do.** bot.js knows 34 cards by name, but only 21 of the 79 Spells and Traps in the six decks. It plays most of the rest without looking at the board, and it chooses targets from the engine's prompt text alone.
-   - build-data.mjs works out a role for each card from its script (destroys, raises ATK, draws, takes control and so on) and writes it to data.json. bot.js uses the role to decide when to play the card and whose card to point it at. With the new decks added, the scripts of 148 of the 192 Spells and Traps in data.json name an effect type.
-   - A short list of roles set by hand covers the others. In the six decks that is 17 cards, such as Toon World, Megamorph and Waboku. The build names any Spell or Trap without a role, so later card batches can't add them unnoticed.
+1. **CPU: judge cards by what they do.** The 0.1 CPU knew 34 cards by name, but only 21 of the 79 Spells and Traps in the six decks. It played most of the rest without looking at the board, and chose targets from the engine's prompt text alone.
+   - card-roles.mjs works out a role for each card from its script (destroys, raises ATK, draws, takes control and so on) and writes it to data.json. bot.js uses the role to decide when to play the card and whose card to point it at. With the new decks added, the scripts of 148 of the 192 Spells and Traps in data.json name an effect type.
+   - A short list of roles set by hand covers the others. The build stops and names any Spell or Trap without a role, so later card batches can't add them unnoticed.
    - Rules for the new decks: Toon World only with a Toon Monster in hand, Megamorph on its own monster only when behind on life points, and Rituals only when the result is stronger than what it Tributes.
    - Test: in a duel where both sides have monsters, the CPU never raises the opponent's ATK or DEF, and never destroys its own card when it could destroy the opponent's.
 2. **The four decks.** Add them to `starters`. All 50 cards of each have a 2005 version and a script, and 26 cards are new to data.json, plus the Sheep Tokens. Fetching the new pictures needs access to dawnbrandbots.github.io and artworks.ygoresources.com.
@@ -107,7 +110,7 @@ Trial on 29 December 2026, with the four decks added to a scratch copy and the 0
 | Joey | 47% |
 | Pegasus | 19% |
 
-In 1,200 more duels, when both sides had a monster to choose, the CPU used Castle Walls and Reinforcements on the opponent's monster every time (130 and 111 times), and equipped Malevolent Nuzzler to it 64 times out of 154. The first two are in both 0.1 decks. A quick fix for this alone won 52% of 6,000 duels against the 0.1 CPU, so expect more sensible play rather than a much stronger opponent.
+In 1,200 more duels, when both sides had a monster to choose, the CPU used Castle Walls and Reinforcements on the opponent's monster every time (130 and 111 times), and equipped Malevolent Nuzzler to it 64 times out of 154. The first two are in both 0.1 decks. With card roles it never does either. The new CPU won 56% of 6,000 duels against the 0.1 CPU with the same deck on both sides, so it plays more sensibly but isn't much stronger.
 
 **0.3**
 1. Set the grind target and retune DP, prices and rewards in campaign.js first, because the shop and results screens show them.
@@ -138,11 +141,11 @@ In 1,200 more duels, when both sides had a monster to choose, the CPU used Castl
 ## Status
 | # | Workstream | State | Next step |
 |---|---|---|---|
-| A | Engine and rules | Working for 527 cards. Endless duels end as a draw, and any duel can be saved and replayed | 0.4: the Great Dezard hang. 0.5: rules mode per duel |
-| B | CPU player | Working; simple rules of thumb with a skill setting. Battle loops fixed | 0.2: card roles instead of names. 0.4: Fusion and Ritual. 0.6: Synchro |
+| A | Engine and rules | Working for 557 cards. Endless duels end as a draw, and any duel can be saved and replayed | 0.4: the Great Dezard hang. 0.5: rules mode per duel |
+| B | CPU player | Working; simple rules of thumb with a skill setting. Judges cards by role, from card-roles.mjs | 0.4: Fusion and Ritual. 0.6: Synchro |
 | C | Campaign logic | Working: saves, packs, unlocks, shop, deck checks | 0.3: grind target and economy (see Risks) |
-| D | Content, era 1 | First 4 of 14 boosters, 2 starters, 8 opponents | 0.2: four more starters. 0.4: remaining 10 boosters and 205 other cards |
-| E | Interface | 0.1 released: deck choice, duel and result | 0.2: deck choice for six decks. 0.3: the campaign screens |
+| D | Content, era 1 | First 4 of 14 boosters, 6 starters, 8 opponents | 0.4: remaining 10 boosters and 205 other cards |
+| E | Interface | Deck choice, duel and result, for six decks | 0.3: the campaign screens |
 | F | Content, eras 2 and 3 | Not started | 0.5 and 0.6 |
 
 Order: follow the road map above. B and D can run beside E.

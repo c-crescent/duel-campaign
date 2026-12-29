@@ -41,9 +41,12 @@ async function open(options, file = "out/index.html") {
 }
 const record = async (page, press) => { const [file] = await Promise.all([page.waitForEvent("download"), press()]); return loadRecord(readFileSync(await file.path(), "utf8")); };
 
-for (const [name, options] of [["computer", { viewport: { width: 1280, height: 800 } }], ["phone", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]])
+for (const [name, deck, rival, options] of [["computer", "Joey", "Pegasus", { viewport: { width: 1280, height: 800 } }], ["phone", "Pegasus", "Joey", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]])
   test(`a whole duel on a ${name}, and its record replays to the same result`, { timeout: 90000 }, async () => {
     const { page, errors } = await open(options);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, "the deck choice scrolls sideways");
+    await page.getByRole("button", { name: `Play ${deck}`, exact: true }).click();
+    await page.locator("#rival").selectOption({ label: rival });
     await page.getByRole("button", { name: "Start the duel" }).click();
     let over = false;
     for (let i = 1; !over && i < 4000; i++) { over = await page.evaluate(click, i * 7919); await page.waitForTimeout(5); }
@@ -52,11 +55,24 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     const title = await page.locator("h1").innerText(), text = await page.locator(".result p").innerText();
     assert.match(title, /You win|You lose|draw/i);
     const saved = await record(page, () => page.getByRole("button", { name: "Save duel record" }).click());
+    assert.deepEqual(saved.decks.map((d) => d.extra.length).sort(), [0, 2], "Joey's deck has two Fusion Monsters, and Pegasus' none");
     const r = await replayDuel({ data, record: saved });
     assert.deepEqual(r.problems, []);
     assert.ok(text.includes(`${r.turns}`), `the screen says "${text}", the replay ended on turn ${r.turns}`);
     assert.deepEqual(errors, []);
   });
+
+test("the deck choice lists every card, and never leaves both sides with a deck by accident", async () => {
+  const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
+  await page.locator("section.choice", { hasText: "Joey" }).getByRole("button", { name: "See the cards" }).click();
+  assert.equal(await page.locator("dialog ul.cards li").count(), 50);
+  await page.locator("dialog").getByRole("button", { name: "Thousand Dragon", exact: true }).click();
+  await page.locator("dialog").getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "Play Kaiba", exact: true }).click(); // the computer had Kaiba, so it takes Yugi
+  assert.equal(await page.locator("#rival option:checked").innerText(), "Yugi");
+  assert.equal(await page.locator("#deck-1").getAttribute("aria-pressed"), "true");
+  assert.deepEqual(errors, []);
+});
 
 test("a record can be saved during a duel, and giving up returns to the start", { timeout: 60000 }, async () => {
   const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });

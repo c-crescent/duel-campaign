@@ -11,12 +11,13 @@ const remember = () => { try { localStorage.setItem(KEY, JSON.stringify(settings
 
 const CPU_SKILL = 1;
 const decks = data.starters.map((set) => {
-  const deck = newSave(data, set).deck, cards = deck.main.map((id) => data.cards[id]);
+  const deck = newSave(data, set).deck, cards = [...deck.main, ...deck.extra].map((id) => data.cards[id]);
   const count = (bit) => cards.filter((c) => c.type & bit).length;
-  return { set, name: set.replace("Starter Deck: ", ""), deck, cards, monsters: count(1), spells: count(2), traps: count(4),
+  return { set, name: set.replace("Starter Deck: ", ""), deck, cards, monsters: count(1), spells: count(2), traps: count(4), strength: data.strengths[set],
     stars: cards.filter(isMonster).sort((a, b) => b.atk - a.atk || b.def - a.def).slice(0, 3) };
 });
-for (const k of ["deck", "rival"]) if (!decks[settings[k]]) settings[k] = k === "deck" ? 0 : 1;
+if (!decks[settings.deck]) settings.deck = 0;
+if (!decks[settings.rival]) settings.rival = settings.deck ? 0 : 1;
 
 function dialog(title, ...body) {
   const d = h("dialog", { "aria-label": title }, h("h2", {}, title), ...body);
@@ -40,11 +41,12 @@ function start() {
   document.title = "Duel campaign";
   const side = (deck, i) => {
     const mine = settings.deck === i;
-    return h("section.choice", { class: `side-${i} ${mine ? "mine" : ""}` },
+    return h("section.choice", { class: `deck-${i} ${mine ? "mine" : ""}` },
       h("div.fan", { "aria-hidden": "true" }, deck.stars.map((c) => cardFace(c))),
       h("h2", {}, deck.name),
       h("p", {}, `${deck.monsters} monsters, ${deck.spells} Spells and ${deck.traps} Traps, led by ${deck.stars[0].name}.`),
-      h("div.buttons", {}, h("button.act.main", { type: "button", id: `deck-${i}`, "aria-pressed": String(mine), onclick: () => { settings.deck = i; if (settings.rival === i) settings.rival = 1 - i; remember(); start(); document.getElementById(`deck-${i}`).focus(); } }, mine ? "Your deck" : `Play ${deck.name}`),
+      h("p", {}, "Strength: ", h("b", {}, deck.strength)),
+      h("div.buttons", {}, h("button.act.main", { type: "button", id: `deck-${i}`, "aria-pressed": String(mine), onclick: () => { if (settings.rival === i) settings.rival = settings.deck; settings.deck = i; remember(); start(); document.getElementById(`deck-${i}`).focus(); } }, mine ? "Your deck" : `Play ${deck.name}`),
         button("See the cards", () => showCards(deck))));
   };
   const rival = h("select", { id: "rival", onchange: (e) => { settings.rival = +e.target.value; remember(); } }, decks.map((d, i) => h("option", { value: i, selected: i === settings.rival }, d.name)));
@@ -93,7 +95,7 @@ async function duel() {
     : r.reason === 2 ? `${r.result === "win" ? "The CPU" : "You"} ran out of cards to draw on turn ${r.turns}.`
     : `${r.turns} turns. You finished on ${r.lp[0]} life points and the CPU on ${r.lp[1]}.`;
   const star = (r.result === "loss" ? cpu : you).stars[0];
-  root.replaceChildren(h("main.result", { class: `side-${r.result === "loss" ? settings.rival : settings.deck}` }, h("div.fan", { "aria-hidden": "true" }, cardFace(star)),
+  root.replaceChildren(h("main.result", { class: `deck-${r.result === "loss" ? settings.rival : settings.deck}` }, h("div.fan", { "aria-hidden": "true" }, cardFace(star)),
     h("div", {}, h("h1", {}, title), h("p", {}, how), h("div.buttons", {}, button("Duel again", duel, "main big"), button("Change decks", start), recordButton(r.record)))));
   root.querySelector(".act").focus();
 }

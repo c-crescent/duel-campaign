@@ -7,10 +7,10 @@ import * as C from "./campaign.js";
 const data = JSON.parse(readFileSync("data.json", "utf8"));
 const all = Object.keys(data.cards).map(Number), extras = all.filter((id) => C.isExtra(data, id)), mains = all.filter((id) => !C.isExtra(data, id));
 
-async function play({ starter, opponent, i }) {
+async function play({ starter, opponent, rival, i }) {
   let decks, skills = [1, 1], seed = i, mySide = 0;
   if (starter) {
-    const o = data.opponents.find((x) => x.id === opponent), mine = C.newSave(data, starter).deck;
+    const o = rival ? { deck: C.newSave(data, rival).deck, skill: 1 } : data.opponents.find((x) => x.id === opponent), mine = C.newSave(data, starter).deck;
     mySide = i % 2 ? 0 : 1; seed = 1000 + i;
     decks = mySide ? [o.deck, mine] : [mine, o.deck]; skills = mySide ? [o.skill, 1] : [1, o.skill];
   } else {
@@ -30,6 +30,6 @@ async function play({ starter, opponent, i }) {
     if (r.winner === null) problems.push("the duel broke off without a result");
     if (r.stopped) problems.push(`the duel hit the limit on ${r.stopped}`);
   } catch (e) { problems.push(e.message); }
-  return { finished: r.winner !== null && !r.stopped, won: r.winner === mySide, turns: r.turns, played: [...played], problems };
+  return { finished: r.winner !== null && !r.stopped, won: r.winner === mySide, lost: r.winner === 1 - mySide, turns: r.turns, played: [...played], problems };
 }
 parentPort.on("message", async (job) => parentPort.postMessage(await play(job)));

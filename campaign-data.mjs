@@ -1,6 +1,11 @@
 // All campaign content. Edit this file, then run `npm run data`.
 // Decks are card names; the build checks that every card exists and is within limits.
-export const starters = ["Starter Deck: Yugi", "Starter Deck: Kaiba"];
+export const starters = ["Starter Deck: Yugi", "Starter Deck: Kaiba", "Starter Deck: Joey", "Starter Deck: Pegasus",
+  "Starter Deck: Yugi Evolution", "Starter Deck: Kaiba Evolution"];
+
+// Shown on the deck choice screen. From `npm test`, which plays every starter against every other.
+export const strengths = { "Starter Deck: Yugi": "Medium", "Starter Deck: Kaiba": "Medium", "Starter Deck: Joey": "Medium", "Starter Deck: Pegasus": "Low",
+  "Starter Deck: Yugi Evolution": "High", "Starter Deck: Kaiba Evolution": "High" };
 
 // `after`: how many different opponents must be beaten before the pack is sold.
 export const packs = [

@@ -10,7 +10,8 @@ import * as C from "./campaign.js";
 const data = JSON.parse(readFileSync("data.json", "utf8"));
 const id = (name) => Object.values(data.cards).find((c) => c.name === name).id;
 const forty = (...names) => ({ main: Array.from({ length: 40 }, (_, i) => id(names[i % names.length])), extra: [] });
-const starters = data.starters.map((s) => C.newSave(data, s).deck);
+const deckOf = (starter) => C.newSave(data, starter).deck;
+const starters = data.starters.slice(0, 2).map(deckOf);
 const bots = (seed) => { const r = rng(seed); return [makeBot(data, 1, r), makeBot(data, 1, r)]; };
 
 // ---- Engine and card data ------------------------------------------------------------------
@@ -129,6 +130,54 @@ test("the CPU doesn't cancel a card choice before choosing", async () => {
   const ask = (select_cards, unselect_cards) => bot({ type: M.SELECT_UNSELECT_CARD, can_finish: true, can_cancel: true, select_cards, unselect_cards }, { view, hint: "", retries: 0 });
   assert.equal((await ask([card], [])).index, 0);
   assert.equal((await ask([card], [card])).index, null);
+});
+
+test("every Spell and Trap has a role, and known ones have the right one", () => {
+  const role = (name) => data.cards[id(name)].role;
+  for (const c of Object.values(data.cards)) if (c.type & 6) assert.ok(c.role, `${c.name} has no role`);
+  for (const [want, ...names] of [["draw", "Pot of Greed", "Graceful Charity"], ["storm", "Heavy Storm", "Giant Trunade"], ["sweep", "Dark Hole"],
+    ["removal", "Raigeki", "Fissure", "Change of Heart", "Trap Hole", "Mirror Force"], ["backrow", "Mystical Space Typhoon", "Dust Tornado", "De-Spell"],
+    ["revive", "Monster Reborn", "Call of the Haunted"], ["boost", "Castle Walls", "Reinforcements", "Malevolent Nuzzler", "Axe of Despair", "Rush Recklessly"],
+    ["hinder", "Shadow Spell", "Spellbinding Circle", "Ring of Magnetism"], ["ritual", "Black Illusion Ritual"], ["negate", "Magic Jammer"], ["life", "Ookazi", "Dian Keto the Cure Master"]])
+    for (const name of names) assert.equal(role(name), want, name);
+});
+
+// Plays the starters against each other and looks at every card the CPU points a Spell or Trap at.
+test("the CPU points its cards at the right side", async () => {
+  let helped = 0, harmed = 0;
+  for (let a = 0; a < data.starters.length; a++) for (let b = 0; b < data.starters.length; b++) for (let seed = 1; a !== b && seed <= 6; seed++) {
+    const ask = bots(seed * 100 + a * 10 + b).map((bot, p) => async (m, ctx) => {
+      const reply = await bot(m, ctx), role = data.cards[ctx.view.source]?.role;
+      if (m.type !== M.SELECT_CARD || !reply.indicies || !["boost", "removal", "backrow", "hinder", "crossout"].includes(role)) return reply;
+      const onField = (c) => c.location === Loc.MZONE || c.location === Loc.SZONE, picked = reply.indicies.map((i) => m.selects[i]);
+      if (!m.selects.every(onField) || !m.selects.some((c) => c.controller === p) || !m.selects.some((c) => c.controller !== p)) return reply;
+      const name = data.cards[ctx.view.source].name;
+      if (role === "boost") { helped++; assert.ok(picked.every((c) => c.controller === p), `${name} strengthened the opponent`); }
+      else { harmed++; assert.ok(picked.every((c) => c.controller !== p), `${name} hit the CPU's own card`); }
+      return reply;
+    });
+    await (await createDuel({ data, decks: [a, b].map((x) => deckOf(data.starters[x])), ask, seed })).run();
+  }
+  assert.ok(helped > 20 && harmed > 20, `the duels didn't cover enough choices: ${helped} and ${harmed}`);
+});
+
+test("the CPU uses Megamorph, Toon World and Rituals only when they help", async () => {
+  const mon = (name, more = {}) => ({ code: id(name), position: 1, atk: data.cards[id(name)].atk, def: data.cards[id(name)].def, ...more });
+  const plays = async (name, { hand = [], mine = [], theirs = [], lp = [8000, 8000] }) => {
+    const none = { spells: [], hand: [] }, me = { ...none, lp: lp[0], monsters: mine, hand: hand.map((n) => ({ code: id(n) })) };
+    const view = { turn: 1, player: 0, me, opp: { ...none, lp: lp[1], monsters: theirs } };
+    const m = { type: M.SELECT_IDLECMD, summons: [], monster_sets: [], special_summons: [], pos_changes: [], spell_sets: [], activates: [{ code: id(name) }], to_bp: false, to_ep: true };
+    return (await makeBot(data, 1, rng(1))(m, { view, hint: "", retries: 0 })).action === Idle.SELECT_ACTIVATE;
+  };
+  const ox = mon("Battle Ox");
+  assert.equal(await plays("Megamorph", { mine: [ox], lp: [4000, 8000] }), true);
+  assert.equal(await plays("Megamorph", { mine: [ox], lp: [8000, 4000] }), false);
+  assert.equal(await plays("Megamorph", { theirs: [ox], lp: [8000, 4000] }), true);
+  assert.equal(await plays("Toon World", { hand: ["Battle Ox"] }), false);
+  assert.equal(await plays("Toon World", { hand: ["Toon Mermaid"] }), true);
+  assert.equal(await plays("White Dragon Ritual", { hand: ["Paladin of White Dragon"], mine: [mon("Blue-Eyes White Dragon")] }), false);
+  assert.equal(await plays("White Dragon Ritual", { hand: ["Paladin of White Dragon"], mine: [ox] }), true);
+  assert.equal(await plays("Dragon Treasure", { mine: [ox] }), false);
 });
 
 test("a broken card script is reported", async () => {
