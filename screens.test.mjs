@@ -21,11 +21,12 @@ function click(seed) {
   if (document.querySelector("main.result")) return true;
   const buttons = [...document.querySelectorAll(".dock .buttons button:not([disabled])")];
   const confirm = buttons.find((b) => /^(Confirm|Tribute)$/.test(b.textContent));
-  const useful = buttons.filter((b) => !/^(Back|Close pile|Cancel|End this duel)$/.test(b.textContent));
+  const useful = [...buttons.filter((b) => !/^(Back|Close pile|Cancel|End this duel)$/.test(b.textContent)), ...document.querySelectorAll(".phases button:not([disabled])")];
   const cards = [...document.querySelectorAll("button.card.can:not(.picked)")];
   const choosing = buttons.some((b) => b.textContent === "Back");
   if (confirm) confirm.click();
   else if (!choosing && cards.length && (roll(10) < 7 || !useful.length)) cards[roll(cards.length)].click();
+  else if (choosing) buttons[roll(buttons.length - 1)].click(); // the last one is Back
   else if (useful.length) useful[roll(useful.length)].click();
   return false;
 }
@@ -62,6 +63,83 @@ for (const [name, deck, rival, options] of [["computer", "Joey", "Pegasus", { vi
     assert.deepEqual(errors, []);
   });
 
+// Drags with a mouse or a finger. `shoot` runs while the card is held over its target.
+async function dragger(page, touch) {
+  const cdp = touch && await page.context().newCDPSession(page);
+  const finger = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+  const middle = async (l) => { const b = await l.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+  return async (from, to, held) => {
+    await from.scrollIntoViewIfNeeded();
+    const [x, y] = await middle(from), [p, q] = typeof to.boundingBox === "function" ? await middle(to) : to;
+    if (touch) { await finger("touchStart", x, y); for (let i = 1; i <= 8; i++) await finger("touchMove", x + (p - x) * i / 8, y + (q - y) * i / 8); }
+    else { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(p, q, { steps: 4 }); }
+    await held?.();
+    if (touch) await finger("touchEnd"); else await page.mouse.up();
+  };
+}
+
+for (const [name, touch, options] of [["a mouse", false, { viewport: { width: 1280, height: 800 } }], ["a finger", true, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]])
+  test(`cards can be dragged with ${name} to Summon, Set and attack`, { timeout: 120000 }, async () => {
+    const { page, errors } = await open(options), drag = await dragger(page, touch), done = new Set();
+    await page.getByRole("button", { name: "Play Yugi Evolution", exact: true }).click(); // the strongest deck against the weakest, to get to attack
+    await page.locator("#rival").selectOption({ label: "Pegasus" });
+    await page.getByRole("button", { name: "Start the duel" }).click();
+    const first = (kind, where = ".hand") => page.locator(`${where} .card.drags:has(.face${kind})`).first();
+    const monsters = ":not(.spell):not(.trap)", menu = page.locator(".drop-menu"), zone = (location, i) => page.locator(`[data-zone="${me}-${location}-${i}"]`);
+    let me;
+    for (let i = 1; done.size < 5 && i < 3000; i++) {
+      if (await page.locator("main.result").count()) await page.getByRole("button", { name: "Duel again" }).click();
+      await page.waitForTimeout(5);
+      if (await page.locator(".phase:enabled").count() === 0) { await page.evaluate(click, i * 7919); continue; }
+      me = await page.locator(".seat.you .lp").getAttribute("data-lp");
+      const monster = first(monsters), spell = first(":is(.spell, .trap)"), empty = async (location) => { for (const n of [0, 4, 1, 3, 2]) if (!await zone(location, n).locator(".card").count()) return n; return -1; };
+      const phase = await page.locator(".phase[aria-current]").innerText();
+      if (phase === "Main 1" && await monster.count() && await empty(4) >= 0) {
+        const n = await empty(4), before = await page.locator(".hand .card").count();
+        if (!done.has("summon")) {
+          await drag(monster, [5, 5]); // a drop outside the board changes nothing
+          assert.equal(await menu.count(), 0);
+          await page.waitForFunction(() => !document.querySelector(".ghost"));
+          await drag(monster, zone(4, n), async () => assert.equal(await page.locator(".zone.drop.over").count(), 1));
+          await menu.getByRole("button", { name: "Cancel" }).click();
+          assert.equal(await page.locator(".hand .card").count(), before, "Cancel leaves the card in the hand");
+        }
+        await drag(monster, zone(4, n));
+        const choices = await menu.locator("button").allInnerTexts();
+        assert.ok(choices.length > 1 && choices.every((t) => /Summon|Set|Activate|Cancel/.test(t)), choices.join());
+        const tribute = choices[0].startsWith("Tribute");
+        await menu.locator("button").first().click();
+        if (tribute) continue; // the Tribute is asked for next
+        await zone(4, n).locator(".card").waitFor();
+        done.add("summon"); continue;
+      }
+      if (!done.has("set") && /Main/.test(phase) && await spell.count() && await empty(8) >= 0 && !await page.locator(".hand .card.drags:has(.face.spell) .name").filter({ hasText: /^(Sogen|Yami|Mountain|Umi|Forest|Wasteland)$/ }).count()) {
+        const n = await empty(8);
+        await drag(spell, zone(8, n));
+        const choices = await menu.locator("button").allInnerTexts();
+        assert.ok(choices.every((t) => /^(Activate|Set|Cancel)/.test(t)), choices.join());
+        const set = menu.getByRole("button", { name: "Set", exact: true });
+        if (!await set.count()) { await menu.getByRole("button", { name: "Cancel" }).click(); await page.evaluate(click, i * 7919); continue; }
+        await set.click();
+        await zone(8, n).locator(".face.set").waitFor();
+        done.add("set"); continue;
+      }
+      const attacker = first(monsters, ".board");
+      if (phase === "Battle" && await attacker.count()) {
+        const open = !await page.locator(`[data-zone^="${1 - me}-4-"] .card`).count(), life = page.locator(".seat.rival .lp");
+        const turns = page.locator(".story .log li", { hasText: " attacks " }), before = await turns.count();
+        await drag(attacker, open ? life : page.locator(`[data-zone^="${1 - me}-4-"] .card`).first());
+        await page.waitForFunction((n) => [...document.querySelectorAll(".story .log li")].filter((l) => l.textContent.includes(" attacks ")).length > n, before);
+        if (open) assert.match((await turns.allTextContents()).at(-1), /attacks CPU directly/);
+        done.add(open ? "direct" : "target"); continue;
+      }
+      const next = page.locator(".phase:enabled").first();
+      done.add("phase"); await next.click();
+    }
+    assert.deepEqual([...done].sort(), ["direct", "phase", "set", "summon", "target"]);
+    assert.deepEqual(errors, []);
+  });
+
 test("the deck choice lists every card, and never leaves both sides with a deck by accident", async () => {
   const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
   await page.locator("section.choice", { hasText: "Joey" }).getByRole("button", { name: "See the cards" }).click();
@@ -77,7 +155,7 @@ test("the deck choice lists every card, and never leaves both sides with a deck 
 test("a record can be saved during a duel, and giving up returns to the start", { timeout: 60000 }, async () => {
   const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
   await page.getByRole("button", { name: "Start the duel" }).click();
-  await page.locator(".dock .buttons button").first().waitFor();
+  await page.locator(".dock .buttons button, .phases button:enabled").first().waitFor();
   await page.locator("#menu").click();
   const saved = await record(page, () => page.getByRole("button", { name: "Save duel record" }).click());
   assert.equal(saved.decks.length, 2);

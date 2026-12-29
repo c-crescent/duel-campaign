@@ -24,6 +24,7 @@ Scope decided by the owner on 29 December 2026: a few playable decks (the old Yu
 - Starter decks stay as printed, although they are uneven. The deck choice shows each one's strength (29 December 2026).
 - The CPU in 0.2 should play sensibly. Deeper strategy waits for 0.4 (29 December 2026).
 - No separate full-pool test (29 December 2026).
+- The duel screen (29 December 2026): cards can be dragged, and a card dropped on the board shows its choices there. Phases are a fixed vertical list to the right of the board, life points are to its left with the computer on top, and nothing sits between the two halves. The board is centred, with the card preview on the left and the log on the right. 0.2 waits for this.
 
 ## Working assumptions (made by Claude; the owner can change any of them)
 - "Three eras" means Duel Monsters, GX and 5D's. A card belongs to the era of its first booster, or of its first TCG product if it was never in a booster. GX starts at The Lost Millennium, 5D's at the 2008 starter deck.
@@ -156,6 +157,8 @@ Each can be a separate chat in this project. Start it with: "Read PLAN.md and RE
 **E. Interface** (ui.js, duel-ui.js, card-ui.js, index.html, style.css)
 - Built: starter choice, duel, result. Still to build: opponent ladder, shop, pack opening, collection, deck editor.
 - Duel: `hostDuel` in duel-host.js runs `createDuel` and the CPU player in a Web Worker. The human's `ask` returns a promise that settles on a click. Use `context.view` for drawing; never query the engine for hidden cards.
+- Dragging gives the same answers as clicking. `dropsFor()` in duel-ui.js says where a card can go, and `planned()` answers the engine's follow-up questions (zone, Tribute, target) from where it was dropped.
+- On a phone the life points sit above and below the left end of the board, and the log is in the menu, because side columns would shrink the zones. The log is also only in the menu on windows narrower than 1180 pixels.
 - Reuse `automatic()` from bot.js for zone choice and sorting. Prompts needing real UI: idle, battle, chain, card, tribute, sum, unselect, yes/no, option, position, declare Type, declare card name.
 - Do not prompt on every possible chain: pass silently when `spe_count` is 0 and the choice is not forced. A setting turns every prompt on.
 - Engine prompts and events name every card, hidden ones included. duel-ui.js passes them through `visible()`; keep doing that for anything new.

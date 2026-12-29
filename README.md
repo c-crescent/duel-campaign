@@ -9,8 +9,8 @@ The goal is a full campaign: start with a starter deck, win duels, open packs, c
 ## How to play
 1. Choose your deck, and the deck the computer plays. The decks are the ones sold at the time, so some are stronger than others; each shows its strength. **See the cards** lists every card in a deck with its text.
 2. Press **Start the duel**. Who goes first is random. Both sides start with 8000 life points and 5 cards.
-3. When it's your move, the cards you can use are outlined. Choose one to read it and see what it can do: Summon, Set, Activate, Attack and so on.
-4. The buttons under the board move the turn on: **Battle Phase**, **Main Phase 2**, **End turn**.
+3. When it's your move, the cards you can use have a thin outline. Drag one from your hand to a zone, and it asks what you want: Summon or Set a monster, Activate or Set a Spell or Trap. Drag your monster onto a target to attack, or onto the computer's life points when it has no monsters. Choosing a card and pressing a button does the same.
+4. The list to the right of the board shows every phase of the turn. The ones you can move to now are outlined: **Battle**, **Main 2**, **End turn**.
 5. When the computer does something your cards can answer, the game asks if you want to respond.
 
 You win when the computer's life points reach 0 or it has to draw from an empty deck. The same goes for you. The rules are those of 2005, before Synchro, Xyz, Pendulum and Link Monsters.
@@ -18,7 +18,8 @@ You win when the computer's life points reach 0 or it has to draw from an empty 
 Good to know:
 - Choose any card you can see to read it. Choose a Graveyard to look through it.
 - **Menu** holds the duel log, faster duels, a setting to be asked at every chance to respond, and **Give up**.
-- The game picks card zones for you.
+- A dragged card goes to the zone you drop it on. Otherwise the game picks the zone.
+- Drop a high-level monster onto one of yours to Tribute that one, and an Equip Spell onto the monster it should equip.
 - Your deck choice and settings are remembered. A duel is not: closing or reloading the page ends it.
 - Card pictures come from the internet. Without them the game draws its own cards and still works.
 
@@ -64,7 +65,7 @@ Every pull request is tested by `.github/workflows/test.yml`. Each push to `main
 | engine-worker.js, duel-host.js | Run the engine and CPU player off the screen's thread, so the page can end a duel the engine is stuck in |
 | campaign.js | Save data, currency, pack pulls, unlocks, deck rules. No interface code |
 | ui.js | Deck choice, menu and result screens. Entry point of the page |
-| duel-ui.js | Duel screen: draws the player's view, turns clicks into answers for the engine |
+| duel-ui.js | Duel screen: draws the player's view, turns clicks and drags into answers for the engine |
 | card-ui.js | Draws cards and card facts. A drawn card shows when its picture can't load |
 | index.html, style.css | Page shell and styles |
 | checks.test.mjs | Exact checks: hidden cards, limits, records, packs, shop, saves, and a few known card results |
