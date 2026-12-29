@@ -303,6 +303,13 @@ test("selling spares keeps the deck and up to the limit of each card", () => {
   for (const [c, n] of Object.entries(before.owned)) assert.equal(s.owned[c], Math.min(n, Math.max(data.cards[c].limit, C.inDeck(s, +c))));
 });
 
+test("the collection counts what the campaign sells", () => {
+  const s = C.newSave(data, data.starters[0]), all = C.progress(data, s);
+  assert.equal(all.total, new Set([...data.starters, ...data.packs.map((p) => p.set)].flatMap((set) => data.sets[set].map((c) => c.id))).size);
+  assert.ok(all.total < 600, "cards no pack or starter sells are not counted yet");
+  assert.equal(C.progress(data, s, data.starters[0]).have, C.progress(data, s, data.starters[0]).total);
+});
+
 test("deck problems name what is wrong", () => {
   const s = rich(), [first] = s.deck.main;
   assert.match(C.deckProblems(data, s, { main: s.deck.main.slice(0, 39), extra: [] })[0], /Add 1 more card /);

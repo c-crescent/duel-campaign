@@ -78,3 +78,12 @@ export function cardPicture(data, c) {
   return face;
 }
 export const positionText = (c) => c.position & Pos.FACEDOWN ? "face-down" : c.position & Pos.ATTACK ? "attack position" : "defense position";
+
+export function dialog(title, ...body) {
+  const d = h("dialog", { "aria-label": title }, h("h2", {}, title), ...body);
+  d.addEventListener("close", () => d.remove());
+  document.body.append(d);
+  d.showModal();
+  return d;
+}
+export const button = (label, onclick, cls = "") => h("button.act", { type: "button", class: cls, onclick }, label);

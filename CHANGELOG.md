@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+The campaign: start with a starter deck, beat eight opponents, open packs and build your own deck.
+
+- Eight opponents in four tiers. A win pays DP, and the first win against each pays more.
+- A shop with four boosters (Legend of Blue Eyes White Dragon to Pharaoh's Servant), which open up as you beat opponents, and the other starter decks.
+- A collection by set, where you can sell spare cards and buy ones you miss, and a deck editor.
+- Progress is kept in the browser, and can be downloaded to a file and loaded again.
+- Rewards are several times larger than in the earlier plan, so that the four boosters are within reach.
+
 Every card released in the TCG before YF01 is now in the game: 4,515 of them.
 
 - All 4,514 cards in card-pool.csv and the final reward, Dark Highlander, each with its script, sets and rarities: 1,620 from Duel Monsters, 1,217 from GX and 1,678 from 5D's.

@@ -6,6 +6,9 @@ A single-player Yu-Gi-Oh! game that runs in your browser. It is one duel at a ti
 
 The goal is a full campaign: start with a starter deck, win duels, open packs, complete the collection. [PLAN.md](PLAN.md) has the road map and [CHANGELOG.md](CHANGELOG.md) says what each version contains.
 
+## The campaign
+Press **Play the campaign** and choose a starter deck. Beat opponents to earn DP, spend it on booster packs or single cards, and build a stronger deck. New opponents and boosters open as you win, up to The Curator. Your progress is kept in this browser; **Save file** downloads a copy.
+
 ## How to play
 1. Choose your deck, and the deck the computer plays. The decks are the ones sold at the time, so some are stronger than others; each shows its strength. **See the cards** lists every card in a deck with its text.
 2. Press **Start the duel**. Who goes first is random. Both sides start with 8000 life points and 5 cards.
@@ -69,6 +72,7 @@ Every pull request is tested by `.github/workflows/test.yml`. Each push to `main
 | engine-worker.js, duel-host.js | Run the engine and CPU player off the screen's thread, so the page can end a duel the engine is stuck in |
 | campaign.js | Save data, currency, pack pulls, unlocks, deck rules. No interface code |
 | ui.js | Deck choice, menu and result screens. Entry point of the page |
+| campaign-ui.js | The campaign screens: opponents, shop, collection, deck editor and save files |
 | duel-ui.js | Duel screen: draws the player's view, turns clicks and drags into answers for the engine |
 | motion.js | Card animations: one recipe for each thing that can happen to a card |
 | icons.js | The icons for Summon, Set, Activate and so on |

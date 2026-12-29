@@ -253,3 +253,59 @@ for (const [name, allowed, starts] of [["no workers", "'wasm-unsafe-eval'", true
     const saved = await record(page, () => page.getByRole("button", { name: "Save duel record" }).click());
     assert.ok((await page.locator(".result p").innerText()).includes(`${(await replayDuel({ data, record: saved })).turns}`));
   });
+
+for (const [name, options] of [["computer", { viewport: { width: 1280, height: 800 } }], ["phone", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]])
+  test(`the campaign on a ${name}: duel, earn DP, open a pack, change the deck, and keep it all`, { timeout: 120000 }, async () => {
+    const { page, errors } = await open(options);
+    const sideways = () => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+    const tab = (label) => page.locator(".camp-top nav").getByRole("button", { name: label, exact: true }).click();
+    const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("ygo-campaign-save")));
+    await page.getByRole("button", { name: "Play the campaign" }).click();
+    await page.getByRole("button", { name: "Start with Yugi", exact: true }).click();
+    assert.equal(await page.locator("[data-opponent]").count(), 8);
+    assert.equal(await page.locator("[data-opponent].locked").count(), 6);
+    assert.equal(await sideways(), false, "the opponents scroll sideways");
+
+    await page.getByRole("button", { name: "Duel Pim" }).click();
+    let over = false;
+    const ended = () => page.locator("main.camp.over").count();
+    for (let i = 1; !over && i < 6000; i++) { over = await ended() > 0; if (!over) { await page.evaluate(click, i * 7919); await page.waitForTimeout(5); } }
+    assert.ok(over, "the duel didn't finish");
+    const after = await saved(), won = after.wins.pim === 1;
+    assert.equal(after.dp, 300 + (won ? 800 : 100));
+    await page.getByRole("button", { name: "Continue" }).click();
+
+    await tab("Shop");
+    const before = after.dp;
+    await page.getByRole("button", { name: "Open a pack for 100 DP" }).first().click();
+    assert.equal(await page.locator(".pulls ul.cards li").count(), 9);
+    await page.locator(".pulls ul.cards button").first().click();
+    assert.ok(await page.locator(".pulls .read-card h3").innerText());
+    assert.equal((await saved()).dp, before - 100);
+    assert.equal(await sideways(), false, "the shop scrolls sideways");
+
+    await tab("Collection");
+    assert.equal(await page.locator("ul.cards li").count(), data.sets["Legend of Blue Eyes White Dragon"].length);
+    await page.locator("ul.cards li.missing button").first().click();
+    assert.match(await page.locator(".read-card").innerText(), /You own 0/);
+    assert.equal(await sideways(), false, "the collection scrolls sideways");
+
+    await tab("Deck");
+    const deck = (await saved()).deck.main.length;
+    await page.locator("#in-deck button").first().click();
+    await page.getByRole("button", { name: "Take out" }).click();
+    assert.equal((await saved()).deck.main.length, deck - 1);
+    await page.getByRole("button", { name: "Add to deck" }).click();
+    assert.equal((await saved()).deck.main.length, deck);
+    await page.getByRole("searchbox").fill("zzz");
+    assert.equal(await page.locator("#spare li").count(), 0);
+    assert.equal(await sideways(), false, "the deck editor scrolls sideways");
+
+    const keep = await saved();
+    await page.reload();
+    await page.getByRole("button", { name: "Play the campaign" }).click();
+    assert.equal(await page.locator("#dp").innerText(), `${keep.dp.toLocaleString("en")} DP`);
+    await page.getByRole("button", { name: "Free duel" }).click();
+    await page.getByRole("button", { name: "Start the duel" }).waitFor();
+    assert.deepEqual(errors, []);
+  });

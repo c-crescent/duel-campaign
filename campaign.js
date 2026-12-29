@@ -1,5 +1,5 @@
 // Campaign rules: save data, currency, packs, unlocks and deck legality. No interface code.
-export const PACK_PRICE = 100, PACK_SIZE = 9, START_DP = 300, LOSS_DP = 30, STARTER_PRICE = 800;
+export const PACK_PRICE = 100, PACK_SIZE = 9, START_DP = 300, LOSS_DP = 100, STARTER_PRICE = 800;
 export const DECK_MIN = 40, DECK_MAX = 60, EXTRA_MAX = 15;
 
 // Rarity tiers. `slot` is the chance that a pack's last card is this tier.
@@ -119,8 +119,10 @@ export function recordDuel(s, opponent, won) {
   s.dp += dp;
   return { first, dp };
 }
+// How much of a set the player has, or of everything the campaign sells so far.
 export function progress(data, s, set) {
-  const ids = set ? data.sets[set].map((c) => c.id) : [...new Set(Object.values(data.sets).flatMap((l) => l.map((c) => c.id)))];
+  const sets = set ? [set] : [...data.starters, ...data.packs.map((p) => p.set)];
+  const ids = [...new Set(sets.flatMap((name) => data.sets[name].map((c) => c.id)))];
   return { have: ids.filter((id) => s.owned[id]).length, total: ids.length };
 }
 // Rejects damaged or hand-edited files instead of crashing later.
