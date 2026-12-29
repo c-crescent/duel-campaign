@@ -27,17 +27,16 @@ export function campaign(shell) {
   const last = () => data.opponents.at(-1);
 
   // ---- Shared pieces ---------------------------------------------------------------------------
-  function page(tab, title, ...body) {
-    document.title = `${title} · Duel campaign`;
-    const nav = [["Opponents", opponents], ["Shop", shop], ["Collection", collection], ["Deck", editor]];
-    root.replaceChildren(h("main.camp", {},
-      h("header.camp-top", {},
-        h("button.plain", { type: "button", onclick: shell.leave }, "Free duel"),
-        h("nav", { "aria-label": "Campaign" }, nav.map(([name, go]) => h("button.plain", { type: "button", "aria-current": name === tab ? "page" : undefined, onclick: () => go() }, name))),
-        h("p.purse", {}, h("b", { id: "dp" }, dpText(save.dp)), h("span", {}, `${C.beaten(data, save)} of ${data.opponents.length} beaten`)),
-        h("button.plain", { type: "button", onclick: saveMenu }, "Save file")),
-      stored ? null : h("p.warn", { role: "alert" }, "This browser won't keep your progress. Use Save file to download it before you leave."),
-      h("h1", {}, title), ...body));
+  const TABS = [["duel", "Duel", () => opponents()], ["deck", "Deck Construction", () => editor()], ["shop", "Shop", () => shop()], ["collection", "Collection", () => collection()]];
+  // The campaign's menu, with `panel` slid in beside it. Before a deck is chosen, only the way out works.
+  function menu(panel = null) {
+    shell.show({ mode: "Campaign", back: shell.leave, panel,
+      status: save ? h("p.purse", {}, h("b", { id: "dp" }, dpText(save.dp)), h("span", {}, `${C.beaten(data, save)} of ${data.opponents.length} beaten`)) : null,
+      items: TABS.map(([key, label, go]) => [key, label, go, !save]) });
+  }
+  function page(key, title, ...body) {
+    menu({ key, title, close: () => menu(), body: [
+      stored ? null : h("p.warn", { role: "alert" }, "This browser won't keep your progress. Download your save from Settings before you leave."), ...body] });
   }
   // A card to look at, with whatever can be done with it.
   function read(box, id, ...actions) {
@@ -63,37 +62,35 @@ export function campaign(shell) {
 
   // ---- A new game ------------------------------------------------------------------------------
   function newGame() {
-    document.title = "New campaign · Duel campaign";
-    root.replaceChildren(h("main.camp", {},
-      h("header.camp-top", {}, h("button.plain", { type: "button", onclick: shell.leave }, "Back"), h("button.plain", { type: "button", onclick: importSave }, "Load a save file")),
-      h("h1", {}, "Choose the deck you start with"),
+    menu({ key: "new", title: "Choose the deck you start with", close: shell.leave, body: [
       unreadable() ? h("p.warn", { role: "alert" }, "This version of the game can't read your saved campaign. It has been set aside. ",
         h("button.plain", { type: "button", onclick: () => download(unreadable()) }, "Download it")) : null,
       h("p.lead", {}, `It is yours to keep. Beat opponents to earn DP, open packs, and work your way to ${last().name}.`),
-      h("ul.offers", {}, data.starters.map((set) => h("li", {}, productArt(data, set, coverOf(set), "box"), h("h2", {}, nameOfStarter(set)), h("p", {}, `Strength: ${data.strengths[set]}`),
+      h("ul.list.offers", { "data-list": "new" }, data.starters.map((set) => h("li", {}, productArt(data, set, coverOf(set), "box"), h("h2", {}, nameOfStarter(set)), h("p", {}, `Strength: ${data.strengths[set]}`),
         h("div.buttons", {}, button(`Start with ${nameOfStarter(set)}`, () => { save = C.newSave(data, set); remember(); opponents(); }, "main"),
-          button("See the cards", () => shell.showCards(set))))))));
+          button("See the cards", () => shell.showCards(set)))))),
+      h("div.buttons", {}, button("Load a save file", () => importSave(opponents)))] });
   }
 
   // ---- Opponents -------------------------------------------------------------------------------
   function opponents() {
     const problems = C.deckProblems(data, save);
-    page("Opponents", "Choose an opponent",
-      problems.length ? h("p.warn", { role: "alert" }, "Your deck can't duel yet. ", h("button.plain", { type: "button", onclick: editor }, "Fix it in the deck editor")) : null,
+    page("duel", "Choose an opponent",
+      problems.length ? h("p.warn", { role: "alert" }, "Your deck can't duel yet. ", h("button.plain", { type: "button", onclick: () => editor() }, "Fix it in the deck editor")) : null,
       save.wins[last().id] ? h("p.lead", {}, `You beat ${last().name} and finished the campaign. Packs and rematches stay open.`) : null,
-      Object.entries(C.ERAS).map(([era, name]) => {
+      h("ul.list.rows", { "data-list": "duel" }, Object.entries(C.ERAS).flatMap(([era, name]) => {
         const list = data.opponents.filter((o) => o.era === +era);
-        return h("section", { "aria-label": name }, h("h2.era", {}, name),
-          C.eraOpen(data, save, +era) ? h("ul.offers", {}, list.map((o) => offerDuel(o, problems))) : h("p.quiet", {}, `${list.length} more opponents. Beat ${data.opponents.filter((o) => o.era < +era).at(-1).name} to meet them.`));
-      }));
+        return [h("li.head", {}, h("h2", {}, name)),
+          ...(C.eraOpen(data, save, +era) ? list.map((o) => offerDuel(o, problems)) : [h("li.head", {}, h("p.quiet", {}, `${list.length} more opponents. Beat ${data.opponents.filter((o) => o.era < +era).at(-1).name} to meet them.`))])];
+      })));
   }
   function offerDuel(o, problems) {
     const open = C.opponentOpen(data, save, o), wins = save.wins[o.id] ?? 0;
-    return h("li", { class: open ? "" : "locked", "data-opponent": o.id },
-      h("h2", {}, open ? o.name : "Locked"),
-      h("p.quiet", {}, open ? o.place : `Beat the ${data.opponents.filter((x) => x.tier < o.tier).length} opponents before this one first.`),
-      open ? h("p", {}, `“${o.line}”`) : null,
-      open ? h("p", {}, wins ? `Beaten ${wins === 1 ? "once" : `${wins} times`}. A win pays ${dpText(o.repeat)}.` : `First win pays ${dpText(o.first)}.`) : null,
+    return h("li.opponent", { class: open ? "" : "locked", "data-opponent": o.id },
+      h("div.words", {}, h("h3", {}, open ? o.name : "Locked"),
+        h("p.quiet", {}, open ? o.place : `Beat the ${data.opponents.filter((x) => x.tier < o.tier).length} opponents before this one first.`),
+        open ? h("p", {}, `“${o.line}”`) : null,
+        open ? h("p.quiet", {}, wins ? `Beaten ${wins === 1 ? "once" : `${wins} times`}. A win pays ${dpText(o.repeat)}.` : `First win pays ${dpText(o.first)}.`) : null),
       h("div.buttons", {}, h("button.act.main", { type: "button", disabled: !open || problems.length > 0, "aria-label": open ? `Duel ${o.name}` : "Locked", onclick: () => fight(o) }, "Duel")));
   }
 
@@ -109,14 +106,14 @@ export function campaign(shell) {
     const news = [...openPacks().filter((p) => !before.packs.includes(p)).map((p) => `${p} packs are now in the shop.`),
       ...openOpponents().filter((n) => !before.opponents.includes(n)).map((n) => `${n} will duel you now.`)];
     document.title = "Duel campaign";
-    root.replaceChildren(h("main.camp.over", {},
-      h("h1", {}, r.title), h("p.lead", {}, r.how),
+    root.replaceChildren(h("main.camp.over", {}, h("header.ribbon", {}, h("b", {}, "Campaign")),
+      h("div.outcome", {}, h("h1", {}, r.title), h("p.lead", {}, r.how),
       reward ? h("p.reward", {}, `You earn ${dpText(reward.dp)}${reward.first ? " for your first win" : ""}. You have ${dpText(save.dp)}.`) : null,
       reward?.first && o.end ? h("p.lead", {}, `“${o.end}”${o === last() ? " You have finished the campaign." : ""}`) : null,
       news.map((n) => h("p", {}, n)),
       cards.length ? h("section", { "aria-label": "Cards you won" }, h("p", {}, cards.length === 1 ? "You also win a card:" : `You also win ${cards.length} cards:`),
-        h("ul.cards.won", {}, cards.map((id) => h("li", {}, cardFace(data.cards[id]), h("span.note", {}, data.cards[id].name))))) : null,
-      h("div.buttons", {}, button("Continue", opponents, "main big"), button("Duel again", () => fight(o)), button("Go to the shop", shop), r.recordButton)));
+        h("ul.cards.won.list", {}, cards.map((id) => h("li", {}, cardFace(data.cards[id]), h("span.note", {}, data.cards[id].name))))) : null,
+      h("div.buttons", {}, button("Continue", () => opponents(), "main big"), button("Duel again", () => fight(o)), button("Go to the shop", () => shop()), r.recordButton))));
     root.querySelector(".act").focus();
   }
   const stars = (deck) => [...deck.main, ...deck.extra].map((id) => data.cards[id]).filter(isMonster).sort((a, b) => b.atk - a.atk || b.def - a.def).slice(0, 3);
@@ -146,16 +143,18 @@ export function campaign(shell) {
     };
     // The newest era comes first.
     const eras = Object.keys(C.ERAS).map(Number).filter((era) => C.eraOpen(data, save, era)).reverse();
-    page("Shop", "Shop",
+    const offers = h("ul.list.offers", { "data-list": "shop" },
+      eras.flatMap((era) => [h("li.head", {}, h("h2", {}, C.ERAS[era])), ...boosters(era), specialOffer(era)]),
+      data.starters.some((s) => !save.starters.includes(s)) ? h("li.head", {}, h("h2", {}, "Starter decks")) : null,
+      data.starters.filter((s) => !save.starters.includes(s)).map((set) =>
+        offer(productArt(data, set, coverOf(set), "box"), nameOfStarter(set), "All 50 cards of the deck.", `Buy for ${dpText(C.STARTER_PRICE)}`, save.dp >= C.STARTER_PRICE, () => { if (C.buyStarter(data, save, set)) { remember(); shop(); } })));
+    // The cards from a pack take the place of the shelves until they are put away.
+    page("shop", "Shop",
       pulls ? h("section.pulls", { "aria-label": "Cards from your pack" }, h("h2", {}, `From ${opened.set}`),
-        h("ul.cards", {}, pulls.map((p) => tile(p.id, p.tier ? `${C.TIERS[p.tier].label}${p.isNew ? ", new" : ""}` : "new", () => read(box, p.id), p.isNew ? "new" : ""))),
+        h("ul.cards.list", { "data-list": "pulls" }, pulls.map((p) => tile(p.id, p.tier ? `${C.TIERS[p.tier].label}${p.isNew ? ", new" : ""}` : "new", () => read(box, p.id), p.isNew ? "new" : ""))),
         h("div.buttons", {}, h("button.act.main", { type: "button", id: "again", disabled: save.dp < C.PACK_PRICE || (!opened.code && !leftIn(opened.era)), onclick: () => open(opened) }, `Open another for ${dpText(C.PACK_PRICE)}`), button("Done", () => shop())),
-        box) : null,
-      eras.flatMap((era) => [h("h2.era", {}, C.ERAS[era]), h("ul.offers", {}, boosters(era), specialOffer(era))]),
-      h("h2", {}, "Starter decks"),
-      h("ul.offers", {}, data.starters.filter((s) => !save.starters.includes(s)).map((set) =>
-        offer(productArt(data, set, coverOf(set), "box"), nameOfStarter(set), "All 50 cards of the deck.", `Buy for ${dpText(C.STARTER_PRICE)}`, save.dp >= C.STARTER_PRICE, () => { if (C.buyStarter(data, save, set)) { remember(); shop(); } }))));
-    if (pulls) { root.querySelector("#again").focus({ preventScroll: true }); root.querySelector(".pulls").scrollIntoView(); }
+        box) : offers);
+    if (pulls) root.querySelector("#again").focus({ preventScroll: true });
   }
 
   // ---- Collection ------------------------------------------------------------------------------
@@ -173,13 +172,13 @@ export function campaign(shell) {
         tier && owned < limit ? h("button.act", { type: "button", id: "buy", disabled: save.dp < C.TIERS[tier].buy, onclick: () => { if (C.buyCard(data, save, id)) { remember(); collection(set, id); } } }, `Buy for ${dpText(C.TIERS[tier].buy)}`)
           : tier ? null : h("p.quiet", {}, C.allExtras(data).includes(id) ? "Not sold alone. Win it, or find it in the special pack." : "Not for sale until its pack is in the shop."));
     };
-    page("Collection", "Collection",
+    page("collection", "Collection",
       h("p.lead", {}, `${have} of ${total} cards. ${here.have} of ${here.total} in this set.`),
       h("div.filters", {},
         h("label", {}, "Set ", h("select", { id: "set", onchange: (e) => collection(e.target.value) }, shelves().map((s) => h("option", { value: s, selected: s === set }, s)))),
         h("button.act", { type: "button", disabled: !sale.count, onclick: () => { C.sellSpares(data, save); remember(); collection(set); } }, sale.count ? `Sell ${sale.count} spare cards for ${dpText(sale.dp)}` : "No spare cards")),
-      box,
-      h("ul.cards", {}, shelf(set).sort(order).map((id) => tile(id, save.owned[id] ? `×${save.owned[id]}` : "missing", () => show(id), save.owned[id] ? "" : "missing"))));
+      h("div.browse", {}, box,
+        h("ul.cards.list", { "data-list": `set-${set}` }, shelf(set).sort(order).map((id) => tile(id, save.owned[id] ? `×${save.owned[id]}` : "missing", () => show(id), save.owned[id] ? "" : "missing")))));
     if (chosen) show(chosen);
   }
 
@@ -201,20 +200,20 @@ export function campaign(shell) {
     };
     const counted = (list) => [...list.reduce((m, id) => m.set(id, (m.get(id) ?? 0) + 1), new Map())].sort(([a], [b]) => order(a, b));
     const problems = C.deckProblems(data, save);
-    const spare = h("ul.cards", { id: "spare", "aria-label": "Cards not in your deck" });
+    const spare = h("ul.cards.list", { id: "spare", "data-list": "spare", "aria-label": "Cards not in your deck" });
     const list = () => spare.replaceChildren(...Object.keys(save.owned).map(Number)
       .filter((id) => save.owned[id] > C.inDeck(save, id) && (!view.kind || data.cards[id].type & view.kind) && data.cards[id].name.toLowerCase().includes(view.search.trim().toLowerCase()))
       .sort(order).map((id) => tile(id, `×${save.owned[id] - C.inDeck(save, id)}`, () => show(id))));
-    page("Deck", "Your deck",
+    const filters = h("div.filters", {},
+      h("label", {}, "Show ", h("select", { id: "kind", onchange: (e) => { view.kind = +e.target.value; list(); } }, [["everything", 0], ["monsters", 1], ["Spells", 2], ["Traps", 4]].map(([name, bit]) => h("option", { value: bit, selected: view.kind === bit }, name)))),
+      h("input", { type: "search", "aria-label": "Find a card by name", placeholder: "Find a card", value: view.search, oninput: (e) => { view.search = e.target.value; list(); } }));
+    page("deck", "Deck construction",
       h("p.lead", { id: "deck-count" }, `${save.deck.main.length} cards in the Main Deck (${C.DECK_MIN} to ${C.DECK_MAX}), ${save.deck.extra.length} in the Extra Deck (up to ${C.EXTRA_MAX}).`),
       problems.length ? h("ul.warn", { role: "alert" }, problems.map((p) => h("li", {}, p))) : null,
-      box,
-      h("ul.cards", { id: "in-deck", "aria-label": "Cards in your deck" }, counted([...save.deck.main, ...save.deck.extra]).map(([id, n]) => tile(id, `×${n}`, () => show(id)))),
-      h("h2", {}, "Your other cards"),
-      h("div.filters", {},
-        h("label", {}, "Show ", h("select", { id: "kind", onchange: (e) => { view.kind = +e.target.value; list(); } }, [["everything", 0], ["monsters", 1], ["Spells", 2], ["Traps", 4]].map(([name, bit]) => h("option", { value: bit, selected: view.kind === bit }, name)))),
-        h("input", { type: "search", "aria-label": "Find a card by name", placeholder: "Find a card", value: view.search, oninput: (e) => { view.search = e.target.value; list(); } })),
-      spare);
+      h("div.browse", {}, box,
+        h("div.pile-of", {}, h("h2", {}, "In your deck"),
+          h("ul.cards.list", { id: "in-deck", "data-list": "in-deck", "aria-label": "Cards in your deck" }, counted([...save.deck.main, ...save.deck.extra]).map(([id, n]) => tile(id, `×${n}`, () => show(id))))),
+        h("div.pile-of", {}, h("h2", {}, "Your other cards"), filters, spare)));
     list();
     if (chosen) { show(chosen); box.querySelector("button:enabled")?.focus({ preventScroll: true }); }
   }
@@ -226,22 +225,26 @@ export function campaign(shell) {
     h("a", { href: url, download: "duel-campaign-save.json" }).click();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   };
-  function importSave() {
+  function importSave(then) {
     const note = h("p.quiet", { "aria-live": "polite" }, "Loading a file replaces the progress kept in this browser.");
     const pick = h("input", { type: "file", accept: ".json,application/json", "aria-label": "Save file", onchange: async (e) => {
-      try { save = C.parseSave(data, await e.target.files[0].text()); remember(); d.close(); opponents(); }
+      try { save = C.parseSave(data, await e.target.files[0].text()); remember(); d.close(); then(); }
       catch (error) { note.textContent = error instanceof SyntaxError ? "That file isn't a save from this game." : error.message; }
     } });
     const d = dialog("Load a save file", note, pick, h("div.buttons", {}, button("Close", () => d.close(), "main")));
   }
-  function saveMenu() {
-    const d = dialog("Save file", h("p", {}, "Your progress is kept in this browser. Download it to keep a copy or to move it to another device."),
-      h("div.buttons", {}, button("Download", () => download(JSON.stringify(save)), "main"), button("Load a file", () => { d.close(); importSave(); }),
-        button("Start over", (e) => {
-          if (!e.currentTarget.dataset.sure) { e.currentTarget.dataset.sure = 1; e.currentTarget.textContent = "Erase this campaign?"; return; }
-          d.close(); save = null; try { localStorage.removeItem(SAVE_KEY); } catch { /* nothing to remove */ } newGame();
-        }), button("Close", () => d.close())));
+  // What the settings panel offers for the saved campaign. `redraw` shows the panel again after a change.
+  function saveControls(redraw) {
+    if (!save) load();
+    const keep = button("Download", () => download(JSON.stringify(save))), over = button("Start over", (e) => {
+      if (!e.currentTarget.dataset.sure) { e.currentTarget.dataset.sure = 1; e.currentTarget.textContent = "Erase this campaign?"; return; }
+      save = null; try { localStorage.removeItem(SAVE_KEY); } catch { /* nothing to remove */ } redraw();
+    });
+    keep.disabled = over.disabled = !save;
+    return [h("p.quiet", {}, save ? "Your progress is kept in this browser. Download it to keep a copy or to move it to another device." : "No campaign is saved in this browser."),
+      stored ? null : h("p.warn", { role: "alert" }, "This browser won't keep your progress."),
+      h("div.buttons", {}, keep, button("Load a file", () => importSave(redraw)), over)].filter(Boolean);
   }
 
-  return () => { if (!save) load(); if (save) opponents(); else newGame(); };
+  return { enter: () => { if (!save) load(); if (save) menu(); else newGame(); }, saveControls };
 }

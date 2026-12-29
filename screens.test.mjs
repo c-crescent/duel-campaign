@@ -41,12 +41,18 @@ async function open(options, file = "out/index.html") {
   await page.goto(pathToFileURL(file).href);
   return { page, errors };
 }
+const press = (page, ...names) => names.reduce((done, name) => done.then(() => page.getByRole("button", { name, exact: true }).click()), Promise.resolve());
+const freeDuel = (page) => press(page, "Free Duel", "Starter Decks");
+// The menus fit the window: whatever scrolls is a list, and nothing is wider than its box.
+const overflowing = (page) => page.evaluate(() => [...document.querySelectorAll("html, .shell, .ribbon, .menu, .panel, .panel-body, .list")]
+  .filter((e) => e.scrollWidth > e.clientWidth + 1 || (!e.classList.contains("list") && e.scrollHeight > e.clientHeight + 1)).map((e) => e.className));
 const record = async (page, press) => { const [file] = await Promise.all([page.waitForEvent("download"), press()]); return loadRecord(readFileSync(await file.path(), "utf8")); };
 
 for (const [name, deck, rival, options] of [["computer", "Joey", "Pegasus", { viewport: { width: 1280, height: 800 } }], ["phone", "Pegasus", "Joey", { reducedMotion: "reduce", viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]])
   test(`a whole duel on a ${name}, and its record replays to the same result`, { timeout: 90000 }, async () => {
     const { page, errors } = await open(options);
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, "the deck choice scrolls sideways");
+    await freeDuel(page);
+    assert.deepEqual(await overflowing(page), [], "the deck choice");
     await page.getByRole("button", { name: `Play ${deck}`, exact: true }).click();
     await page.locator("#rival").selectOption({ label: rival });
     await page.getByRole("button", { name: "Start the duel" }).click();
@@ -83,6 +89,7 @@ async function dragger(page, touch) {
 for (const [name, touch, options] of [["a mouse", false, { viewport: { width: 1280, height: 800 } }], ["a finger", true, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]])
   test(`cards can be dragged with ${name} to Summon, Set and attack`, { timeout: 120000 }, async () => {
     const { page, errors } = await open(options), drag = await dragger(page, touch), done = new Set();
+    await freeDuel(page);
     await page.getByRole("button", { name: "Play Yugi Evolution", exact: true }).click(); // the strongest deck against the weakest, to get to attack
     await page.locator("#rival").selectOption({ label: "Pegasus" });
     await page.getByRole("button", { name: "Start the duel" }).click();
@@ -161,7 +168,7 @@ for (const [name, touch, options] of [["a mouse", false, { viewport: { width: 12
 for (const [era, button] of ["Duel Monsters", "GX", "5D's"].entries())
   test(`a whole duel with random ${button} decks, and its record replays to the same result`, { timeout: 90000 }, async () => {
     const { page, errors } = await open(era === 1 ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : { viewport: { width: 1280, height: 800 } });
-    await page.getByRole("button", { name: button, exact: true }).click();
+    await press(page, "Free Duel", "Random Decks", button);
     assert.ok(await page.locator("dialog ul.cards li").count() >= 40);
     await page.locator("dialog").getByRole("button", { name: "Start the duel" }).click();
     let over = false;
@@ -177,6 +184,7 @@ for (const [era, button] of ["Duel Monsters", "GX", "5D's"].entries())
 
 test("the deck choice lists every card, and never leaves both sides with a deck by accident", async () => {
   const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
+  await freeDuel(page);
   await page.locator("section.choice", { hasText: "Joey" }).getByRole("button", { name: "See the cards" }).click();
   assert.equal(await page.locator("dialog ul.cards li").count(), 50);
   await page.locator("dialog").getByRole("button", { name: "Thousand Dragon", exact: true }).click();
@@ -190,6 +198,7 @@ test("the deck choice lists every card, and never leaves both sides with a deck 
 test("the notice of what the computer does stays off the board", { timeout: 60000 }, async () => {
   for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
     const { page, errors } = await open({ viewport });
+    await freeDuel(page);
     await page.getByRole("button", { name: "Start the duel" }).click();
     await page.locator(".callout").evaluate((el) => { el.textContent = "CPU activates The Inexperienced Spy"; el.hidden = false; });
     const [notice, board, held] = await Promise.all([".callout", ".board", ".rival-hand"].map((s) => page.locator(s).boundingBox()));
@@ -198,8 +207,9 @@ test("the notice of what the computer does stays off the board", { timeout: 6000
   }
 });
 
-test("a record can be saved during a duel, and giving up returns to the start", { timeout: 60000 }, async () => {
+test("a record can be saved during a duel, and giving up returns to the deck choice", { timeout: 60000 }, async () => {
   const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
+  await freeDuel(page);
   await page.getByRole("button", { name: "Start the duel" }).click();
   await page.locator(".near button, .dock .buttons button, .phases button:enabled").first().waitFor();
   await page.locator("#menu").click();
@@ -220,6 +230,7 @@ test("the page survives an engine that never returns", { timeout: 60000 }, async
   const file = join(mkdtempSync(join(tmpdir(), "duel-")), "frozen.html"); // not in out/, which gets published
   writeFileSync(file, planted);
   const { page, errors } = await open({ viewport: { width: 390, height: 844 } }, file);
+  await freeDuel(page);
   const freeze = async () => {
     await page.getByRole("button", { name: /Start the duel|Duel again/ }).click();
     const end = page.getByRole("button", { name: "End this duel" });
@@ -245,6 +256,7 @@ for (const [name, allowed, starts] of [["no workers", "'wasm-unsafe-eval'", true
     const file = join(mkdtempSync(join(tmpdir(), "duel-")), "viewer.html");
     writeFileSync(file, readFileSync("out/index.html", "utf8").replace("<head>", `<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; script-src 'unsafe-inline' ${allowed}">`));
     const { page } = await open({ viewport: { width: 1280, height: 800 } }, file);
+    await freeDuel(page);
     await page.getByRole("button", { name: "Start the duel" }).click();
     if (!starts) return assert.match(await page.locator(".result p").innerText(), /blocks the duel engine.*open it in a browser/);
     let over = false;
@@ -257,15 +269,13 @@ for (const [name, allowed, starts] of [["no workers", "'wasm-unsafe-eval'", true
 for (const [name, options] of [["computer", { viewport: { width: 1280, height: 800 } }], ["phone", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]])
   test(`the campaign on a ${name}: duel, earn DP, open a pack, change the deck, and keep it all`, { timeout: 120000 }, async () => {
     const { page, errors } = await open(options);
-    const sideways = () => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
-    const tab = (label) => page.locator(".camp-top nav").getByRole("button", { name: label, exact: true }).click();
+    const tab = (label) => page.locator(".menu").getByRole("button", { name: label, exact: true }).click();
     const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("ygo-campaign-save")));
-    await page.getByRole("button", { name: "Play the campaign" }).click();
-    await page.getByRole("button", { name: "Start with Yugi", exact: true }).click();
+    await press(page, "Campaign", "Start with Yugi");
     const first = data.opponents.filter((o) => o.era === 1).length; // later eras are still closed
     assert.equal(await page.locator("[data-opponent]").count(), first);
     assert.equal(await page.locator("[data-opponent].locked").count(), first - 2);
-    assert.equal(await sideways(), false, "the opponents scroll sideways");
+    assert.deepEqual(await overflowing(page), [], "the opponents");
 
     await page.getByRole("button", { name: "Duel Pim" }).click();
     let over = false;
@@ -283,15 +293,15 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     await page.locator(".pulls ul.cards button").first().click();
     assert.ok(await page.locator(".pulls .read-card h3").innerText());
     assert.equal((await saved()).dp, before - 100);
-    assert.equal(await sideways(), false, "the shop scrolls sideways");
+    assert.deepEqual(await overflowing(page), [], "the shop");
 
     await tab("Collection");
     assert.equal(await page.locator("ul.cards li").count(), data.sets["Legend of Blue Eyes White Dragon"].length);
     await page.locator("ul.cards li.missing button").first().click();
     assert.match(await page.locator(".read-card").innerText(), /You own 0/);
-    assert.equal(await sideways(), false, "the collection scrolls sideways");
+    assert.deepEqual(await overflowing(page), [], "the collection");
 
-    await tab("Deck");
+    await tab("Deck Construction");
     const deck = (await saved()).deck.main.length;
     await page.locator("#in-deck button").first().click();
     await page.getByRole("button", { name: "Take out" }).click();
@@ -300,23 +310,28 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     assert.equal((await saved()).deck.main.length, deck);
     await page.getByRole("searchbox").fill("zzz");
     assert.equal(await page.locator("#spare li").count(), 0);
-    assert.equal(await sideways(), false, "the deck editor scrolls sideways");
+    assert.deepEqual(await overflowing(page), [], "the deck editor");
 
     const keep = await saved();
     await page.reload();
-    await page.getByRole("button", { name: "Play the campaign" }).click();
+    await press(page, "Campaign");
     assert.equal(await page.locator("#dp").innerText(), `${keep.dp.toLocaleString("en")} DP`);
-    await page.getByRole("button", { name: "Free duel" }).click();
-    await page.getByRole("button", { name: "Start the duel" }).waitFor();
+    // The panel closes on Escape, the settings hold the save, and Back leads to the main menu.
+    await tab("Shop");
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator(".panel").count(), 0);
+    await press(page, "Back", "Settings");
+    assert.equal(await page.getByRole("button", { name: "Download", exact: true }).isEnabled(), true);
+    assert.deepEqual(await overflowing(page), [], "the settings");
     assert.deepEqual(errors, []);
   });
 
 test("a saved campaign this version can't read is kept, not written over", { timeout: 60000 }, async () => {
   const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
   await page.evaluate(() => localStorage.setItem("ygo-campaign-save", '{"version":99}'));
-  await page.getByRole("button", { name: "Play the campaign" }).click();
+  await press(page, "Campaign");
   assert.match(await page.getByRole("alert").innerText(), /can't read your saved campaign/);
-  await page.getByRole("button", { name: "Start with Yugi", exact: true }).click();
+  await press(page, "Start with Yugi");
   assert.equal(await page.evaluate(() => localStorage.getItem("ygo-campaign-save-unreadable")), '{"version":99}');
   assert.deepEqual(errors, []);
 });

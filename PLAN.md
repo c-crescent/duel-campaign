@@ -38,6 +38,7 @@ All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,21
 - No separate full-pool test (29 December 2026).
 - The duel screen (29 December 2026): cards can be dragged, and a card dropped on the board shows its choices there. Phases are a fixed vertical list to the right of the board, life points are to its left with the computer on top, and nothing sits between the two halves. The board is centred, with the card preview on the left and the log on the right. 0.2 waits for this. No lines that tell the player what to do next; a prompt appears only when the game needs a specific choice. Buttons that belong to a card, Confirm included, sit beside that card. Nothing covers the board to announce a move: a small strip over the bottom of the computer's hand does that. Every panel and dialog is dark.
 - Animations (29 December 2026): draw, Set, Normal Summon, Special Summon, Spell, Trap, destroyed, banished, returned to hand or deck, flipped face-up, changed position.
+- Menus and theme (29 December 2026): sleek and minimal, after the owner's reference picture (slate, pale steel, a teal accent, cut corners). The main menu is Campaign, Free Duel and Settings. Campaign and Free Duel use the same layout with a ribbon at the top naming the mode; Campaign holds Duel, Deck Construction, Shop and Collection. A menu's screens slide in from the left and the menu stays on the right. Only lists scroll.
 
 ## Working assumptions (made by Claude; the owner can change any of them)
 - "Three eras" means Duel Monsters, GX and 5D's. A card belongs to the era of its first booster, or of its first TCG product if it was never in a booster. GX starts at The Lost Millennium, 5D's at the 2008 starter deck.
@@ -49,6 +50,7 @@ All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,21
 - Ultimate and Gold Rares count as Ultra Rares, and Ghost Rares as Secret Rares. A pack from a set without the rarity it rolled gives the next one down.
 - Deck limits in era 1: EDOPro's April 2005 Goat list, but cards forbidden there are allowed at 1 copy.
 - Images are linked from YGOResources (small, blank text box), so the interface must show card text itself.
+- Menus (29 December 2026): Free Duel holds Starter Decks and Random Decks. Settings holds the duel options and the campaign save file. On a narrow window the menu moves to the bottom, and the panel takes the space above it.
 
 ## Scope
 | Era | Boosters | Booster cards | Other cards | Total | Engine rules |
@@ -167,7 +169,7 @@ Order: follow the road map above. B and D can run beside E.
 ## Workstream briefs
 Each can be a separate chat in this project. Start it with: "Read PLAN.md and README.md, then take workstream X."
 
-**E. Interface** (ui.js, duel-ui.js, motion.js, icons.js, card-ui.js, index.html, style.css)
+**E. Interface** (ui.js, menu-ui.js, duel-ui.js, motion.js, icons.js, card-ui.js, index.html, style.css)
 - Built: starter choice, duel, result. Still to build: opponent ladder, shop, pack opening, collection, deck editor.
 - Duel: `hostDuel` in duel-host.js runs `createDuel` and the CPU player in a Web Worker. The human's `ask` returns a promise that settles on a click. Use `context.view` for drawing; never query the engine for hidden cards.
 - Dragging gives the same answers as clicking. `dropsFor()` in duel-ui.js says where a card can go, and `planned()` answers the engine's follow-up questions (zone, Tribute, target) from where it was dropped.

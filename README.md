@@ -7,10 +7,10 @@ A single-player Yu-Gi-Oh! game that runs in your browser. It is one duel at a ti
 The goal is a full campaign: start with a starter deck, win duels, open packs, complete the collection. [PLAN.md](PLAN.md) has the road map and [CHANGELOG.md](CHANGELOG.md) says what each version contains.
 
 ## The campaign
-Press **Play the campaign** and choose a starter deck. Beat opponents to earn DP, spend it on booster packs or single cards, and build a stronger deck. There are three chapters, Duel Monsters, GX and 5D's, with 40 opponents and 39 boosters that open as you win. Cards that never came in a booster are won from opponents or found in a special pack, so every card can be collected. Your progress is kept in this browser; **Save file** downloads a copy.
+Press **Campaign** and choose a starter deck. The campaign's menu has **Duel**, **Deck Construction**, **Shop** and **Collection**. Beat opponents to earn DP, spend it on booster packs or single cards, and build a stronger deck. There are three chapters, Duel Monsters, GX and 5D's, with 40 opponents and 39 boosters that open as you win. Cards that never came in a booster are won from opponents or found in a special pack, so every card can be collected. Your progress is kept in this browser; **Settings** on the main menu downloads a copy, loads one or starts over.
 
 ## How to play
-1. Choose your deck, and the deck the computer plays. The decks are the ones sold at the time, so some are stronger than others; each shows its strength. **See the cards** lists every card in a deck with its text.
+1. Press **Free Duel**, then **Starter Decks**. Choose your deck, and the deck the computer plays. The decks are the ones sold at the time, so some are stronger than others; each shows its strength. **See the cards** lists every card in a deck with its text.
 2. Press **Start the duel**. Who goes first is random. Both sides start with 8000 life points and 5 cards.
 3. When it's your move, the cards you can use have a thin outline. Drag one from your hand to a zone, and it asks what you want: Summon or Set a monster, Activate or Set a Spell or Trap. Drag your monster onto a target to attack, or onto the computer's life points when it has no monsters. Choosing a card and pressing a button does the same.
 4. The list to the right of the board shows every phase of the turn. The ones you can move to now are outlined: **Battle**, **Main 2**, **End turn**.
@@ -18,7 +18,7 @@ Press **Play the campaign** and choose a starter deck. Beat opponents to earn DP
 
 You win when the computer's life points reach 0 or it has to draw from an empty deck. The same goes for you. The rules are those of 2005, before Synchro, Xyz, Pendulum and Link Monsters. Duels with GX or 5D's cards use the rules of 2008, which add Synchro Monsters.
 
-**Random decks.** At the bottom of the start screen, choose Duel Monsters, GX or 5D's. Both sides get a random deck of that era's cards. Look through yours, deal again if you like, and start the duel.
+**Random decks.** Press **Free Duel**, then **Random Decks**, and choose Duel Monsters, GX or 5D's. Both sides get a random deck of that era's cards. Look through yours, deal again if you like, and start the duel.
 
 Good to know:
 - **Fast duels** in the menu shortens the animations. They're off if your device asks for reduced motion.
@@ -71,7 +71,8 @@ Every pull request is tested by `.github/workflows/test.yml`. Each push to `main
 | bot.js | CPU player. Only sees its own view of the duel |
 | engine-worker.js, duel-host.js | Run the engine and CPU player off the screen's thread, so the page can end a duel the engine is stuck in |
 | campaign.js | Save data, currency, pack pulls, unlocks, deck rules. No interface code |
-| ui.js | Deck choice, menu and result screens. Entry point of the page |
+| ui.js | Main menu, free duels, settings and result screens. Entry point of the page |
+| menu-ui.js | The menu layout: the menu on the right and the panel that slides in beside it |
 | campaign-ui.js | The campaign screens: opponents, shop, collection, deck editor and save files |
 | duel-ui.js | Duel screen: draws the player's view, turns clicks and drags into answers for the engine |
 | motion.js | Card animations: one recipe for each thing that can happen to a card |

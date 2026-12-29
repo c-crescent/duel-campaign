@@ -28,7 +28,7 @@ const TRAVELS = new Set(["draw", "set", "destroy", "banish", "return", "tribute"
 const at = (p, scale = 1, more = {}) => ({ translate: `${p.x}px ${p.y}px`, scale, rotate: `${p.turn}deg`, ...more });
 const between = (a, b, t, lift = 0) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t - lift, turn: a.turn + (b.turn - a.turn) * t });
 const OUT = "cubic-bezier(.2,.8,.3,1)";
-const GOLD = "#ffe08a", MINT = "#7df5d3", TEAL = "#3fe0c5", PINK = "#ff6fb8", VIOLET = "#a78bfa";
+const GOLD = "#ffe08a", MINT = "#16d3a0", TEAL = "#3fe0c5", PINK = "#ff6fb8", VIOLET = "#a78bfa";
 const ring = (p, tone, delay = 0, ms = 420, shape = "ring") => ({ shape, tone, at: p, size: [2.3, 2.3], frames: [{ scale: 0.35, opacity: 1 }, { scale: 1, opacity: 0 }], delay, ms });
 const lifted = (p, up) => [at(p), at(p, up, { offset: 0.35 }), at(p, up, { offset: 0.6 }), at(p)];
 
