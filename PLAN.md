@@ -7,8 +7,9 @@ Last updated: 29 December 2026.
 Single-player, in the browser, free and open source. No online play.
 Loop: pick a starter deck -> duel CPU opponents -> earn DP -> open packs -> improve the deck -> face stronger opponents -> complete the collection.
 
-## MVP 0.1 (current target)
-Decided by the owner on 29 December 2026: a few playable decks (the old Yugi and Kaiba starter decks) and a working CPU player.
+## MVP 0.1 (released 29 December 2026)
+The owner marked it as released. CHANGELOG.md lists what it contains; the next target is 0.2.
+Scope decided by the owner on 29 December 2026: a few playable decks (the old Yugi and Kaiba starter decks) and a working CPU player.
 
 - In: choose a deck, choose which deck the CPU plays, duel, see the result.
 - After 0.1: opponent ladder, DP, shop, packs, collection, deck editor and saved progress. Their rules already work in campaign.js; they have no screens. Nothing in 0.1 depends on them.
@@ -65,7 +66,7 @@ Each version is playable. Card counts are cumulative.
 
 | Version | What the player gets | Cards | Done when |
 |---|---|---|---|
-| **0.1** Two decks | Yugi or Kaiba against the CPU | 87 | Built. The owner has playtested it |
+| **0.1** Two decks | Yugi or Kaiba against the CPU | 87 | Released 29 December 2026 |
 | **0.2** Solid duels | The other era 1 starter decks: Joey, Pegasus, Yugi Evolution, Kaiba Evolution | 195 | The engine and CPU problems below are fixed, and 2,000 random duels from the full pool all finish |
 | **0.3** The campaign | Opponent ladder, DP, shop, packs, collection, deck editor, saved progress. LOB to PSV, 8 opponents | About 550 | A person goes from starter deck to beating The Curator, with progress saved |
 | **0.4** Duel Monsters complete | The other 10 boosters and 205 other cards, about 12 more opponents | 1,620 | Every era 1 card can be obtained. The CPU uses Fusion and Ritual Monsters |
@@ -113,7 +114,7 @@ What to build, in order:
 | B | CPU player | Working; simple rules of thumb with a skill setting. Battle loops fixed | 0.4: Fusion and Ritual. 0.6: Synchro |
 | C | Campaign logic | Working: saves, packs, unlocks, shop, deck checks | 0.3: grind target and economy (see Risks) |
 | D | Content, era 1 | First 4 of 14 boosters, 2 starters, 8 opponents | 0.4: remaining 10 boosters and 205 other cards |
-| E | Interface | MVP 0.1 built: deck choice, duel and result. Playable by a person | Owner playtest, then the campaign screens |
+| E | Interface | 0.1 released: deck choice, duel and result | 0.3: the campaign screens |
 | F | Content, eras 2 and 3 | Not started | 0.5 and 0.6 |
 
 Order: follow the road map above. B and D can run beside E.

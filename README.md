@@ -1,9 +1,36 @@
 # Duel campaign (working title)
 
-Single-player browser Yu-Gi-Oh! campaign: start with a starter deck, win duels, open packs, complete the collection.
-Rules come from EDOPro's engine (`ocgcore-wasm`). Licence: AGPL-3.0-or-later. Unofficial; card names, text and art belong to Konami and its partners.
+A single-player Yu-Gi-Oh! game that runs in your browser. Version 0.1 is one duel at a time: pick the 2002 Yugi or Kaiba starter deck and play it against the computer.
 
-## Setup
+**[Play it here](https://c-crescent.github.io/duel-campaign/).** There is nothing to install and no account. It works on a computer or a phone.
+
+The goal is a full campaign: start with a starter deck, win duels, open packs, complete the collection. [PLAN.md](PLAN.md) has the road map and [CHANGELOG.md](CHANGELOG.md) says what each version contains.
+
+## How to play
+1. Choose your deck, and the deck the computer plays. **See the cards** lists every card in a deck with its text.
+2. Press **Start the duel**. Who goes first is random. Both sides start with 8000 life points and 5 cards.
+3. When it's your move, the cards you can use are outlined. Choose one to read it and see what it can do: Summon, Set, Activate, Attack and so on.
+4. The buttons under the board move the turn on: **Battle Phase**, **Main Phase 2**, **End turn**.
+5. When the computer does something your cards can answer, the game asks if you want to respond.
+
+You win when the computer's life points reach 0 or it has to draw from an empty deck. The same goes for you. The rules are those of 2005, before Synchro, Xyz, Pendulum and Link Monsters.
+
+Good to know:
+- Choose any card you can see to read it. Choose a Graveyard to look through it.
+- **Menu** holds the duel log, faster duels, a setting to be asked at every chance to respond, and **Give up**.
+- The game picks card zones for you.
+- Your deck choice and settings are remembered. A duel is not: closing or reloading the page ends it.
+- Card pictures come from the internet. Without them the game draws its own cards and still works.
+
+### Reporting a problem
+Press **Save duel record** in the menu or on the result screen, then [open an issue](https://github.com/c-crescent/duel-campaign/issues) and attach the file. It holds both decks and every choice made, so the duel can be replayed exactly.
+
+If a duel freezes, the page offers to end it after about 5 seconds. You can still save the record.
+
+## For developers
+Rules come from EDOPro's engine (`ocgcore-wasm`).
+
+### Setup
 Needs Git, Bash and Node 22 or newer.
 
     npm install
@@ -16,12 +43,18 @@ Needs Git, Bash and Node 22 or newer.
     ./setup.sh       # once: downloads the card files the game uses (about 16 MB) into .sources/, rebuilds data.json
     npm run data     # after each content change; fetches scripts for new cards. Commit the new data.json
 
-## Hosting
+### Hosting
 Every pull request is tested by `.github/workflows/test.yml`. Each push to `main` is tested, built and published to https://c-crescent.github.io/duel-campaign/ by `.github/workflows/pages.yml`.
 
-## Files
+### Releasing
+1. Set `version` in package.json (and run `npm install` to update package-lock.json), add the version to CHANGELOG.md and update PLAN.md.
+2. Merge to `main` and wait for the Pages workflow to pass.
+3. Create a GitHub release from that commit, tagged `v` and the version in PLAN.md, such as `v0.1`. Use the changelog entry as its notes and attach `out/index.html`, built from the tag.
+
+### Files
 | File | Role |
 |---|---|
+| PLAN.md, CHANGELOG.md | Scope, decisions, road map and status; what each version contains |
 | card-pool.csv | Checklist of the 4,514 TCG cards released before YF01. Not read by the game yet |
 | campaign-data.mjs | Content: packs, opponents, decks, rewards. Edit this to add content |
 | build-data.mjs | Checks content; exports cards, scripts, set lists and image links to data.json |
@@ -38,4 +71,7 @@ Every pull request is tested by `.github/workflows/test.yml`. Each push to `main
 | screens.test.mjs | Plays whole duels on the built page at computer and phone size |
 | replay.mjs | Replays a duel record saved from the game: `node replay.mjs duel-123.json` |
 | build.mjs | Bundles everything into one HTML file |
-| .github/workflows/pages.yml | Tests, builds and publishes the site |
+| .github/workflows/ | test.yml tests pull requests; pages.yml tests, builds and publishes the site |
+
+## Licence
+The code is AGPL-3.0-or-later; see [LICENSE](LICENSE). This is an unofficial fan project. Card names, text and art belong to Konami and its partners.
