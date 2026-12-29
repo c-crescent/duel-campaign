@@ -15,7 +15,7 @@
 .deck-3 { --tile: #ec93bb; } .you-3 { --you: #b84379; } .cpu-3 { --rival: #b84379; }
 .deck-4 { --tile: #b09aea; } .you-4 { --you: #7553c4; } .cpu-4 { --rival: #7553c4; }
 .deck-5 { --tile: #86b4f0; } .you-5 { --you: #2f6bb8; } .cpu-5 { --rival: #2f6bb8; }
-* { box-sizing: border-box; min-width: 0; }
+*, ::before, ::after { box-sizing: border-box; } * { min-width: 0; }
 html, body, #app { height: 100%; }
 body { margin: 0; background: var(--table); color: var(--ink); font: 500 17px/1.45 "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif; overflow-x: clip; }
 h1, h2 { font-family: "Bowlby One", "Arial Black", sans-serif; font-weight: 400; line-height: 1.05; margin: 0; text-wrap: balance; }
@@ -146,7 +146,10 @@ dialog .log { max-height: 34dvh; }
 .drop-menu { position: fixed; z-index: 10; display: grid; gap: 5px; width: max-content; max-width: min(190px, calc(100vw - 16px)); }
 .drop-menu .act { flex-direction: column; gap: 1px; min-width: 88px; padding: 4px 10px 6px; font-size: 15px; background: var(--shadow); border-color: var(--line); box-shadow: 0 4px 12px #0009; }
 .drop-menu .act.main { background: var(--go); border-color: var(--go); color: var(--shadow); }
-.drop-menu .cancel { min-width: 0; width: 44px; justify-self: center; padding: 0; border-radius: 50%; }
+.near { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; z-index: 7; max-width: min(330px, calc(100vw - 16px)); } .near:empty { display: none; }
+.near .act { flex-direction: row; gap: 6px; padding: 6px 12px; } .near .act.main { min-width: 104px; }
+.near p { flex-basis: 100%; padding: 8px 12px; border-radius: 6px; background: var(--shadow); box-shadow: 0 0 0 2px var(--line); font-weight: 700; line-height: 1.2; text-align: center; }
+.drop-menu .cancel { min-width: 0; width: 44px; flex: none; justify-self: center; padding: 0; border-radius: 50%; }
 .hand, .rival-hand { --w: var(--hand); display: flex; gap: 8px; }
 .hand { padding: 8px 12px; min-height: calc(var(--w) * 1.45 + 16px); }
 /* A full hand overlaps instead of scrolling, so a sideways drag always moves the card. */

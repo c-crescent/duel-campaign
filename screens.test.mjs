@@ -19,14 +19,14 @@ function click(seed) {
   let s = seed;
   const roll = (n) => { s = (Math.imul(s, 48271) >>> 0) % 2147483647; return s % n; };
   if (document.querySelector("main.result")) return true;
-  const buttons = [...document.querySelectorAll(".dock .buttons button:not([disabled])")];
+  const buttons = [...document.querySelectorAll(".near button, .dock .buttons button:not([disabled])")];
   const confirm = buttons.find((b) => /^(Confirm|Tribute)$/.test(b.textContent));
   const useful = [...buttons.filter((b) => !/^(Back|Close pile|Cancel|End this duel)$/.test(b.textContent)), ...document.querySelectorAll(".phases button:not([disabled])")];
   const cards = [...document.querySelectorAll("button.card.can:not(.picked)")];
-  const choosing = buttons.some((b) => b.textContent === "Back");
+  const choosing = buttons.some((b) => b.ariaLabel === "Back");
   if (confirm) confirm.click();
   else if (!choosing && cards.length && (roll(10) < 7 || !useful.length)) cards[roll(cards.length)].click();
-  else if (choosing) buttons[roll(buttons.length - 1)].click(); // the last one is Back
+  else if (choosing) { const acts = [...document.querySelectorAll(".near button:not(.cancel)")]; acts[roll(acts.length)].click(); }
   else if (useful.length) useful[roll(useful.length)].click();
   return false;
 }
@@ -87,9 +87,9 @@ for (const [name, touch, options] of [["a mouse", false, { viewport: { width: 12
     await page.locator("#rival").selectOption({ label: "Pegasus" });
     await page.getByRole("button", { name: "Start the duel" }).click();
     const first = (kind, where = ".hand") => page.locator(`${where} .card.drags:has(.face${kind})`).first();
-    const monsters = ":not(.spell):not(.trap)", menu = page.locator(".drop-menu"), zone = (location, i) => page.locator(`[data-zone="${me}-${location}-${i}"]`);
+    const monsters = ":not(.spell):not(.trap)", menu = page.locator(".drop-menu:not(.near)"), zone = (location, i) => page.locator(`[data-zone="${me}-${location}-${i}"]`);
     let me;
-    for (let i = 1; done.size < 5 && i < 3000; i++) {
+    for (let i = 1; done.size < 6 && i < 3000; i++) {
       if (await page.locator("main.result").count()) await page.getByRole("button", { name: "Duel again" }).click();
       await page.waitForTimeout(5);
       if (await page.locator(".phase:enabled").count() === 0) { await page.evaluate(click, i * 7919); continue; }
@@ -115,16 +115,26 @@ for (const [name, touch, options] of [["a mouse", false, { viewport: { width: 12
         await zone(4, n).locator(".card").waitFor();
         done.add("summon"); continue;
       }
-      if (!done.has("set") && /Main/.test(phase) && await spell.count() && await empty(8) >= 0 && !await page.locator(".hand .card.drags:has(.face.spell) .name").filter({ hasText: /^(Sogen|Yami|Mountain|Umi|Forest|Wasteland)$/ }).count()) {
-        const n = await empty(8);
+      if (!done.has("set") && /Main/.test(phase) && await spell.count() && await empty(8) >= 0) {
+        const name = await spell.locator(".name").textContent(), field = Object.values(data.cards).find((c) => c.name === name).type & 0x80000;
+        const n = await empty(8), lands = field ? 5 : n; // a Field Spell finds its own zone
         await drag(spell, zone(8, n));
         const choices = await menu.locator("button").allInnerTexts();
         assert.ok(choices.every((t) => /^(Activate|Set|$)/.test(t)), choices.join());
         const set = menu.getByRole("button", { name: "Set", exact: true });
         if (!await set.count()) { await menu.getByRole("button", { name: "Cancel" }).click(); await page.evaluate(click, i * 7919); continue; }
         await set.click();
-        await zone(8, n).locator(".face.set").waitFor();
+        await zone(8, lands).locator(".face.set").waitFor();
         done.add("set"); continue;
+      }
+      if (!done.has("beside") && phase === "Main 1" && await page.locator(".hand .card.can").count()) { // choosing instead of dragging
+        const card = page.locator(".hand .card.can").first(), near = page.locator(".near");
+        await card.click();
+        const [c, n] = [await card.boundingBox(), await near.boundingBox()];
+        assert.ok(n.y + n.height <= c.y + 8 && c.y - n.y - n.height < 24 && Math.abs(n.x + n.width / 2 - c.x - c.width / 2) < 90, "the choices are beside the card");
+        await near.getByRole("button", { name: "Back" }).click();
+        assert.equal(await near.locator("button").count(), 0);
+        done.add("beside"); continue;
       }
       const attacker = first(monsters, ".board");
       if (phase === "Battle" && await attacker.count()) {
@@ -138,7 +148,7 @@ for (const [name, touch, options] of [["a mouse", false, { viewport: { width: 12
       const next = page.locator(".phase:enabled").first();
       done.add("phase"); await next.click();
     }
-    assert.deepEqual([...done].sort(), ["direct", "phase", "set", "summon", "target"]);
+    assert.deepEqual([...done].sort(), ["beside", "direct", "phase", "set", "summon", "target"]);
     assert.deepEqual(errors, []);
   });
 
@@ -157,7 +167,7 @@ test("the deck choice lists every card, and never leaves both sides with a deck 
 test("a record can be saved during a duel, and giving up returns to the start", { timeout: 60000 }, async () => {
   const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
   await page.getByRole("button", { name: "Start the duel" }).click();
-  await page.locator(".dock .buttons button, .phases button:enabled").first().waitFor();
+  await page.locator(".near button, .dock .buttons button, .phases button:enabled").first().waitFor();
   await page.locator("#menu").click();
   const saved = await record(page, () => page.getByRole("button", { name: "Save duel record" }).click());
   assert.equal(saved.decks.length, 2);

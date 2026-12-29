@@ -36,10 +36,11 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
   const dock = h("section.dock", { "aria-label": "Your move" }), status = h("p.status", { "aria-live": "polite" }), history = h("ol.log", { "aria-label": "Duel log", tabindex: 0 });
   const callout = h("button.callout", { type: "button", hidden: true, onclick: () => skipWait?.() });
   const seats = [h("div.seat.rival"), h("div.seat.you")], phases = h("nav.phases", { "aria-label": "Phases" }), stage = createStage({ settings });
+  const near = h("div.near.drop-menu", { role: "group", "aria-label": "Choices for this card" }); // buttons that belong to one card, shown beside it
   const screen = h("main.duel", {},
     info,
     h("div.table", {}, h("header.top", {}, h("h1", {}, `${you.name} against ${cpu.name}`), h("button.plain", { type: "button", id: "menu", onclick: () => openMenu({ log, surrender, record: duel.record }) }, "Menu")),
-      h("div.arena", {}, seats[0], rivalHand, board, seats[1], phases), callout), hand, dock, h("aside.story", {}, h("h2.log-title", {}, "Duel log"), history), stage.layer);
+      h("div.arena", {}, seats[0], rivalHand, board, seats[1], phases), callout), hand, dock, h("aside.story", {}, h("h2.log-title", {}, "Duel log"), history), near, stage.layer);
   root.replaceChildren(screen);
 
   // ---- Drawing -------------------------------------------------------------------------------
@@ -108,7 +109,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
     rivalHand.setAttribute("aria-label", `${cpu.name} holds ${plural(b.hand.length, "card")}`); rivalHand.setAttribute("role", "group");
     drawDock();
     if (focus) screen.querySelector(`button[data-key="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
-    if (inScreen && !screen.contains(document.activeElement)) (dock.querySelector("button, input") ?? screen.querySelector(".can") ?? phases.querySelector("button:enabled"))?.focus({ preventScroll: true });
+    if (inScreen && !screen.contains(document.activeElement)) (near.querySelector("button") ?? dock.querySelector("button, input") ?? screen.querySelector(".can") ?? phases.querySelector("button:enabled"))?.focus({ preventScroll: true });
   }
 
   // Every phase of the turn, top to bottom. The ones the player can move to now are buttons that work.
@@ -131,12 +132,14 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
 
   const button = (label, act, cls = "", sign = null) => h("button.act", { type: "button", class: cls, onclick: act }, sign ? icon(sign) : null, label);
   function drawDock() {
+    near.replaceChildren(); near.anchor = null;
     if (stuck) { // the engine has stopped talking to us
       status.textContent = "The duel has stopped responding. You can wait, or end it.";
       dock.replaceChildren(status, h("div.buttons", {}, button("End this duel", () => leave("stuck"), "main")));
       return;
     }
-    const rows = [], buttons = [];
+    const rows = [], buttons = [], beside = [];
+    let anchor = null;
     if (openPile) {
       const side = openPile.controller === me ? view.me : view.opp, list = side[{ [Loc.GRAVE]: "grave", [Loc.REMOVED]: "banished", [Loc.EXTRA]: "extra" }[openPile.location]].filter(Boolean);
       rows.push(h("div.strip", { role: "group", "aria-label": PILE[openPile.location][1] }, [...list].reverse().map((c) => cardButton(c))));
@@ -145,17 +148,32 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
     status.textContent = openPile && !prompt?.pick ? `${openPile.controller === me ? "Your" : `${cpu.name}'s`} ${PILE[openPile.location][1]}` : prompt?.message() ?? "";
     status.classList.toggle("unseen", !openPile && Boolean(prompt?.plain)); // the screen already shows it, so it is only for screen readers
     const acts = menu ? null : prompt?.actions?.get(selected); // a dropped card shows its choices where it was dropped
-    if (acts) buttons.push(...acts.map((a, i) => button(a.label, a.act, i ? "" : "main", a.icon)));
-    if (prompt?.pick) {
-      const p = prompt.pick;
-      const b = button(p.confirm ?? "Confirm", () => p.done([...p.chosen]), "main");
-      b.disabled = !p.valid([...p.chosen].map((k) => p.items.findIndex((x) => x.key === k)));
-      if (!p.instant) buttons.push(b);
-    }
-    if (acts) buttons.push(button("Back", () => { selected = null; showInfo(null); draw(); }));
-    else if (prompt) buttons.push(...prompt.buttons.map((b) => button(b.label, b.act, b.main ? "main" : "")));
+    const others = (prompt?.buttons ?? []).map((b) => button(b.label, b.act, b.main ? "main" : "")), p = prompt?.pick;
+    if (acts) {
+      anchor = selected;
+      beside.push(...acts.map((a, i) => button(a.label, a.act, i ? "" : "main", a.icon)), h("button.act.cancel", { type: "button", "aria-label": "Back", onclick: unselect }, icon("cancel")));
+    } else if (p?.chosen.size && (p.instant || p.valid([...p.chosen].map((k) => p.items.findIndex((x) => x.key === k))))) {
+      anchor = [...p.chosen].at(-1); // the last card picked
+      if (!p.instant) beside.push(button(p.confirm ?? "Confirm", () => p.done([...p.chosen]), "main"));
+      beside.push(...others);
+    } else if (prompt?.about && !openPile && cardAt(prompt.about)) {
+      anchor = prompt.about;
+      beside.push(h("p", {}, prompt.message()), ...others);
+      status.classList.add("unseen");
+    } else buttons.push(...others);
     if (openPile) buttons.push(button("Close pile", () => { openPile = null; draw(); }));
     dock.replaceChildren(status, ...rows, h("div.buttons", {}, buttons));
+    if (anchor && beside.length) { near.anchor = anchor; near.replaceChildren(...beside); placeNear(); }
+  }
+  const cardAt = (key) => dock.querySelector(`.card[data-key="${key}"]`) ?? screen.querySelector(`.card[data-key="${key}"]`);
+  // Beside the card, on the side away from the middle of the board, so the other cards stay free to choose.
+  function placeNear() {
+    const el = near.anchor && cardAt(near.anchor);
+    if (!el) return;
+    const q = (el.querySelector(".face, .back") ?? el).getBoundingClientRect(), tall = near.offsetHeight, wide = near.offsetWidth, [controller, location] = near.anchor.split("-").map(Number);
+    const over = dock.contains(el) || (location === Loc.HAND ? controller === me : controller !== me), top = over ? q.top - tall - 8 : q.bottom + 8;
+    near.style.left = `${Math.max(8, Math.min(q.x + q.width / 2 - wide / 2, innerWidth - wide - 8))}px`;
+    near.style.top = `${Math.max(8, Math.min(top, innerHeight - tall - 8))}px`;
   }
 
   function tapCard(key) {
@@ -196,9 +214,9 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
       });
       return out;
     }
-    if (c.location === Loc.HAND) (d.type & FIELD ? [5] : five).forEach((i) => {
-      if (i === 5 || !view.me.spells[i]) out.push({ el: at(me, Loc.SZONE, i), acts, plan: { place: [Loc.SZONE, i] } });
-    });
+    if (c.location === Loc.HAND && d.type & FIELD) { // it has one zone to go to, so a drop on any Spell zone means that one
+      for (const i of [5, ...five]) out.push({ el: at(me, Loc.SZONE, 5), hit: at(me, Loc.SZONE, i), acts, plan: { place: [Loc.SZONE, 5] } });
+    } else if (c.location === Loc.HAND) five.forEach((i) => { if (!view.me.spells[i]) out.push({ el: at(me, Loc.SZONE, i), acts, plan: { place: [Loc.SZONE, i] } }); });
     const equip = d.type & EQUIP && acts.filter((a) => a.kind === "activate");
     if (equip?.length) for (const t of [...view.me.monsters, ...view.opp.monsters]) if (t && !isFaceDown(t.position)) out.push({ el: at(t.controller, Loc.MZONE, t.sequence), acts: equip, now: equip.length === 1, plan: { target: cardKey(t) } });
     return out;
@@ -227,7 +245,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
   const nearest = (x, y) => {
     let best = null, least = 24; // pixels a drop may miss by
     for (const t of drag.drops) {
-      const q = t.el.getBoundingClientRect(), far = Math.hypot(Math.max(q.left - x, 0, x - q.right), Math.max(q.top - y, 0, y - q.bottom));
+      const q = (t.hit ?? t.el).getBoundingClientRect(), far = Math.hypot(Math.max(q.left - x, 0, x - q.right), Math.max(q.top - y, 0, y - q.bottom));
       if (far < least) { best = t; least = far; }
     }
     return best;
@@ -236,7 +254,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
     if (menu && !menu.contains(e.target)) { // leave the page's elements alone, so that this press can still become a click
       closeMenu(); dropGhost(); selected = null;
       for (const el of screen.querySelectorAll(".card.selected")) el.classList.remove("selected");
-      if (!dock.contains(e.target)) drawDock();
+      if (!dock.contains(e.target) && !near.contains(e.target)) drawDock();
     }
     const el = e.target.closest?.(".card.drags");
     if (el && !drag && e.button === 0 && e.isPrimary) drag = { el, key: el.dataset.key, id: e.pointerId, x: e.clientX, y: e.clientY, slack: e.pointerType === "mouse" ? 5 : 9 };
@@ -260,7 +278,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
     }
     moveGhost(e.clientX, e.clientY);
     const over = nearest(e.clientX, e.clientY);
-    if (over !== drag.over) { drag.over?.el.classList.remove("over"); over?.el.classList.add("over"); drag.over = over; if (over) showSigns(over.acts); }
+    if (over?.el !== drag.over?.el) { drag.over?.el.classList.remove("over"); over?.el.classList.add("over"); drag.over = over; if (over) showSigns(over.acts); }
   }
   const unmark = (d) => d.drops?.forEach((t) => t.el.classList.remove("drop", "over"));
   function release(e) {
@@ -357,7 +375,8 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
         m.selects.forEach((c, i) => act(c, activateLabel(c, m.selects), { type: R.SELECT_CHAIN, index: i }, "activate", "activate"));
         const buttons = m.selects.map((c, index) => { const t = activateLabel(c, m.selects).slice(8); return { label: `Activate ${nameOf(c)}${t}`, act: () => reply({ type: R.SELECT_CHAIN, index }) }; });
         if (!m.forced) buttons.push({ label: "Don't respond", main: true, act: () => reply({ type: R.SELECT_CHAIN, index: null }) });
-        return { actions, buttons, message: () => (m.forced ? "Choose which effect goes first." : `${lastEvent ? `${lastEvent}. ` : ""}Do you want to respond?`) };
+        // With one card to answer with, the question sits beside that card.
+        return { actions, buttons, about: m.selects.length === 1 ? cardKey(m.selects[0]) : null, message: () => (m.forced ? "Choose which effect goes first." : `${lastEvent ? `${lastEvent}. ` : ""}Do you want to respond?`) };
       }
       case M.SELECT_CARD: {
         const p = pick(m.selects, { max: m.max, valid: (x) => x.length >= Math.max(1, m.min) && x.length <= m.max, done: (x) => reply({ type: R.SELECT_CARD, indicies: x.sort((a, b) => a - b) }) });
@@ -383,7 +402,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
       }
       case M.SELECT_EFFECTYN: case M.SELECT_YESNO: {
         const type = m.type === M.SELECT_YESNO ? R.SELECT_YESNO : R.SELECT_EFFECTYN, asked = text(m.description, m) || (m.code ? `Use the effect of ${nameOf(m)}?` : "Use this effect?");
-        return { buttons: [{ label: "Yes", main: true, act: () => reply({ type, yes: true }) }, { label: "No", act: () => reply({ type, yes: false }) }], message: () => asked };
+        return { buttons: [{ label: "Yes", main: true, act: () => reply({ type, yes: true }) }, { label: "No", act: () => reply({ type, yes: false }) }], about: m.type === M.SELECT_EFFECTYN ? cardKey(m) : null, message: () => asked };
       }
       case M.SELECT_OPTION:
         return { buttons: m.options.map((o, index) => ({ label: text(o) || `Option ${index + 1}`, act: () => reply({ type: R.SELECT_OPTION, index }) })), message: () => hinted("Choose one") };
@@ -512,7 +531,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
     if (e.key === "Escape" && !document.querySelector("dialog[open]") && (drag?.moving || selected || openPile)) { cancelDrag(); unselect(); }
   };
   const on = (type, f, options = {}) => window.addEventListener(type, f, { signal: listening.signal, ...options });
-  on("keydown", keys); on("pointerdown", press); on("pointermove", move); on("pointerup", release); on("pointercancel", () => cancelDrag()); on("blur", () => cancelDrag());
+  on("keydown", keys); on("pointerdown", press); on("pointermove", move); on("pointerup", release); on("pointercancel", () => cancelDrag()); on("blur", () => cancelDrag()); on("resize", placeNear); on("scroll", placeNear, { capture: true });
   on("click", (e) => { if (swallow) { swallow = false; e.stopPropagation(); e.preventDefault(); } }, { capture: true });
   try {
     const r = await duel.run();

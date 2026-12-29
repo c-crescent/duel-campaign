@@ -24,7 +24,7 @@ Scope decided by the owner on 29 December 2026: a few playable decks (the old Yu
 - Starter decks stay as printed, although they are uneven. The deck choice shows each one's strength (29 December 2026).
 - The CPU in 0.2 should play sensibly. Deeper strategy waits for 0.4 (29 December 2026).
 - No separate full-pool test (29 December 2026).
-- The duel screen (29 December 2026): cards can be dragged, and a card dropped on the board shows its choices there. Phases are a fixed vertical list to the right of the board, life points are to its left with the computer on top, and nothing sits between the two halves. The board is centred, with the card preview on the left and the log on the right. 0.2 waits for this. No lines that tell the player what to do next; a prompt appears only when the game needs a specific choice.
+- The duel screen (29 December 2026): cards can be dragged, and a card dropped on the board shows its choices there. Phases are a fixed vertical list to the right of the board, life points are to its left with the computer on top, and nothing sits between the two halves. The board is centred, with the card preview on the left and the log on the right. 0.2 waits for this. No lines that tell the player what to do next; a prompt appears only when the game needs a specific choice. Buttons that belong to a card, Confirm included, sit beside that card.
 - Animations (29 December 2026): draw, Set, Normal Summon, Special Summon, Spell, Trap, destroyed, banished, returned to hand or deck, flipped face-up, changed position.
 
 ## Working assumptions (made by Claude; the owner can change any of them)
