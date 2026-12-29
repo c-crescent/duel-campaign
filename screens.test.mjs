@@ -310,3 +310,13 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     await page.getByRole("button", { name: "Start the duel" }).waitFor();
     assert.deepEqual(errors, []);
   });
+
+test("a saved campaign this version can't read is kept, not written over", { timeout: 60000 }, async () => {
+  const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
+  await page.evaluate(() => localStorage.setItem("ygo-campaign-save", '{"version":99}'));
+  await page.getByRole("button", { name: "Play the campaign" }).click();
+  assert.match(await page.getByRole("alert").innerText(), /can't read your saved campaign/);
+  await page.getByRole("button", { name: "Start with Yugi", exact: true }).click();
+  assert.equal(await page.evaluate(() => localStorage.getItem("ygo-campaign-save-unreadable")), '{"version":99}');
+  assert.deepEqual(errors, []);
+});

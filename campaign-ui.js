@@ -2,7 +2,7 @@
 import * as C from "./campaign.js";
 import { button, cardFace, dialog, h, isMonster, typeLine } from "./card-ui.js";
 
-const SAVE_KEY = "ygo-campaign-save";
+const SAVE_KEY = "ygo-campaign-save", LOST_KEY = "ygo-campaign-save-unreadable";
 
 // `shell` is what ui.js lends: the data, the page's root, how to leave, and `duel(you, cpu)`, which plays one
 // duel and resolves to its result, together with a button that saves the duel's record.
@@ -15,7 +15,11 @@ export function campaign(shell) {
     let text = null;
     try { text = localStorage.getItem(SAVE_KEY); } catch { stored = false; }
     if (!text) return;
-    try { save = C.parseSave(data, text); } catch { save = null; }
+    // A save this version can't read is set aside, never written over: a new campaign would otherwise replace it.
+    try { save = C.parseSave(data, text); } catch {
+      save = null;
+      try { localStorage.setItem(LOST_KEY, text); } catch { stored = false; }
+    }
   };
 
   const nameOfStarter = (set) => set.replace("Starter Deck: ", "");
@@ -56,6 +60,8 @@ export function campaign(shell) {
     root.replaceChildren(h("main.camp", {},
       h("header.camp-top", {}, h("button.plain", { type: "button", onclick: shell.leave }, "Back"), h("button.plain", { type: "button", onclick: importSave }, "Load a save file")),
       h("h1", {}, "Choose the deck you start with"),
+      unreadable() ? h("p.warn", { role: "alert" }, "This version of the game can't read your saved campaign. It has been set aside. ",
+        h("button.plain", { type: "button", onclick: () => download(unreadable()) }, "Download it")) : null,
       h("p.lead", {}, `It is yours to keep. Beat opponents to earn DP, open packs, and work your way to ${last().name}.`),
       h("ul.offers", {}, data.starters.map((set) => h("li", {}, h("h2", {}, nameOfStarter(set)), h("p", {}, `Strength: ${data.strengths[set]}`),
         h("div.buttons", {}, button(`Start with ${nameOfStarter(set)}`, () => { save = C.newSave(data, set); remember(); opponents(); }, "main"),
@@ -207,6 +213,12 @@ export function campaign(shell) {
   }
 
   // ---- Save files ------------------------------------------------------------------------------
+  const unreadable = () => { try { return localStorage.getItem(LOST_KEY); } catch { return null; } };
+  const download = (text) => {
+    const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+    h("a", { href: url, download: "duel-campaign-save.json" }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  };
   function importSave() {
     const note = h("p.quiet", { "aria-live": "polite" }, "Loading a file replaces the progress kept in this browser.");
     const pick = h("input", { type: "file", accept: ".json,application/json", "aria-label": "Save file", onchange: async (e) => {
@@ -216,13 +228,8 @@ export function campaign(shell) {
     const d = dialog("Load a save file", note, pick, h("div.buttons", {}, button("Close", () => d.close(), "main")));
   }
   function saveMenu() {
-    const download = () => {
-      const url = URL.createObjectURL(new Blob([JSON.stringify(save)], { type: "application/json" }));
-      h("a", { href: url, download: "duel-campaign-save.json" }).click();
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
-    };
     const d = dialog("Save file", h("p", {}, "Your progress is kept in this browser. Download it to keep a copy or to move it to another device."),
-      h("div.buttons", {}, button("Download", download, "main"), button("Load a file", () => { d.close(); importSave(); }),
+      h("div.buttons", {}, button("Download", () => download(JSON.stringify(save)), "main"), button("Load a file", () => { d.close(); importSave(); }),
         button("Start over", (e) => {
           if (!e.currentTarget.dataset.sure) { e.currentTarget.dataset.sure = 1; e.currentTarget.textContent = "Erase this campaign?"; return; }
           d.close(); save = null; try { localStorage.removeItem(SAVE_KEY); } catch { /* nothing to remove */ } newGame();
