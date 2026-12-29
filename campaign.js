@@ -18,7 +18,26 @@ export const newSave = (data, starter) => {
   for (const { id } of data.sets[starter]) { s.owned[id] = 1; s.deck[isExtra(data, id) ? "extra" : "main"].push(id); }
   return s;
 };
-export const isExtra = (data, id) => (data.cards[id].type & 0x40) !== 0;
+// A deck to try an era's cards with: random, but with enough low-Level monsters to play from the start.
+// A 5D's deck also gets Tuners, and Synchro Monsters that any Tuner can make.
+export function randomDeck(data, era, rand) {
+  const pool = Object.values(data.cards).filter((c) => c.era === era && !(c.type & 0x4000) && c.id !== data.reward);
+  const take = (n, fits) => {
+    const from = pool.filter(fits), out = [];
+    while (out.length < n && from.length) out.push(...from.splice(Math.floor(rand() * from.length), 1));
+    return out.map((c) => c.id);
+  };
+  // Monsters that need a Ritual or a special way onto the field would sit in the hand.
+  const monster = (c) => c.type & 1 && !(c.type & (0x40 | 0x80 | 0x2000 | 0x2000000));
+  const low = (c) => monster(c) && (c.level & 0xff) <= 4, tuner = (c) => low(c) && c.type & 0x1000;
+  const tuners = era === 3 ? take(6, tuner) : [];
+  const main = [...tuners, ...take(18 - tuners.length, (c) => low(c) && !(c.type & 0x1000) && c.atk + c.def >= 1500),
+    ...take(5, (c) => monster(c) && (c.level & 0xff) >= 5 && (c.level & 0xff) <= 6), ...take(11, (c) => c.type & 2 && !(c.type & 0x80)), ...take(6, (c) => c.type & 4)];
+  // Polymerization and the like are rare in a random deck, so only Synchro Monsters go in the Extra Deck.
+  const extra = era === 3 ? take(15, (c) => c.type & 0x2000 && /^"?1 Tuner \+ 1( or more|\+) non-Tuner/.test(c.desc)) : [];
+  return { main, extra };
+}
+export const isExtra = (data, id) => (data.cards[id].type & (0x40 | 0x2000)) !== 0; // Fusion and Synchro Monsters
 export const beaten = (data, s) => data.opponents.filter((o) => s.wins[o.id]).length;
 export const packOpen = (data, s, pack) => beaten(data, s) >= pack.after;
 export const opponentOpen = (data, s, o) => data.opponents.every((x) => x.tier >= o.tier || s.wins[x.id]);

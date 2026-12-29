@@ -1,19 +1,31 @@
-// node test.mjs 200  -> duels with random cards from the whole pool, then each opponent, then every pair of starters, then the economy.
+// node test.mjs 200  -> duels with random cards, then every card in some deck, then each opponent, then every pair of starters, then the economy.
 // Fails if any duel reports a problem or doesn't finish. Win rates and prices are information, not checks.
 import { readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { Worker } from "node:worker_threads";
-import { rng } from "./engine.js";
+import { rng, shuffle } from "./engine.js";
 import * as C from "./campaign.js";
 const data = JSON.parse(readFileSync("data.json", "utf8"));
 const N = Number(process.argv[2] ?? 200), K = Math.max(20, Math.round(N / 5));
 if (!(N >= 1)) throw new Error("Usage: node test.mjs <number of random duels>");
 const DUEL_TIME = 30000; // a duel takes about 0.05 seconds
 const problems = {}, played = new Set();
-const note = (text, job) => { (problems[text] ??= { count: 0, first: job.starter ? `${job.starter}, ${job.rival ?? job.opponent}, ${job.i}` : `random duel ${job.i}` }).count++; };
+const where = (job) => job.starter ? `${job.starter}, ${job.rival ?? job.opponent}, ${job.i}` : job.decks ? `every-card duel ${job.i} of era ${job.era}` : `random duel ${job.i}`;
+const note = (text, job) => { (problems[text] ??= { count: 0, first: where(job) }).count++; };
 
 const jobs = [];
-for (let i = 1; i <= N; i++) jobs.push({ i });
+// Random duels take turns between the three eras. Each draws from the cards out by the end of its era.
+for (let i = 1; i <= N; i++) jobs.push({ i, era: 1 + (i % 3) });
+// Then decks that between them hold every card, so none goes unplayed. Each duel stays within one era.
+const sizes = { main: 40, extra: 15 }, piles = (era, extra) => shuffle(Object.keys(data.cards).map(Number)
+  .filter((id) => data.cards[id].era === era && !(data.cards[id].type & 0x4000) && C.isExtra(data, id) === extra), rng(era));
+for (const era of [1, 2, 3]) {
+  const main = piles(era, false), extra = piles(era, true), decks = Math.max(Math.ceil(main.length / sizes.main), Math.ceil(extra.length / sizes.extra));
+  // The last deck of a pile wraps round to its start.
+  const cut = (pile, size, n) => Array.from({ length: Math.min(size, pile.length) }, (_, k) => pile[(n * size + k) % pile.length]);
+  const deck = (n) => ({ main: cut(main, sizes.main, n), extra: cut(extra, sizes.extra, n) });
+  for (let n = 0; n < decks; n += 2) jobs.push({ i: n / 2 + 1, era, decks: [deck(n), deck(n + 1)] });
+}
 for (const starter of data.starters) for (const o of data.opponents) for (let i = 1; i <= K; i++) jobs.push({ starter, opponent: o.id, i });
 const pairs = data.starters.flatMap((starter, a) => data.starters.slice(a + 1).map((rival) => ({ starter, rival })));
 for (const pair of pairs) for (let i = 1; i <= N / 2; i++) jobs.push({ ...pair, i });
@@ -36,7 +48,7 @@ function runJobs() { // one worker; settles when no jobs are left
       r.problems.forEach((p) => note(p, job));
       if (job.rival) { for (const [name, won] of [[job.starter, r.won], [job.rival, r.lost]]) { const x = (starterWins[name] ??= { won: 0, duels: 0 }); x.duels++; x.won += won; } }
       else if (job.starter) { if (r.won) wins[`${job.starter}/${job.opponent}`] = (wins[`${job.starter}/${job.opponent}`] ?? 0) + 1; }
-      else { turns += r.turns; if (r.finished) done++; r.played.forEach((c) => played.add(c)); }
+      else if (!job.decks) { turns += r.turns; if (r.finished) done++; r.played.forEach((c) => played.add(c)); }
       give();
     });
     worker.on("error", (e) => replace(`crashed: ${e.message}`));

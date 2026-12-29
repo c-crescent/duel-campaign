@@ -1,8 +1,8 @@
 // The CPU player. It only sees what `context.view` shows it, so it never peeks at your cards.
 import { OcgResponseType as R, SelectBattleCMDAction as Battle, SelectIdleCMDAction as Idle } from "ocgcore-wasm";
-import { Loc, M, Pos, isFaceDown, sumIsValid } from "./engine.js";
+import { Loc, M, Pos, declarable, isFaceDown, sumIsValid } from "./engine.js";
 
-const T = { MONSTER: 1, SPELL: 2, TRAP: 4, EFFECT: 0x20, RITUAL: 0x80, QUICK: 0x10000, EQUIP: 0x40000, FIELD: 0x80000, FLIP: 0x200000 };
+const T = { MONSTER: 1, SPELL: 2, TRAP: 4, EFFECT: 0x20, RITUAL: 0x80, QUICK: 0x10000, EQUIP: 0x40000, FIELD: 0x80000, FLIP: 0x200000, TUNER: 0x1000, SYNCHRO: 0x2000 };
 // What a card is for is in data.cards[…].role, worked out by card-roles.mjs. These roles point at the other side's cards.
 const AGAINST = new Set(["removal", "hinder", "crossout", "toDefense", "toAttack", "backrow", "removeTrap", "exterminate"]);
 const HARMFUL = /destroy|banish|control|target\(s\)|to the GY|return to the hand|change its battle/i;
@@ -16,7 +16,7 @@ export function makeBot(data, skill, rand) {
   const alive = (zone) => zone.filter(Boolean);
   const inAttack = (c) => (c.position & Pos.ATTACK) !== 0;
   // Cards are declared by their original passcode.
-  const all = Object.values(data.cards), anyName = () => { const c = all[roll(all.length)]; return c.alias || c.id; };
+  const anyName = (m) => { const all = declarable(data, m.opcodes), c = all[roll(all.length)]; return c.alias || c.id; };
   let turn = -1, used = {}, attacker = null, asked = 0;
 
   // What a monster threatens us with / how hard it is to beat.
@@ -62,6 +62,18 @@ export function makeBot(data, skill, rand) {
     }
   }
 
+  // Would this monster, next to the ones already face-up, make the Levels of a Synchro Monster we own?
+  // Only a good reason to summon it if that Synchro Monster beats everything it uses up.
+  function setsUpSynchro(d, v) {
+    const synchros = (v.me.extra ?? []).filter(Boolean).map(card).filter((x) => x.type & T.SYNCHRO);
+    if (!synchros.length) return false;
+    const field = faceUp(v.me.monsters).map((x) => ({ d: card(x), atk: x.atk ?? 0 })).filter((x) => !(x.d.type & T.SYNCHRO));
+    // Every way of taking some of them along with the new monster; exactly one of the group is a Tuner.
+    let groups = [{ tuners: d.type & T.TUNER ? 1 : 0, level: d.level & 0xff, atk: d.atk, size: 1 }];
+    for (const x of field) groups = groups.concat(groups.map((g) => ({ tuners: g.tuners + (x.d.type & T.TUNER ? 1 : 0), level: g.level + (x.d.level & 0xff), atk: Math.max(g.atk, x.atk), size: g.size + 1 })));
+    return groups.some((g) => g.size > 1 && g.tuners === 1 && synchros.some((s) => (s.level & 0xff) === g.level && s.atk > g.atk));
+  }
+
   function idle(m, v) {
     const mine = alive(v.me.monsters), theirs = alive(v.opp.monsters);
     const threat = Math.max(0, ...theirs.map(wall));
@@ -71,6 +83,8 @@ export function makeBot(data, skill, rand) {
 
     m.summons.forEach((c, i) => {
       const d = card(c), tributes = d.level >= 7 ? 2 : d.level >= 5 ? 1 : 0;
+      if (c.location === Loc.MZONE) return add(Idle.SELECT_SUMMON, i, 20); // a Gemini Monster gaining its effect
+      if (!tributes && setsUpSynchro(d, v)) return add(Idle.SELECT_SUMMON, i, 68);
       if (tributes) {
         const cost = mine.map((x) => x.atk ?? 0).sort((a, b) => a - b).slice(0, tributes).reduce((a, b) => Math.max(a, b), 0);
         if (d.atk > cost + 200 && (d.atk > threat || cost < threat)) add(Idle.SELECT_SUMMON, i, 60 + d.atk / 100);
@@ -81,7 +95,11 @@ export function makeBot(data, skill, rand) {
       const d = card(c);
       if (d.level < 5) add(Idle.SELECT_MONSTER_SET, i, d.type & T.FLIP ? 52 : 25 + d.def / 100);
     });
-    m.special_summons.forEach((c, i) => add(Idle.SELECT_SPECIAL_SUMMON, i, 70));
+    m.special_summons.forEach((c, i) => {
+      // A Synchro Summon trades monsters for one, so it must be stronger than what we have or than what we face.
+      const d = card(c), strongest = Math.max(0, ...mine.map((x) => x.atk ?? 0));
+      add(Idle.SELECT_SPECIAL_SUMMON, i, d && d.type & T.SYNCHRO && d.atk <= strongest && d.def <= threat ? 0 : 70);
+    });
     m.activates.forEach((c, i) => {
       const d = card(c);
       if ((used[c.code] ?? 0) >= (d.type & T.MONSTER ? 1 : 2)) return;
@@ -229,12 +247,12 @@ export function makeBot(data, skill, rand) {
         const options = bits(m.available), count = (r) => alive(v.opp.monsters).filter((c) => BigInt(card(c)?.race ?? 0) === r).length;
         return { type: R.ANNOUNCE_RACE, races: options.sort((a, b) => count(b) - count(a)).slice(0, m.count) };
       }
-      case M.ANNOUNCE_CARD: return { type: R.ANNOUNCE_CARD, card: anyName() };
+      case M.ANNOUNCE_CARD: return { type: R.ANNOUNCE_CARD, card: anyName(m) };
       default: return automatic(m);
     }
   }
   return async (m, ctx) => {
-    if (ctx.retries) return m.type === M.ANNOUNCE_CARD ? { type: R.ANNOUNCE_CARD, card: anyName() } : decline(m) ?? fallback(m, rand);
+    if (ctx.retries) return m.type === M.ANNOUNCE_CARD ? { type: R.ANNOUNCE_CARD, card: anyName(m) } : decline(m) ?? fallback(m, rand);
     return answer(m, ctx);
   };
 }

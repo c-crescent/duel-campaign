@@ -29,7 +29,26 @@ const hand = new Map(Object.entries(byHand).flatMap(([role, list]) => list.split
 // Whose cards an effect picks from, as [our side, their side], for example ["0", "LOCATION_MZONE"].
 const sides = (code) => [...code.matchAll(/(?:SelectTarget|SelectMatchingCard|GetMatchingGroup|GetFieldGroup)\([^\n]*?\b((?:0|LOCATION_[A-Z+_]+)),\s*((?:0|LOCATION_[A-Z+_]+))/g)].map((m) => [m[1], m[2]]);
 
-export function roleOf({ name, type }, script = "") {
+// For the cards the script says nothing about. The order matters: the first line that matches wins.
+// A leading "lock" is a rule that binds both players, which this CPU has no plan for.
+const BY_TEXT = [
+  ["fusion", /Fusion Summon/i],
+  ["revive", /Special Summon[^.]*(from (your|either)[^.]*Graveyard)|(from (your|either)[^.]*Graveyard)[^.]*Special Summon/i],
+  ["shield", /(you (take|receive) no[^.]*damage|damage[^.]*becomes? 0|cannot be destroyed|negate (the|an|that) attack)/i],
+  ["negate", /negate (the )?(activation|summon|effect)|and negate|negate that/i],
+  ["hinder", /(monsters?[^.]*your opponent[^.]*|opponent'?s?[^.]*monsters?[^.]*)(lose|cannot attack|cannot change|to (face-up )?Defense Position|face-down)|cannot (declare an )?attack|change[^.]*(monster)[^.]*(Defense|face-down)/i],
+  ["boost", /(gains?|increase[sd]?( the)?)[^.]*(ATK|DEF)|(ATK|DEF)[^.]*(increase|becomes? (double|twice)|doubled)/i],
+  ["hinder", /(ATK|DEF)[^.]*(lose|decrease|halved|becomes? 0)|lose[^.]*(ATK|DEF)/i],
+  ["backrow", /(destroy|remove from play|banish|return)[^.]*(Spell|Trap) (Card|Zone)/i],
+  ["removal", /(destroy|remove from play|banish|return|take control|send)[^.]*(opponent|attacking|that target|targets?)[^.]*(monster|card)?|opponent[^.]*(destroys?|removes?|banish|sends?)[^.]*monster/i],
+  ["search", /add[^.]*to (your|the) hand|Special Summon|Normal Summon/i],
+  ["draw", /\bdraw [a-z0-9]+ cards?|draws? (1|2|3) /i],
+  ["life", /(damage|Life Points|LP)/i],
+  ["never", /(neither player|both players|each player|no monsters? can|cannot be (Summoned|activated|Set)|monsters? cannot)/i],
+  ["minor", /./],
+];
+
+export function roleOf({ name, type, desc = "" }, script = "") {
   if (hand.has(name)) return hand.get(name);
   if (!(type & (SPELL | TRAP))) return undefined;
   if (type & RITUAL) return "ritual";
@@ -42,7 +61,8 @@ export function roleOf({ name, type }, script = "") {
   if (has("CATEGORY_SPECIAL_SUMMON")) return "search";
   if (has("EFFECT_CANNOT_ATTACK")) return "hinder";
   if (change || has("EFFECT_SET_ATTACK_FINAL")) return change < 0 ? "hinder" : "boost";
-  if (type & EQUIP) return /EFFECT_UPDATE_(ATTACK|DEFENSE)/.test(code) ? "boost" : undefined;
+  if (type & EQUIP && /EFFECT_UPDATE_(ATTACK|DEFENSE)/.test(code)) return "boost";
+  if (type & EQUIP) return byText(desc, type);
   if (has("CATEGORY_DESTROY")) {
     if (/Is(SpellTrap|Spell|Trap)\b|TYPE_SPELL|TYPE_TRAP/.test(code)) return has("GetMatchingGroup(") && !has("SelectTarget(") ? "storm" : "backrow";
     return from.some(([own, their]) => own === "LOCATION_MZONE" && their === "LOCATION_MZONE") && !has("SelectTarget(") ? "sweep" : "removal";
@@ -50,8 +70,13 @@ export function roleOf({ name, type }, script = "") {
   if (has("CATEGORY_TOHAND") && from.some(([, their]) => their === "LOCATION_ONFIELD")) return "storm";
   if (has("CATEGORY_DRAW") || has("CATEGORY_HANDES") || has("CATEGORY_TODECK") || has("CATEGORY_TOHAND")) return "draw";
   if (has("CATEGORY_DAMAGE") || has("CATEGORY_RECOVER")) return "life";
-  return undefined;
+  return byText(desc, type);
 }
+
+const byText = (desc, type) => {
+  const role = BY_TEXT.find(([, pattern]) => pattern.test(desc.replace(/\s+/g, " ")))?.[0];
+  return role === "fusion" && type & TRAP ? "search" : role;
+};
 
 // Many Equip Spells fit only one Type or Attribute. Returns masks of what fits, or undefined when anything does.
 export function fitsOf({ type }, script, constants) {

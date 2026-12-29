@@ -39,7 +39,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .face, .back { display: block; position: relative; width: var(--w); height: calc(var(--w) * 1.45); border-radius: calc(var(--w) * .05); overflow: hidden; }
 .face { --frame: #d9a94e; background: var(--frame); color: #241019; border: max(1px, calc(var(--w) * .02)) solid #180a13; }
 .face.effect { --frame: #d2774a; } .face.spell { --frame: #2fa391; } .face.trap { --frame: #c65790; }
-.face.fusion { --frame: #a184c9; } .face.ritual { --frame: #6d9bd4; } .face.token { --frame: #a9a4a6; }
+.face.fusion { --frame: #a184c9; } .face.ritual { --frame: #6d9bd4; } .face.synchro { --frame: #e4e1da; } .face.token { --frame: #a9a4a6; }
 .face .name { position: absolute; inset: 3% 5% auto; font-size: max(9px, calc(var(--w) * .115)); font-weight: 700; line-height: 1.02; max-height: 3.3em; padding-bottom: .2em; overflow: hidden; hyphens: auto; }
 .face .art { position: absolute; inset: 36% 9% 9%; background: #2a1424; display: grid; place-items: center; }
 .face .art svg { width: 62%; max-height: 82%; fill: var(--frame); }
@@ -54,7 +54,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .card.picked::after { opacity: 1; inset: -4px; border-width: 6px; border-color: var(--ink); }
 
 /* Deck choice */
-.start { min-height: 100%; display: grid; grid-template-rows: auto 1fr auto auto; }
+.start { min-height: 100%; display: grid; grid-template-rows: auto 1fr auto auto auto; }
 .start h1 { font-size: clamp(28px, 5vw, 48px); padding: 24px max(5vw, 16px) 20px; }
 .sides { display: grid; grid-template-columns: repeat(3, 1fr); }
 .choice { --w: clamp(84px, 8.5vw, 150px); padding: 20px 24px 22px; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; color: var(--shadow); }
@@ -69,6 +69,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .fan .face:nth-child(2) { order: 1; } .fan .face:nth-child(3) { order: 3; rotate: 12deg; translate: -24% 5%; z-index: 1; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 14px max(5vw, 16px); position: sticky; bottom: 0; z-index: 3; background: var(--table); }
 .bar label { font-weight: 700; } .bar .big { margin-left: auto; }
+.eras { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 4px max(5vw, 16px) 16px; }
 select, input[type=search] { min-height: 44px; padding: 6px 12px; border-radius: 6px; border: 2px solid var(--line); background: var(--felt); color: var(--ink); font-size: 17px; }
 footer { padding: 0 max(5vw, 16px) 20px; color: var(--soft); font-size: 14px; max-width: 110ch; }
 

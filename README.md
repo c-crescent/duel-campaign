@@ -1,6 +1,6 @@
 # Duel campaign (working title)
 
-A single-player Yu-Gi-Oh! game that runs in your browser. It is one duel at a time for now: pick one of six starter decks from 2002 to 2004 and play it against the computer.
+A single-player Yu-Gi-Oh! game that runs in your browser. It is one duel at a time for now: pick one of six starter decks from 2002 to 2004 and play it against the computer, or try any of the 4,515 cards released before YF01 with a random deck.
 
 **[Play it here](https://c-crescent.github.io/duel-campaign/).** There is nothing to install and no account. It works on a computer or a phone.
 
@@ -13,7 +13,9 @@ The goal is a full campaign: start with a starter deck, win duels, open packs, c
 4. The list to the right of the board shows every phase of the turn. The ones you can move to now are outlined: **Battle**, **Main 2**, **End turn**.
 5. When the computer does something your cards can answer, the game asks if you want to respond.
 
-You win when the computer's life points reach 0 or it has to draw from an empty deck. The same goes for you. The rules are those of 2005, before Synchro, Xyz, Pendulum and Link Monsters.
+You win when the computer's life points reach 0 or it has to draw from an empty deck. The same goes for you. The rules are those of 2005, before Synchro, Xyz, Pendulum and Link Monsters. Duels with GX or 5D's cards use the rules of 2008, which add Synchro Monsters.
+
+**Random decks.** At the bottom of the start screen, choose Duel Monsters, GX or 5D's. Both sides get a random deck of that era's cards. Look through yours, deal again if you like, and start the duel.
 
 Good to know:
 - **Fast duels** in the menu shortens the animations. They're off if your device asks for reduced motion.
@@ -37,12 +39,12 @@ Needs Git, Bash and Node 22 or newer.
 
     npm install
     npm run build    # the whole game in one file, out/index.html. Open it in a browser
-    npm test         # exact checks, 200 random-card duels, every pair of starters, win rates, economy simulation. Fails on any problem
+    npm test         # exact checks, 200 random-card duels over the three eras, every card in a deck, every pair of starters, win rates, economy simulation. Fails on any problem
     npm run test:screens   # builds, then plays whole duels in Chrome. Set CHROME_PATH if Chrome isn't found
 
 `data.json` holds the cards the game uses and is committed. Only to change the cards:
 
-    ./setup.sh       # once: downloads the card files the game uses (about 16 MB) into .sources/, rebuilds data.json
+    ./setup.sh       # once: downloads the card files the game uses (about 40 MB) into .sources/, rebuilds data.json
     npm run data     # after each content change; fetches scripts for new cards. Commit the new data.json
 
 ### Hosting
@@ -57,7 +59,8 @@ Every pull request is tested by `.github/workflows/test.yml`. Each push to `main
 | File | Role |
 |---|---|
 | PLAN.md, CHANGELOG.md | Scope, decisions, road map and status; what each version contains |
-| card-pool.csv | Checklist of the 4,514 TCG cards released before YF01. Not read by the game yet |
+| card-pool.csv | The 4,514 TCG cards released before YF01. Every one is in the game |
+| catalog.mjs, catalog.json | Which sets hold which cards, at what rarity, and each card's picture |
 | campaign-data.mjs | Content: packs, opponents, decks, rewards. Edit this to add content |
 | build-data.mjs | Checks content; exports cards, scripts, set lists and image links to data.json |
 | card-roles.mjs | Works out what each Spell and Trap is for, so the CPU can judge it. Add a card here when the build asks |

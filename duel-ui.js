@@ -1,6 +1,6 @@
 // The duel screen. It draws what `context.view` allows, and turns clicks into answers for the engine.
 import { OcgResponseType as R, SelectBattleCMDAction as Battle, SelectIdleCMDAction as Idle } from "ocgcore-wasm";
-import { Loc, M, Pos, cardKey, describe, isFaceDown, sumIsValid } from "./engine.js";
+import { Loc, M, Pos, cardKey, declarable, describe, isFaceDown, sumIsValid } from "./engine.js";
 import { automatic, bits } from "./bot.js";
 import { hostDuel } from "./duel-host.js";
 import { attributeName, cardBack, cardPicture, h, isMonster, positionText, raceName, stat, typeLine } from "./card-ui.js";
@@ -10,7 +10,7 @@ import { createStage, moveCue, placeOf } from "./motion.js";
 const BATTLE = 8, MAIN2 = 256, END = 512;
 const PHASES = [[1, "Draw"], [2, "Standby"], [4, "Main 1"], [BATTLE, "Battle"], [MAIN2, "Main 2"], [END, "End turn"]];
 const phaseStep = (p) => (p >= 8 && p <= 128 ? BATTLE : p); // the engine splits the Battle Phase into several
-const SPELL = 2, TRAP = 4, EQUIP = 0x40000, FIELD = 0x80000, ATTACK_DIRECTLY = 31; // card types; the number of the engine's question
+const SPELL = 2, TRAP = 4, SYNCHRO = 0x2000, EQUIP = 0x40000, FIELD = 0x80000, ATTACK_DIRECTLY = 31; // card types; the number of the engine's question
 const PILE = { [Loc.GRAVE]: ["grave", "Graveyard", "Grave"], [Loc.REMOVED]: ["banished", "Banished"], [Loc.EXTRA]: ["extra", "Extra Deck"] };
 const FATES = { destroy: "is destroyed", tribute: "is Tributed", discard: "is discarded", banish: "is banished" }; // what the log says
 const sum = (list) => list.reduce((a, b) => a + b, 0);
@@ -356,8 +356,12 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
       case M.SELECT_IDLECMD: {
         const answer = (action, index = null) => ({ type: R.SELECT_IDLECMD, action, index });
         m.activates.forEach((c, i) => act(c, activateLabel(c, m.activates), answer(Idle.SELECT_ACTIVATE, i), "activate", "activate"));
-        m.summons.forEach((c, i) => act(c, data.cards[c.code].level > 4 ? "Tribute Summon" : "Summon", answer(Idle.SELECT_SUMMON, i), data.cards[c.code].level > 4 ? "tribute" : "summon", "summon"));
-        m.special_summons.forEach((c, i) => act(c, "Special Summon", answer(Idle.SELECT_SPECIAL_SUMMON, i), "special", "special"));
+        m.summons.forEach((c, i) => {
+          // A Gemini Monster already on the field is Normal Summoned a second time, with no Tribute.
+          const again = c.location === Loc.MZONE, tribute = !again && data.cards[c.code].level > 4;
+          act(c, again ? "Summon again" : tribute ? "Tribute Summon" : "Summon", answer(Idle.SELECT_SUMMON, i), tribute ? "tribute" : "summon", again ? null : "summon");
+        });
+        m.special_summons.forEach((c, i) => act(c, data.cards[c.code].type & SYNCHRO ? "Synchro Summon" : "Special Summon", answer(Idle.SELECT_SPECIAL_SUMMON, i), "special", "special"));
         m.monster_sets.forEach((c, i) => act(c, data.cards[c.code].level > 4 ? "Tribute Set" : "Set", answer(Idle.SELECT_MONSTER_SET, i), data.cards[c.code].level > 4 ? "tributeSet" : "setMonster", "summon"));
         m.spell_sets.forEach((c, i) => act(c, "Set", answer(Idle.SELECT_SPELL_SET, i), "set", "set"));
         m.pos_changes.forEach((c, i) => { const now = lookup(c); act(c, isFaceDown(now.position) ? "Flip Summon" : now.position & Pos.ATTACK ? "Switch to defense" : "Switch to attack", answer(Idle.SELECT_POS_CHANGE, i), isFaceDown(now.position) ? "flip" : now.position & Pos.ATTACK ? "defend" : "attack"); });
@@ -422,7 +426,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
       case M.ANNOUNCE_NUMBER:
         return { buttons: m.options.map((n, value) => ({ label: `${n}`, act: () => reply({ type: R.ANNOUNCE_NUMBER, value }) })), message: () => hinted("Declare a number") };
       case M.ANNOUNCE_CARD: {
-        const names = Object.values(data.cards).filter((d) => !(d.type & 0x4000)).sort((a, b) => a.name.localeCompare(b.name)), results = h("div.buttons");
+        const names = declarable(data, m.opcodes).sort((a, b) => a.name.localeCompare(b.name)), results = h("div.buttons");
         const search = h("input", { type: "search", id: "card-search", "aria-label": "Card name", placeholder: "Type a card name", autocomplete: "off", oninput: () => list() });
         const list = () => results.replaceChildren(...names.filter((d) => d.name.toLowerCase().includes(search.value.trim().toLowerCase())).slice(0, 8)
           .map((d) => button(d.name, () => reply({ type: R.ANNOUNCE_CARD, card: d.alias || d.id }))));

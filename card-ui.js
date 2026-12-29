@@ -15,10 +15,10 @@ export function h(tag, props = {}, ...children) {
   return el;
 }
 
-const TYPE = { MONSTER: 1, SPELL: 2, TRAP: 4, EFFECT: 0x20, FUSION: 0x40, RITUAL: 0x80, TOKEN: 0x4000 };
+const TYPE = { MONSTER: 1, SPELL: 2, TRAP: 4, EFFECT: 0x20, FUSION: 0x40, RITUAL: 0x80, SYNCHRO: 0x2000, TOKEN: 0x4000 };
 export const isMonster = (d) => (d.type & TYPE.MONSTER) !== 0;
 export const kindOf = (d) => d.type & TYPE.SPELL ? "spell" : d.type & TYPE.TRAP ? "trap" : d.type & TYPE.FUSION ? "fusion"
-  : d.type & TYPE.RITUAL ? "ritual" : d.type & TYPE.TOKEN ? "token" : d.type & TYPE.EFFECT ? "effect" : "normal";
+  : d.type & TYPE.SYNCHRO ? "synchro" : d.type & TYPE.RITUAL ? "ritual" : d.type & TYPE.TOKEN ? "token" : d.type & TYPE.EFFECT ? "effect" : "normal";
 const bitNames = (data, mask, first) => {
   const n = BigInt(mask), out = [];
   for (let i = 0n; i < 32n; i++) if (n & (1n << i)) out.push(data.system[first + Number(i)]);
@@ -33,7 +33,7 @@ export const typeLine = (data, d) => {
     return `${sub} ${d.type & TYPE.SPELL ? "Spell" : "Trap"}`;
   }
   const attr = attributeName(data, d.attribute);
-  const extra = [[0x40, "Fusion"], [0x80, "Ritual"], [0x4000, "Token"], [0x200000, "Flip"], [0x20, "Effect"]].filter(([bit]) => d.type & bit).map(([, n]) => n);
+  const extra = [[0x40, "Fusion"], [0x80, "Ritual"], [0x2000, "Synchro"], [0x4000, "Token"], [0x200, "Spirit"], [0x400, "Union"], [0x800, "Gemini"], [0x1000, "Tuner"], [0x400000, "Toon"], [0x200000, "Flip"], [0x20, "Effect"]].filter(([bit]) => d.type & bit).map(([, n]) => n);
   return `Level ${d.level} ${attr} ${raceName(data, d.race)}${extra.length ? `, ${extra.join(" ")}` : ""}`;
 };
 export const stat = (n) => (n < 0 ? "?" : n);

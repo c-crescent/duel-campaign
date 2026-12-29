@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { SelectBattleCMDAction as Battle, SelectIdleCMDAction as Idle } from "ocgcore-wasm";
-import { Loc, M, createDuel, isFaceDown, loadRecord, replayDuel, rng, saveRecord } from "./engine.js";
+import { Loc, M, createDuel, declarable, isFaceDown, loadRecord, replayDuel, rng, rulesFor, saveRecord } from "./engine.js";
 import { makeBot } from "./bot.js";
 import * as C from "./campaign.js";
 const data = JSON.parse(readFileSync("data.json", "utf8"));
@@ -77,6 +77,48 @@ test("a direct attack costs the attacker's ATK in life points", async () => {
     return m.type === M.SELECT_BATTLECMD && m.attacks.length ? { type: 0, action: Battle.SELECT_BATTLE, index: 0 } : null;
   } });
   assert.deepEqual(r.lp, [8000, 8000 - data.cards[id("Battle Ox")].atk]);
+});
+
+// ---- The whole card pool -------------------------------------------------------------------
+test("every card in card-pool.csv is in the game, in a set, and in its era", () => {
+  const rows = readFileSync("card-pool.csv", "utf8").trim().split(/\r?\n/).slice(1);
+  const cards = Object.values(data.cards).filter((c) => !(c.type & 0x4000));
+  assert.equal(cards.length, rows.length + 1, "every row, and the final reward");
+  assert.deepEqual([1, 2, 3].map((era) => cards.filter((c) => c.era === era).length), [1620, 1217, 1678]);
+  const obtainable = new Set(Object.values(data.sets).flatMap((l) => l.map((c) => c.id)));
+  assert.deepEqual(cards.filter((c) => !obtainable.has(c.id)).map((c) => c.name), []);
+  assert.equal(data.cards[data.reward].name, "Dark Highlander");
+});
+
+test("GX and 5D's cards bring the rules with Synchro Monsters", () => {
+  const dm = forty("Battle Ox"), gx = forty("Elemental HERO Stratos"), ds = { ...dm, extra: [id("Junk Warrior")] };
+  assert.equal(rulesFor(data, [dm, dm]), "MODE_GOAT");
+  assert.equal(rulesFor(data, [dm, gx]), "MODE_MR1");
+  assert.equal(rulesFor(data, [ds, dm]), "MODE_MR1");
+});
+
+test("a random deck of an era is a legal deck of that era", () => {
+  for (let seed = 1; seed <= 20; seed++) for (const era of [1, 2, 3]) {
+    const { main, extra } = C.randomDeck(data, era, rng(seed)), all = [...main, ...extra];
+    assert.equal(main.length, 40);
+    assert.equal(extra.length, era === 3 ? 15 : 0);
+    assert.equal(new Set(all).size, all.length);
+    assert.ok(all.every((c) => data.cards[c].era === era));
+    assert.ok(main.every((c) => !C.isExtra(data, c)) && extra.every((c) => C.isExtra(data, c)));
+  }
+});
+
+test("the CPU Synchro Summons, and every card it declares is one it may", async () => {
+  const names = ["Junk Synchron", "Speed Warrior", "Sonic Chick", "Battle Ox"];
+  const deck = { main: forty(...names).main, extra: ["Junk Warrior", "Stardust Dragon", "Armory Arm"].map(id) };
+  let synchros = 0;
+  for (let seed = 1; seed <= 10; seed++) {
+    const onEvents = (events) => events.forEach((m) => { if (m.type === M.SPSUMMONING && data.cards[m.code].type & 0x2000) synchros++; });
+    assert.deepEqual((await (await createDuel({ data, decks: [deck, deck], ask: bots(seed), seed, onEvents })).run()).problems, []);
+  }
+  assert.ok(synchros > 5, `only ${synchros} Synchro Summons`);
+  const monsters = declarable(data, [1n, 0x4000010200000000n]); // "is a monster"
+  assert.ok(monsters.length > 1000 && monsters.every((c) => c.type & 1));
 });
 
 // ---- What a player may see -----------------------------------------------------------------

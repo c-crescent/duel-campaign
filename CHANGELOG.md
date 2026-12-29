@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+Every card released in the TCG before YF01 is now in the game: 4,515 of them.
+
+- All 4,514 cards in card-pool.csv and the final reward, Dark Highlander, each with its script, sets and rarities: 1,620 from Duel Monsters, 1,217 from GX and 1,678 from 5D's.
+- Try them from the start screen: choose Duel Monsters, GX or 5D's and both sides get a random deck of that era. The six starter decks are unchanged.
+- Synchro Monsters. Duels with GX or 5D's cards play by the 2008 rules.
+- The computer sets up and makes Synchro Summons, and works out what the new Spells and Traps are for.
+- Fixed two faults in EDOPro's scripts, for Firebird and Ring of Magnetism.
+- The page is about 11 MB (2 MB compressed), up from 2.6 MB.
+
 ## 0.2 (29 December 2026)
 Four more decks, a new duel screen with drag and drop, and a computer opponent that knows what its cards do.
 
