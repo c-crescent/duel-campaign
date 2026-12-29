@@ -192,3 +192,18 @@ test("the page survives an engine that never returns", { timeout: 60000 }, async
   await page.getByRole("button", { name: "Start the duel" }).waitFor();
   assert.deepEqual(errors, []);
 });
+
+// Some places that show the page, such as an app's file preview, don't allow workers, or don't allow WebAssembly at all.
+for (const [name, allowed, starts] of [["no workers", "'wasm-unsafe-eval'", true], ["no WebAssembly", "", false]])
+  test(`a viewer that allows ${name}: the page ${starts ? "plays without" : "says what to do"}`, { timeout: 60000 }, async () => {
+    const file = join(mkdtempSync(join(tmpdir(), "duel-")), "viewer.html");
+    writeFileSync(file, readFileSync("out/index.html", "utf8").replace("<head>", `<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; script-src 'unsafe-inline' ${allowed}">`));
+    const { page } = await open({ viewport: { width: 1280, height: 800 } }, file);
+    await page.getByRole("button", { name: "Start the duel" }).click();
+    if (!starts) return assert.match(await page.locator(".result p").innerText(), /blocks the duel engine.*open it in a browser/);
+    let over = false;
+    for (let i = 1; !over && i < 4000; i++) { over = await page.evaluate(click, i * 7919); await page.waitForTimeout(5); }
+    assert.match(await page.locator("h1").innerText(), /You win|You lose|draw/i);
+    const saved = await record(page, () => page.getByRole("button", { name: "Save duel record" }).click());
+    assert.ok((await page.locator(".result p").innerText()).includes(`${(await replayDuel({ data, record: saved })).turns}`));
+  });

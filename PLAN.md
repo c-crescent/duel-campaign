@@ -159,6 +159,7 @@ Each can be a separate chat in this project. Start it with: "Read PLAN.md and RE
 - Duel: `hostDuel` in duel-host.js runs `createDuel` and the CPU player in a Web Worker. The human's `ask` returns a promise that settles on a click. Use `context.view` for drawing; never query the engine for hidden cards.
 - Dragging gives the same answers as clicking. `dropsFor()` in duel-ui.js says where a card can go, and `planned()` answers the engine's follow-up questions (zone, Tribute, target) from where it was dropped.
 - On a phone the life points sit above and below the left end of the board, and the log is in the menu, because side columns would shrink the zones. The log is also only in the menu on windows narrower than 1180 pixels.
+- Where a viewer blocks workers, duel-host.js runs the engine on the page instead, without protection against a freeze. Where WebAssembly is blocked too, the result screen says to open the game in a browser.
 - Reuse `automatic()` from bot.js for zone choice and sorting. Prompts needing real UI: idle, battle, chain, card, tribute, sum, unselect, yes/no, option, position, declare Type, declare card name.
 - Do not prompt on every possible chain: pass silently when `spe_count` is 0 and the choice is not forced. A setting turns every prompt on.
 - Engine prompts and events name every card, hidden ones included. duel-ui.js passes them through `visible()`; keep doing that for anything new.

@@ -6,6 +6,7 @@
 - The computer judges Spells and Traps by what they do. It no longer strengthens your monsters with its own cards, and it saves cards such as Toon World and Megamorph for when they help.
 - Drag and drop: drag a card from your hand to a zone and choose Summon, Set or Activate there, and drag a monster onto its target to attack. Clicking and the keyboard still work.
 - A new duel screen. The phases are a list to the right of the board, where you move to the next phase or end the turn. Life points are to the left, the computer's at the top and yours at the bottom. The board is in the middle of the page, with the card preview on the left and the duel log on the right. Outlines around usable cards are fainter.
+- The game also starts in viewers that block background workers, such as an app's file preview. Where the engine can't run at all, the page says what to do.
 
 ## 0.1 (29 December 2026)
 The first release: a complete duel against the computer.

@@ -14,7 +14,7 @@ const DESTROYED = 0x1, TRIBUTED = 0x2, DISCARDED = 0x4000;
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-// Resolves to { result: "win" | "loss" | "draw" | "quit" | "stuck" | "error", turns, lp, reason, stopped, record, detail }.
+// Resolves to { result: "win" | "loss" | "draw" | "quit" | "stuck" | "blocked" | "error", turns, lp, reason, stopped, record, detail }.
 export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
   const me = Math.random() < 0.5 ? 0 : 1;       // the engine always lets player 0 go first
   const nameOf = (c) => (c?.code ? data.cards[c.code]?.name ?? "a card" : "a face-down card");
@@ -518,6 +518,6 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
     return { result, turns: r.turns, lp: [r.lp[me], r.lp[1 - me]], reason: winReason, stopped: r.stopped, record: duel.record };
   } catch (e) {
     console.error(e);
-    return { result: "error", detail: e.message, record: duel.record };
+    return { result: e.blocked ? "blocked" : "error", detail: e.message, record: duel.record };
   } finally { listening.abort(); }
 }
