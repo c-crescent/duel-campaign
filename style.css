@@ -121,6 +121,8 @@ select, input[type=search] { min-height: 44px; padding: 6px 12px; border: 1px so
 .product .label { font-size: 13px; font-weight: 700; line-height: 1.1; }
 .product .photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .product.loaded .wrap { visibility: hidden; }
+.product .cut { position: absolute; overflow: hidden; }
+.product .cut .photo { inset: auto; max-width: none; }
 
 /* Cards to browse, with the chosen one read beside them. */
 .lead { font-size: 18px; max-width: 70ch; }

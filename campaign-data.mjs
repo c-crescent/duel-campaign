@@ -19,6 +19,17 @@ export const productArt = {
   "Starter Deck: Yugi Evolution": 212811, "Starter Deck: Kaiba Evolution": 212808,
 };
 
+// Photos with a white border, which the game cuts off: [width, height, left, top, right, bottom] in the photo's pixels.
+export const photoCrops = {
+  LOB: [200, 260, 25, 1, 26, 1], MRL: [220, 382, 1, 0, 0, 1], LON: [200, 320, 6, 3, 11, 2], MFC: [200, 273, 24, 0, 24, 1],
+  DCR: [200, 200, 44, 9, 44, 9], AST: [200, 344, 6, 7, 6, 4], SOD: [200, 357, 5, 4, 3, 2], RDS: [200, 239, 29, 3, 32, 1],
+  TLM: [200, 354, 4, 7, 5, 5], EEN: [200, 228, 36, 4, 35, 2], EOJ: [200, 310, 20, 6, 16, 4], POTD: [200, 332, 2, 5, 6, 3],
+  STON: [200, 328, 22, 18, 21, 19], TAEV: [200, 318, 16, 13, 17, 14], LODT: [200, 200, 41, 0, 41, 0], CRMS: [220, 377, 0, 1, 0, 1],
+  TSHD: [200, 355, 0, 0, 2, 0], STBL: [200, 352, 1, 1, 0, 1], STOR: [200, 317, 13, 3, 8, 1], EXVC: [200, 351, 4, 4, 3, 2],
+  "Starter Deck: Yugi": [200, 290, 6, 3, 5, 2], "Starter Deck: Yugi Evolution": [200, 300, 26, 20, 27, 37],
+  "Starter Deck: Kaiba Evolution": [200, 286, 11, 5, 9, 6],
+};
+
 // Given for finishing the campaign. The one card in the game that isn't in card-pool.csv.
 export const reward = { passcode: 75326861, name: "Dark Highlander", era: 3, print: "YF01-EN001" };
 
