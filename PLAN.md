@@ -67,7 +67,7 @@ Each version is playable. Card counts are cumulative.
 | Version | What the player gets | Cards | Done when |
 |---|---|---|---|
 | **0.1** Two decks | Yugi or Kaiba against the CPU | 87 | Released 29 December 2026 |
-| **0.2** Solid duels | The other era 1 starter decks: Joey, Pegasus, Yugi Evolution, Kaiba Evolution | 195 | The engine and CPU problems below are fixed, and 2,000 random duels from the full pool all finish |
+| **0.2** Six decks | The other era 1 starter decks: Joey, Pegasus, Yugi Evolution, Kaiba Evolution. A CPU that uses its cards on the right side | 196 | The checks under "0.2" below pass |
 | **0.3** The campaign | Opponent ladder, DP, shop, packs, collection, deck editor, saved progress. LOB to PSV, 8 opponents | About 550 | A person goes from starter deck to beating The Curator, with progress saved |
 | **0.4** Duel Monsters complete | The other 10 boosters and 205 other cards, about 12 more opponents | 1,620 | Every era 1 card can be obtained. The CPU uses Fusion and Ritual Monsters |
 | **0.5** GX | 13 boosters, GX products, about 16 opponents | 2,837 | Every era 2 card can be obtained. The CPU plays archetype decks |
@@ -76,10 +76,38 @@ Each version is playable. Card counts are cumulative.
 
 What to build, in order:
 
-**0.2**
-1. Add a full-pool test: random decks from card-pool.csv, a time limit on each duel, and a list of cards whose effects never ran.
-2. Fix the problems listed under "Full-pool test" below.
-3. Add the four starter decks and choose the rules mode per duel.
+**0.2** (proposed 29 December 2026, for the owner to review)
+
+Already done in 0.1: the CPU's battle loops, limits on endless duels, duel records, tests that fail on real problems, and an engine that can freeze without locking the page.
+
+1. **CPU: judge cards by what they do.** bot.js knows 34 cards by name, but only 21 of the 79 Spells and Traps in the six decks. It plays most of the rest without looking at the board, and it chooses targets from the engine's prompt text alone.
+   - build-data.mjs works out a role for each card from its script (destroys, raises ATK, draws, takes control and so on) and writes it to data.json. bot.js uses the role to decide when to play the card and whose card to point it at. With the new decks added, the scripts of 148 of the 192 Spells and Traps in data.json name an effect type.
+   - A short list of roles set by hand covers the others. In the six decks that is 17 cards, such as Toon World, Megamorph and Waboku. The build names any Spell or Trap without a role, so later card batches can't add them unnoticed.
+   - Rules for the new decks: Toon World only with a Toon Monster in hand, Megamorph on its own monster only when behind on life points, and Rituals only when the result is stronger than what it Tributes.
+   - Test: in a duel where both sides have monsters, the CPU never raises the opponent's ATK or DEF, and never destroys its own card when it could destroy the opponent's.
+2. **The four decks.** Add them to `starters`. All 50 cards of each have a 2005 version and a script, and 26 cards are new to data.json, plus the Sheep Tokens. Fetching the new pictures needs access to dawnbrandbots.github.io and artworks.ygoresources.com.
+3. **Deck choice for six decks.** The start screen has colours for two decks, so the text of the others can't be read, and picking the computer's deck assumes there are only two. "See the cards" must also list the Extra Deck, because Joey's has two Fusion Monsters. Show each deck's strength.
+4. **Tests.** Several checks in checks.test.mjs pass every starter to one duel, which crashes with more than two. Add a run of every pair of starters to `npm test`. Play Joey (Fusion) and Pegasus (Ritual, Toon) in the screen tests.
+
+Done when every pair of the six decks finishes 100 duels without a problem, the target test above passes, and a person has played one duel with each new deck on a computer and a phone.
+
+Moved out of 0.2:
+- **Full-pool test: dropped.** `npm test` already plays random decks from every card in data.json, so it grows with each batch of cards. A test of cards that aren't in the game mostly tests EDOPro's scripts, which are trusted.
+- **Rules mode per duel: to 0.5.** `createDuel` already takes `rules`, and every deck before GX uses MODE_GOAT.
+- **The engine's own hang: to 0.4**, when Great Dezard joins the game. Until then the page contains it.
+
+Trial on 29 December 2026, with the four decks added to a scratch copy and the 0.1 CPU on both sides. Each deck played 2,000 duels, 400 against each other deck; all 6,000 finished without a problem:
+
+| Deck | Wins |
+|---|---|
+| Yugi Evolution | 72% |
+| Yugi | 56% |
+| Kaiba Evolution | 56% |
+| Kaiba | 51% |
+| Joey | 47% |
+| Pegasus | 19% |
+
+In 1,200 more duels, when both sides had a monster to choose, the CPU used Castle Walls and Reinforcements on the opponent's monster every time (130 and 111 times), and equipped Malevolent Nuzzler to it 64 times out of 154. The first two are in both 0.1 decks. A quick fix for this alone won 52% of 6,000 duels against the 0.1 CPU, so expect more sensible play rather than a much stronger opponent.
 
 **0.3**
 1. Set the grind target and retune DP, prices and rewards in campaign.js first, because the shop and results screens show them.
@@ -88,7 +116,7 @@ What to build, in order:
 
 **0.4 to 0.6, the same steps for each era**
 1. Extend build-data.mjs to read set lists for every product in the era, with a rules mode, limit list and card versions per era.
-2. Add the boosters in release order, about four at a time, each batch with its opponents. Run the full-pool test after each batch.
+2. Add the boosters in release order, about four at a time, each batch with its opponents. Run `npm test` after each batch; its random duels cover the new cards.
 3. Add the era's decks, special packs, rewards and prize cards.
 4. Add a build check that every card of the era in card-pool.csv can be obtained. It fails with the names of the missing cards.
 5. Teach the CPU the era's mechanics before balancing its opponents.
@@ -110,11 +138,11 @@ What to build, in order:
 ## Status
 | # | Workstream | State | Next step |
 |---|---|---|---|
-| A | Engine and rules | Working for 527 cards. Endless duels end as a draw, and any duel can be saved and replayed | 0.2: full-pool test, rules mode per duel |
-| B | CPU player | Working; simple rules of thumb with a skill setting. Battle loops fixed | 0.4: Fusion and Ritual. 0.6: Synchro |
+| A | Engine and rules | Working for 527 cards. Endless duels end as a draw, and any duel can be saved and replayed | 0.4: the Great Dezard hang. 0.5: rules mode per duel |
+| B | CPU player | Working; simple rules of thumb with a skill setting. Battle loops fixed | 0.2: card roles instead of names. 0.4: Fusion and Ritual. 0.6: Synchro |
 | C | Campaign logic | Working: saves, packs, unlocks, shop, deck checks | 0.3: grind target and economy (see Risks) |
-| D | Content, era 1 | First 4 of 14 boosters, 2 starters, 8 opponents | 0.4: remaining 10 boosters and 205 other cards |
-| E | Interface | 0.1 released: deck choice, duel and result | 0.3: the campaign screens |
+| D | Content, era 1 | First 4 of 14 boosters, 2 starters, 8 opponents | 0.2: four more starters. 0.4: remaining 10 boosters and 205 other cards |
+| E | Interface | 0.1 released: deck choice, duel and result | 0.2: deck choice for six decks. 0.3: the campaign screens |
 | F | Content, eras 2 and 3 | Not started | 0.5 and 0.6 |
 
 Order: follow the road map above. B and D can run beside E.
