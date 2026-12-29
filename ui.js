@@ -2,6 +2,7 @@
 import { newSave } from "./campaign.js";
 import { cardFace, h, isMonster, typeLine } from "./card-ui.js";
 import { playDuel } from "./duel-ui.js";
+import { saveRecord } from "./engine.js";
 
 const data = JSON.parse(document.getElementById("data").textContent), root = document.getElementById("app");
 const KEY = "ygo-campaign-settings", settings = { fast: false, askAlways: false, deck: 0, rival: 1 };
@@ -55,13 +56,21 @@ function start() {
       h("a", { href: "https://www.gnu.org/licenses/agpl-3.0.html" }, "AGPL-3.0"), " licence; the source is at ", h("a", { href: "https://github.com/c-crescent/duel-campaign" }, "c-crescent/duel-campaign"), ".")));
 }
 
-function menu({ log, surrender }) {
+// A file that replays the duel exactly (see replay.mjs), for reporting a problem. BUILD is the commit, set by build.mjs.
+function downloadRecord(record) {
+  const url = URL.createObjectURL(new Blob([saveRecord({ build: BUILD, ...record })], { type: "application/json" }));
+  h("a", { href: url, download: `duel-${record.seed}.json` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+const recordButton = (record) => (record ? button("Save duel record", () => downloadRecord(record)) : null);
+
+function menu({ log, surrender, record }) {
   const box = (key, label, note) => h("label.option", {}, h("input", { type: "checkbox", id: `set-${key}`, checked: settings[key], onchange: (e) => { settings[key] = e.target.checked; remember(); } }), h("span", {}, h("b", {}, label), h("small", {}, note)));
   const d = dialog(surrender ? "Menu" : "Settings",
     box("fast", "Fast duels", "Shorter pauses when cards are played."),
     box("askAlways", "Ask at every chance to respond", "Normally you're only asked when something happens that your cards answer."),
     log?.length ? h("details", {}, h("summary", {}, "Duel log"), h("ol.log", { tabindex: 0 }, log.map((l) => h("li", {}, l)))) : null,
-    h("div.buttons", {}, button(surrender ? "Back to the duel" : "Close", () => d.close(), "main"), surrender ? button("Give up", (e) => {
+    h("div.buttons", {}, button(surrender ? "Back to the duel" : "Close", () => d.close(), "main"), recordButton(record), surrender ? button("Give up", (e) => {
       if (e.currentTarget.dataset.sure) { d.close(); surrender(); } else { e.currentTarget.dataset.sure = 1; e.currentTarget.textContent = "Give up this duel?"; }
     }) : null));
 }
@@ -77,13 +86,14 @@ async function duel() {
   document.querySelector("dialog[open]")?.close();
   if (r.result === "quit") return start();
   const title = { win: "You win", loss: "You lose", draw: "It's a draw", error: "The duel stopped" }[r.result];
-  const how = r.result === "error" ? `Something went wrong in the duel engine, so nobody wins. ${r.detail ?? ""}`
+  const how = r.result === "error" ? `Something went wrong in the duel engine, so nobody wins. Save the duel record to report it. ${r.detail ?? ""}`
+    : r.stopped ? `The duel had no end in sight, so it was stopped as a draw on turn ${r.turns}.`
     : r.result === "draw" ? `Both sides fell on turn ${r.turns}.`
     : r.reason === 2 ? `${r.result === "win" ? "The CPU" : "You"} ran out of cards to draw on turn ${r.turns}.`
     : `${r.turns} turns. You finished on ${r.lp[0]} life points and the CPU on ${r.lp[1]}.`;
   const star = (r.result === "loss" ? cpu : you).stars[0];
   root.replaceChildren(h("main.result", { class: `side-${r.result === "loss" ? settings.rival : settings.deck}` }, h("div.fan", { "aria-hidden": "true" }, cardFace(star)),
-    h("div", {}, h("h1", {}, title), h("p", {}, how), h("div.buttons", {}, button("Duel again", duel, "main big"), button("Change decks", start)))));
+    h("div", {}, h("h1", {}, title), h("p", {}, how), h("div.buttons", {}, button("Duel again", duel, "main big"), button("Change decks", start), recordButton(r.record)))));
   root.querySelector(".act").focus();
 }
 start();

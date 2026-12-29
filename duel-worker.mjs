@@ -1,0 +1,35 @@
+// Plays the duels test.mjs hands it, one at a time, so a duel that never returns can be stopped from outside.
+import { readFileSync } from "node:fs";
+import { parentPort } from "node:worker_threads";
+import { createDuel, rng, shuffle } from "./engine.js";
+import { makeBot } from "./bot.js";
+import * as C from "./campaign.js";
+const data = JSON.parse(readFileSync("data.json", "utf8"));
+const all = Object.keys(data.cards).map(Number), extras = all.filter((id) => C.isExtra(data, id)), mains = all.filter((id) => !C.isExtra(data, id));
+
+async function play({ starter, opponent, i }) {
+  let decks, skills = [1, 1], seed = i, mySide = 0;
+  if (starter) {
+    const o = data.opponents.find((x) => x.id === opponent), mine = C.newSave(data, starter).deck;
+    mySide = i % 2 ? 0 : 1; seed = 1000 + i;
+    decks = mySide ? [o.deck, mine] : [mine, o.deck]; skills = mySide ? [o.skill, 1] : [1, o.skill];
+  } else {
+    const r = rng(i), deck = () => ({ main: shuffle(mains, r).slice(0, 40), extra: shuffle(extras, r).slice(0, 15) });
+    decks = [deck(), deck()];
+  }
+  const rand = rng(seed * 7 + 1), problems = [], played = new Set();
+  const ask = skills.map((k) => makeBot(data, k, rand)).map((bot) => (m, ctx) => {
+    if (ctx.retries === 1) problems.push(`rejected answer, prompt type ${m.type}`);
+    return bot(m, ctx);
+  });
+  const onEvents = (ev) => ev.forEach((m) => { if (m.triggering_controller !== undefined) played.add(m.code); });
+  let r = { winner: null, turns: 0 };
+  try {
+    r = await (await createDuel({ data, decks, ask, seed, onEvents })).run();
+    problems.push(...r.problems);
+    if (r.winner === null) problems.push("the duel broke off without a result");
+    if (r.stopped) problems.push(`the duel hit the limit on ${r.stopped}`);
+  } catch (e) { problems.push(e.message); }
+  return { finished: r.winner !== null && !r.stopped, won: r.winner === mySide, turns: r.turns, played: [...played], problems };
+}
+parentPort.on("message", async (job) => parentPort.postMessage(await play(job)));

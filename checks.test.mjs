@@ -1,0 +1,250 @@
+// Exact checks of our own code, plus a light check that the engine and card data still work together.
+// The rules themselves are EDOPro's and are trusted.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { SelectBattleCMDAction as Battle, SelectIdleCMDAction as Idle } from "ocgcore-wasm";
+import { Loc, M, createDuel, isFaceDown, loadRecord, replayDuel, rng, saveRecord } from "./engine.js";
+import { makeBot } from "./bot.js";
+import * as C from "./campaign.js";
+const data = JSON.parse(readFileSync("data.json", "utf8"));
+const id = (name) => Object.values(data.cards).find((c) => c.name === name).id;
+const forty = (...names) => ({ main: Array.from({ length: 40 }, (_, i) => id(names[i % names.length])), extra: [] });
+const starters = data.starters.map((s) => C.newSave(data, s).deck);
+const bots = (seed) => { const r = rng(seed); return [makeBot(data, 1, r), makeBot(data, 1, r)]; };
+
+// ---- Engine and card data ------------------------------------------------------------------
+test("every card loads", async () => {
+  const ids = Object.values(data.cards).filter((c) => !(c.type & 0x4000)).map((c) => c.id);
+  for (let i = 0; i < ids.length; i += 40) {
+    const batch = ids.slice(i, i + 40), deck = { main: batch.filter((c) => !C.isExtra(data, c)), extra: batch.filter((c) => C.isExtra(data, c)) };
+    const duel = await createDuel({ data, decks: [deck, { main: [], extra: [] }], seed: 1, ask: [() => duel.stop(), () => duel.stop()] });
+    assert.deepEqual((await duel.run()).problems, []);
+  }
+});
+
+// Runs a duel where `act(question, view)` answers when it wants to; otherwise both players pass.
+async function scripted({ decks, act, turns = 4 }) {
+  const seen = [], passing = [0, 1].map(() => makeBot(data, 1, rng(1)));
+  const ask = [0, 1].map((p) => async (m, ctx) => {
+    assert.equal(ctx.retries, 0, `rejected answer to ${M[m.type]}`);
+    seen.push({ p, m, view: ctx.view });
+    const mine = act(p, m, ctx.view);
+    if (mine) return mine;
+    if (m.type === M.SELECT_IDLECMD) return { type: 1, action: m.to_ep ? Idle.TO_EP : Idle.TO_BP, index: null };
+    if (m.type === M.SELECT_BATTLECMD) return { type: 0, action: Battle.TO_EP, index: null };
+    if (m.type === M.SELECT_CHAIN && !m.forced) return { type: 8, index: null };
+    return passing[p](m, ctx);
+  });
+  const r = await (await createDuel({ data, decks, ask, seed: 1, limits: { turns, stepsPerTurn: 10000 } })).run();
+  assert.deepEqual(r.problems, []);
+  return { ...r, seen };
+}
+const idle = (action) => ({ type: 1, action, index: 0 });
+
+test("known card: Pot of Greed draws two cards", async () => {
+  let before = null, after = null;
+  await scripted({ decks: [forty("Pot of Greed"), forty("Mystical Elf")], turns: 1, act: (p, m, v) => {
+    if (m.type !== M.SELECT_IDLECMD || p) return null;
+    if (!before) { before = v.me; return idle(Idle.SELECT_ACTIVATE); }
+    after ??= v.me;
+    return null;
+  } });
+  assert.equal(after.hand.length, before.hand.length + 1);
+  assert.equal(after.deck, before.deck - 2);
+  assert.equal(after.grave.length, 1);
+});
+
+test("known card: Raigeki destroys the opponent's monsters", async () => {
+  let before = null, after = null;
+  await scripted({ decks: [forty("Battle Ox"), forty("Raigeki")], turns: 2, act: (p, m, v) => {
+    if (m.type !== M.SELECT_IDLECMD) return null;
+    if (p === 0) return m.summons.length ? idle(Idle.SELECT_SUMMON) : null;
+    if (!before) { before = v.opp; return idle(Idle.SELECT_ACTIVATE); }
+    after ??= v.opp;
+    return null;
+  } });
+  assert.equal(before.monsters.filter(Boolean).length, 1);
+  assert.equal(after.monsters.filter(Boolean).length, 0);
+  assert.equal(after.grave.length, 1);
+});
+
+test("a direct attack costs the attacker's ATK in life points", async () => {
+  const r = await scripted({ decks: [forty("Battle Ox"), forty("Pot of Greed")], turns: 3, act: (p, m) => {
+    if (p) return null;
+    if (m.type === M.SELECT_IDLECMD) return m.summons.length && !m.to_bp ? idle(Idle.SELECT_SUMMON) : m.to_bp ? { type: 1, action: Idle.TO_BP, index: null } : null;
+    return m.type === M.SELECT_BATTLECMD && m.attacks.length ? { type: 0, action: Battle.SELECT_BATTLE, index: 0 } : null;
+  } });
+  assert.deepEqual(r.lp, [8000, 8000 - data.cards[id("Battle Ox")].atk]);
+});
+
+// ---- What a player may see -----------------------------------------------------------------
+// No card in either starter deck shows a hand for longer than its own effect, so between effects
+// every card in the other hand must be hidden.
+test("a player's view never names hidden cards", async () => {
+  let faceDown = 0, hands = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const ask = bots(seed).map((bot, p) => (m, ctx) => {
+      const v = ctx.view;
+      assert.equal(v.player, p);
+      for (const c of v.opp.hand) { hands++; assert.ok(c.hidden && !("code" in c) && !("atk" in c), "a card in the other hand is visible"); }
+      for (const c of [...v.opp.monsters, ...v.opp.spells].filter(Boolean)) if (isFaceDown(c.position)) { faceDown++; assert.ok(c.hidden && !("code" in c) && !("atk" in c), "a set card is visible"); }
+      assert.deepEqual(v.opp.extra, []);
+      assert.equal(typeof v.opp.deck, "number");
+      assert.ok(v.me.hand.every((c) => c.code), "your own hand is hidden from you");
+      return bot(m, ctx);
+    });
+    await (await createDuel({ data, decks: starters, ask, seed })).run();
+  }
+  assert.ok(hands > 1000 && faceDown > 100, "the duels didn't cover enough hidden cards");
+});
+
+// ---- Limits, problems and records ----------------------------------------------------------
+const outcome = ({ winner, stopped, turns, lp }) => ({ winner, stopped, turns, lp });
+test("an endless duel is stopped as a draw", async () => {
+  const play = async (limits) => (await createDuel({ data, decks: starters, ask: bots(3), seed: 3, limits })).run();
+  assert.equal((await play(undefined)).stopped, undefined);
+  const byTurns = await play({ turns: 2, stepsPerTurn: 10000 });
+  assert.deepEqual([byTurns.winner, byTurns.stopped, byTurns.turns], [2, "turns", 3]);
+  const bySteps = await play({ turns: 200, stepsPerTurn: 5 });
+  assert.deepEqual([bySteps.winner, bySteps.stopped], [2, "steps"]);
+});
+
+test("the page can still react while the engine works", async () => {
+  let ticks = 0, asked = 0;
+  const timer = setInterval(() => ticks++, 1);
+  const slow = bots(1).map((bot) => (m, ctx) => { // the first questions each take 10 ms of solid work
+    if (++asked <= 30) for (const end = performance.now() + 10; performance.now() < end;);
+    return bot(m, ctx);
+  });
+  await (await createDuel({ data, decks: starters, ask: slow, seed: 1 })).run();
+  clearInterval(timer);
+  assert.ok(ticks > 0);
+});
+
+test("the CPU leaves a loop of its own making, and attacks when it must", () => {
+  const view = { turn: 1, player: 0, me: { monsters: [{ code: id("Battle Ox"), position: 1, atk: 1700 }], spells: [], hand: [] }, opp: { monsters: [], spells: [], hand: [] } };
+  const attack = { controller: 0, location: Loc.MZONE, sequence: 0, code: id("Battle Ox"), can_direct: true };
+  return (async () => {
+    const bot = makeBot(data, 1, rng(1)), battle = { type: M.SELECT_BATTLECMD, chains: [], attacks: [attack], to_m2: true, to_ep: true };
+    let asked = 0, a;
+    do { a = await bot(battle, { view, hint: "", retries: 0 }); asked++; } while (a.action === Battle.SELECT_BATTLE && asked < 5000);
+    assert.ok(asked > 1 && asked < 5000, `still attacking after ${asked} questions`);
+    const forced = await bot({ ...battle, to_m2: false, to_ep: false }, { view, hint: "", retries: 0 });
+    assert.deepEqual([forced.action, forced.index], [Battle.SELECT_BATTLE, 0]);
+  })();
+});
+
+test("the CPU doesn't cancel a card choice before choosing", async () => {
+  const bot = makeBot(data, 1, rng(1)), card = { controller: 0, location: Loc.GRAVE, sequence: 0, code: id("Battle Ox") };
+  const view = { turn: 1, player: 0, me: { monsters: [], spells: [] }, opp: { monsters: [], spells: [] } };
+  const ask = (select_cards, unselect_cards) => bot({ type: M.SELECT_UNSELECT_CARD, can_finish: true, can_cancel: true, select_cards, unselect_cards }, { view, hint: "", retries: 0 });
+  assert.equal((await ask([card], [])).index, 0);
+  assert.equal((await ask([card], [card])).index, null);
+});
+
+test("a broken card script is reported", async () => {
+  const file = `c${id("Pot of Greed")}.lua`;
+  const broken = { ...data, scripts: { ...data.scripts, [file]: `${data.scripts[file]}\nerror('planted')` } };
+  const r = await (await createDuel({ data: broken, decks: [forty("Pot of Greed"), forty("Battle Ox")], ask: bots(1), seed: 1 })).run();
+  assert.ok(r.problems.some((p) => p.includes("planted")));
+});
+
+test("a saved record replays the same duel", async () => {
+  const play = async (seed) => { const events = []; const r = await (await createDuel({ data, decks: starters, ask: bots(seed), seed, onEvents: (e) => events.push(...e) })).run(); return { r, events }; };
+  for (const seed of [1, 2, 3]) {
+    const { r, events } = await play(seed), again = [];
+    const copy = await replayDuel({ data, record: loadRecord(saveRecord(r.record)), onEvents: (e) => again.push(...e) });
+    assert.deepEqual(outcome(copy), outcome(r));
+    assert.deepEqual(again, events);
+  }
+});
+
+test("a record saved in the middle of a duel replays up to that point", async () => {
+  const { record, turns } = await (await createDuel({ data, decks: starters, ask: bots(1), seed: 1 })).run();
+  const half = await replayDuel({ data, record: { ...record, answers: record.answers.slice(0, record.answers.length >> 1) } });
+  assert.equal(half.winner, null);
+  assert.ok(half.turns >= 1 && half.turns < turns);
+});
+
+// ---- Campaign rules ------------------------------------------------------------------------
+const rich = () => { const s = C.newSave(data, data.starters[0]); data.opponents.forEach((o) => { s.wins[o.id] = 1; }); s.dp = 1e6; return s; };
+const total = (s) => Object.values(s.owned).reduce((a, b) => a + b, 0);
+
+test("every starter and opponent deck is legal", () => {
+  for (const starter of data.starters) { const s = C.newSave(data, starter); assert.deepEqual(C.deckProblems(data, s), []); }
+  for (const o of data.opponents) {
+    const owned = {}; for (const c of o.deck.main) owned[c] = 3;
+    assert.deepEqual(C.deckProblems(data, { owned }, o.deck), [], o.name);
+  }
+});
+
+test("a pack costs its price and adds nine cards from its set", () => {
+  const r = rng(1);
+  for (const pack of data.packs) for (let i = 0; i < 300; i++) {
+    const s = rich(), had = total(s), pulls = C.openPack(data, s, pack, r);
+    assert.equal(pulls.length, C.PACK_SIZE);
+    assert.equal(s.dp, 1e6 - C.PACK_PRICE);
+    assert.equal(total(s), had + C.PACK_SIZE);
+    assert.ok(pulls.every((c) => data.sets[pack.set].some((x) => x.id === c.id)));
+    assert.ok(pulls.slice(0, -1).every((c) => c.tier === "common") && pulls.at(-1).tier !== "common");
+  }
+});
+
+test("a pack that is locked or too expensive changes nothing", () => {
+  const poor = rich(); poor.dp = C.PACK_PRICE - 1;
+  const fresh = C.newSave(data, data.starters[0]), locked = data.packs.find((p) => p.after > 0);
+  for (const [s, pack] of [[poor, data.packs[0]], [fresh, locked]]) {
+    const before = structuredClone(s);
+    assert.equal(C.openPack(data, s, pack, rng(1)), null);
+    assert.deepEqual(s, before);
+  }
+});
+
+test("later rarities and sets without every rarity work", () => {
+  assert.deepEqual(["Ultimate Rare", "Ghost Rare", "Gold Rare", "Secret Rare", "Super Rare", "Rare", "Common", "Short Print"].map(C.tierOf),
+    ["ultra", "secret", "ultra", "secret", "super", "rare", "common", "common"]);
+  const set = data.sets[data.packs[0].set], r = rng(1);
+  for (const keep of [/Common|Print/, /Common|Print|^Rare/, /Common|Print|Ultra/]) {
+    const d = { ...data, sets: { ...data.sets, X: set.filter((c) => keep.test(c.rarity)) } }, s = rich();
+    for (let i = 0; i < 500; i++) assert.equal(C.openPack(d, s, { set: "X", after: 0 }, r).length, C.PACK_SIZE);
+  }
+  assert.throws(() => C.openPack({ ...data, sets: { ...data.sets, X: set.slice(0, 3) } }, rich(), { set: "X", after: 0 }, r), /too few commons/);
+});
+
+test("selling spares keeps the deck and up to the limit of each card", () => {
+  const s = rich(), r = rng(2);
+  for (let i = 0; i < 200; i++) C.openPack(data, s, data.packs[0], r);
+  const quote = C.sellSpares(data, s, true), before = structuredClone(s), sold = C.sellSpares(data, s);
+  assert.deepEqual(sold, quote);
+  assert.ok(sold.count > 0);
+  assert.equal(s.dp, before.dp + sold.dp);
+  assert.equal(total(s), total(before) - sold.count);
+  assert.deepEqual(C.deckProblems(data, s), []);
+  for (const [c, n] of Object.entries(before.owned)) assert.equal(s.owned[c], Math.min(n, Math.max(data.cards[c].limit, C.inDeck(s, +c))));
+});
+
+test("deck problems name what is wrong", () => {
+  const s = rich(), [first] = s.deck.main;
+  assert.match(C.deckProblems(data, s, { main: s.deck.main.slice(0, 39), extra: [] })[0], /Add 1 more card /);
+  const four = { main: [...s.deck.main.filter((c) => c !== first), first, first, first, first], extra: [] };
+  assert.ok(C.deckProblems(data, s, four).some((p) => /limit is/.test(p)));
+  assert.ok(C.deckProblems(data, s, four).some((p) => /you own/.test(p)));
+});
+
+test("duel rewards: first win, repeat win, loss", () => {
+  const s = C.newSave(data, data.starters[0]), o = data.opponents[0];
+  assert.deepEqual(C.recordDuel(s, o, true), { first: true, dp: o.first });
+  assert.deepEqual(C.recordDuel(s, o, true), { first: false, dp: o.repeat });
+  assert.deepEqual(C.recordDuel(s, o, false), { first: false, dp: C.LOSS_DP });
+  assert.equal(s.dp, C.START_DP + o.first + o.repeat + C.LOSS_DP);
+  assert.deepEqual([s.wins[o.id], s.losses], [2, 1]);
+});
+
+test("a save survives a round trip, and damaged ones are refused", () => {
+  const s = rich();
+  assert.deepEqual(C.parseSave(data, JSON.stringify(s)), s);
+  const damage = (f) => { const x = structuredClone(s); f(x); return JSON.stringify(x); };
+  for (const text of ["null", "{}", "not json", damage((x) => { x.version = 2; }), damage((x) => { x.dp = "lots"; }), damage((x) => { delete x.deck; }), damage((x) => { x.owned[1] = 1; }), damage((x) => { x.deck.main.push(1); })])
+    assert.throws(() => C.parseSave(data, text));
+});

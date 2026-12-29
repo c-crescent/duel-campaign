@@ -8,7 +8,8 @@ Needs Git, Bash and Node 22 or newer.
 
     npm install
     npm run build    # the whole game in one file, out/index.html. Open it in a browser
-    npm test         # 200 random-card duels, win rates, economy simulation
+    npm test         # exact checks, 200 random-card duels, win rates, economy simulation. Fails on any problem
+    npm run test:screens   # builds, then plays whole duels in Chrome. Set CHROME_PATH if Chrome isn't found
 
 `data.json` holds the cards the game uses and is committed. Only to change the cards:
 
@@ -16,7 +17,7 @@ Needs Git, Bash and Node 22 or newer.
     npm run data     # after each content change; fetches scripts for new cards. Commit the new data.json
 
 ## Hosting
-Each push to `main` is tested, built and published to https://c-crescent.github.io/duel-campaign/ by `.github/workflows/pages.yml`.
+Every pull request is tested by `.github/workflows/test.yml`. Each push to `main` is tested, built and published to https://c-crescent.github.io/duel-campaign/ by `.github/workflows/pages.yml`.
 
 ## Files
 | File | Role |
@@ -31,6 +32,9 @@ Each push to `main` is tested, built and published to https://c-crescent.github.
 | duel-ui.js | Duel screen: draws the player's view, turns clicks into answers for the engine |
 | card-ui.js | Draws cards and card facts. A drawn card shows when its picture can't load |
 | index.html, style.css | Page shell and styles |
-| test.mjs | Stress test, win rates, economy simulation |
+| checks.test.mjs | Exact checks: hidden cards, limits, records, packs, shop, saves, and a few known card results |
+| test.mjs, duel-worker.mjs | Stress test, win rates, economy simulation. Workers play the duels |
+| screens.test.mjs | Plays whole duels on the built page at computer and phone size |
+| replay.mjs | Replays a duel record saved from the game: `node replay.mjs duel-123.json` |
 | build.mjs | Bundles everything into one HTML file |
 | .github/workflows/pages.yml | Tests, builds and publishes the site |
