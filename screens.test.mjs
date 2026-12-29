@@ -141,7 +141,10 @@ for (const [name, touch, options] of [["a mouse", false, { viewport: { width: 12
         const open = !await page.locator(`[data-zone^="${1 - me}-4-"] .card`).count(), life = page.locator(".seat.rival .lp");
         const turns = page.locator(".story .log li", { hasText: " attacks " }), before = await turns.count();
         await drag(attacker, open ? life : page.locator(`[data-zone^="${1 - me}-4-"] .card`).first());
-        await page.waitForFunction((n) => [...document.querySelectorAll(".story .log li")].filter((l) => l.textContent.includes(" attacks ")).length > n, before);
+        // An effect, such as Ring of Magnetism, can protect the target. The game then asks for another one. The attack can also end the duel.
+        const after = await (await page.waitForFunction((n) => document.querySelector("main.result") ? "over" : /can't be attacked/.test(document.querySelector(".status").textContent) ? "barred"
+          : [...document.querySelectorAll(".story .log li")].filter((l) => l.textContent.includes(" attacks ")).length > n && "attacked", before)).jsonValue();
+        if (after !== "attacked") continue;
         if (open) assert.match((await turns.allTextContents()).at(-1), /attacks CPU directly/);
         done.add(open ? "direct" : "target"); continue;
       }
