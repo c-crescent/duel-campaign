@@ -167,6 +167,17 @@ test("the deck choice lists every card, and never leaves both sides with a deck 
   assert.deepEqual(errors, []);
 });
 
+test("the notice of what the computer does stays off the board", { timeout: 60000 }, async () => {
+  for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+    const { page, errors } = await open({ viewport });
+    await page.getByRole("button", { name: "Start the duel" }).click();
+    await page.locator(".callout").evaluate((el) => { el.textContent = "CPU activates The Inexperienced Spy"; el.hidden = false; });
+    const [notice, board, held] = await Promise.all([".callout", ".board", ".rival-hand"].map((s) => page.locator(s).boundingBox()));
+    assert.ok(notice.y + notice.height <= board.y && notice.y > held.y + held.height / 2 && notice.height < 50, JSON.stringify({ notice, board, held }));
+    assert.deepEqual(errors, []);
+  }
+});
+
 test("a record can be saved during a duel, and giving up returns to the start", { timeout: 60000 }, async () => {
   const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
   await page.getByRole("button", { name: "Start the duel" }).click();
