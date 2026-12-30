@@ -8,7 +8,7 @@
 :root {
   color-scheme: dark;
   --table: #2a2e34; --felt: #31363d; --line: #4d545d; --ink: #eef3f4; --soft: #9aa4ad; --pale: #cbd8da;
-  --go: #16d3a0; --amber: #f0b44c; --shadow: #1e2126; --warn: #ff9d87;
+  --go: #16d3a0; --amber: #f0b44c; --answer: #ffe23d; --shadow: #1e2126; --warn: #ff9d87;
   --you: #0f8f70; --rival: #b0493f;
   --cut: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
   --display: "Chakra Petch", "Arial Narrow", system-ui, sans-serif;
@@ -54,6 +54,9 @@ button { cursor: pointer; touch-action: manipulation; }
 .card.can:hover::after, .card.can:focus-visible::after, .pile.can:hover::after { opacity: 1; }
 .card.selected::after { content: ""; position: absolute; opacity: 1; inset: -4px; border: 3px solid var(--ink); border-radius: 7px; pointer-events: none; }
 .card.picked::after { opacity: 1; inset: -4px; border-width: 6px; border-color: var(--ink); }
+/* The cards that can answer the question being asked. */
+.card.answers::after, .pile.answers::after { content: ""; position: absolute; inset: -4px; border: 3px solid var(--answer); border-radius: 7px; box-shadow: 0 0 12px 2px var(--answer), inset 0 0 8px var(--answer); opacity: 1; pointer-events: none; }
+.card.answers.selected::after { border-width: 5px; }
 
 /* Menus. The menu is pinned to the right and a panel slides in beside it. Nothing scrolls but lists. */
 .shell, .result, .over { height: 100dvh; overflow: hidden; background:

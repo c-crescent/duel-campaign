@@ -276,10 +276,11 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     await freeDuel(page);
     await page.getByRole("button", { name: "Start the duel" }).click();
     const box = page.locator(".ask .box");
-    for (let i = 1; !await box.count(); i++) {
+    const respond = box.getByRole("button", { name: "Respond", exact: true });
+    for (let i = 1; !await respond.count(); i++) {
       assert.ok(i < 4000, "no question came up");
       if (await page.locator("main.result").count()) await page.getByRole("button", { name: "Duel again" }).click();
-      else await page.evaluate(`document.querySelector(".ask .box") || (${click})(${i * 7919})`); // nothing more once it's up
+      else await page.evaluate(`[...document.querySelectorAll(".ask .act")].some((b) => b.textContent === "Respond") || (${click})(${i * 7919})`); // nothing more once it's up
       await page.waitForTimeout(5);
     }
     const [q, board] = await Promise.all([box.boundingBox(), page.locator(".board").boundingBox()]);
@@ -291,6 +292,17 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     assert.equal(await page.locator(".status").innerText(), asked, "the question is still there to read");
     await press(page, "Show the question");
     assert.deepEqual(await box.locator(".act").allInnerTexts(), answers);
+    // Just the two answers: the cards that can respond are lit on the table, and chosen there.
+    assert.equal(answers.length, 2);
+    assert.equal(await box.locator(".card").count(), 0);
+    const lit = page.locator(".duel .card.answers");
+    assert.ok(await lit.count(), "nothing is highlighted");
+    await respond.click();
+    assert.equal(await box.count(), 0);
+    if (await lit.count() > 1) await lit.first().click();
+    await page.locator(".near").getByRole("button", { name: /^Activate/ }).first().waitFor();
+    await press(page, "Show the question");
+    assert.equal(await box.count(), 1, "the choice can still be taken back");
     assert.deepEqual(errors, []);
   });
 

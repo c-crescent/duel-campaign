@@ -74,7 +74,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
     const counters = Object.values(c.counters ?? {}).reduce((a, x) => a + (typeof x === "number" ? x : x?.count ?? 0), 0);
     return h("button.card", {
       type: "button", "data-key": key, "aria-label": label, "aria-pressed": pickable ? String(!!picked) : undefined,
-      class: `${acts || pickable ? "can" : ""} ${drags ? "drags" : ""} ${ghost?.key === key ? "lifted" : ""} ${stage.isAway(key) ? "away" : ""} ${picked ? "picked" : ""} ${selected === key ? "selected" : ""} ${c.location === Loc.MZONE && c.position & Pos.DEFENSE ? "defense" : ""}`,
+      class: `${acts || pickable ? "can" : ""} ${prompt?.lit?.has(key) ? "answers" : ""} ${drags ? "drags" : ""} ${ghost?.key === key ? "lifted" : ""} ${stage.isAway(key) ? "away" : ""} ${picked ? "picked" : ""} ${selected === key ? "selected" : ""} ${c.location === Loc.MZONE && c.position & Pos.DEFENSE ? "defense" : ""}`,
       onclick: () => tapCard(key), onmouseenter: () => { if (!drag?.moving && !menu && !matchMedia("(max-width: 899px)").matches) showInfo(c); }, onfocus: (e) => { if (e.target.matches(":focus-visible")) showInfo(c); },
     }, cardPicture(data, c), monster && !isFaceDown(c.position) ? h("span.stats", {}, h("b", { class: c.position & Pos.ATTACK ? "on" : "" }, `${stat(c.atk)}`), h("b", { class: c.position & Pos.DEFENSE ? "on" : "" }, `${stat(c.def)}`)) : null,
     counters ? h("span.counters", {}, `${counters}`) : null);
@@ -82,8 +82,8 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
   function pileButton(controller, location, list, count) {
     const [id, label, short] = PILE[location], owner = controller === me ? "Your" : `${cpu.name}'s`;
     const active = list.some((c) => c && (prompt?.actions?.has(cardKey(c)) || prompt?.pick?.items.some((x) => x.key === cardKey(c))));
-    const top = location === Loc.GRAVE ? list.at(-1) : null;
-    return h("button.pile", { type: "button", "data-key": `${id}-${controller}`, "data-pile": `${controller}-${location}`, class: `${facing(controller)} ${active ? "can" : ""}`, disabled: !list.length,
+    const top = location === Loc.GRAVE ? list.at(-1) : null, answers = list.some((c) => c && prompt?.lit?.has(cardKey(c)));
+    return h("button.pile", { type: "button", "data-key": `${id}-${controller}`, "data-pile": `${controller}-${location}`, class: `${facing(controller)} ${active ? "can" : ""} ${answers ? "answers" : ""}`, disabled: !list.length,
       "aria-label": `${owner} ${label}, ${plural(count, "card")}${active ? ", available" : ""}`,
       onclick: () => { openPile = openPile?.key === `${controller}-${location}` ? null : { key: `${controller}-${location}`, controller, location }; draw(); } },
     top ? cardPicture(data, top) : location === Loc.EXTRA && count ? h("span.back") : null, h("span.count", {}, `${short ?? label.split(" ")[0]} ${count}`));
@@ -162,12 +162,15 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
       if (!p.instant) beside.push(button(p.confirm ?? "Confirm", () => p.done([...p.chosen]), "main"));
       beside.push(...others);
     } else if (!prompt?.popup) buttons.push(...others);
-    if (prompt?.popup && !prompt.hidden) {
+    if (prompt?.popup && !prompt.hidden && !prompt.choosing) {
       popup.replaceChildren(h("div.box", { role: "dialog", "aria-labelledby": "question" }, h("p", { id: "question" }, prompt.message()),
         prompt.cards.length ? h("div.asked", {}, prompt.cards.map(askedCard)) : null, h("div.buttons", {}, others),
         h("button.plain.look", { type: "button", onclick: () => peek(true) }, "Look at the board")));
       status.classList.add("unseen"); // the popup shows it
-    } else if (prompt?.popup) buttons.push(button("Show the question", () => peek(false), "main show"));
+    } else if (prompt?.popup) {
+      if (prompt.choosing) buttons.push(...others.slice(1)); // all but "Respond"
+      buttons.push(button("Show the question", () => peek(false), prompt.choosing ? "show" : "main show"));
+    }
     if (openPile) buttons.push(button("Close pile", () => { openPile = null; draw(); }));
     dock.replaceChildren(status, ...rows, h("div.buttons", {}, buttons));
     if (anchor && beside.length) { near.anchor = anchor; near.replaceChildren(...beside); placeNear(); }
@@ -180,8 +183,19 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
   // Puts the popup away to look over the board, or brings it back. The question stays open.
   function peek(hidden) {
     prompt.hidden = hidden;
+    if (!hidden && prompt.choosing) { prompt.choosing = false; prompt.strip = null; selected = openPile = null; }
     draw();
     screen.querySelector(hidden ? ".dock .show" : ".ask .look")?.focus({ preventScroll: true });
+  }
+  // The player will respond: the popup makes way, and they choose one of the lit cards. Cards that are
+  // neither on the field nor in the hand are laid out to be chosen.
+  function respond(cards) {
+    const loose = cards.filter((c) => !(c.location & (Loc.HAND | Loc.MZONE | Loc.SZONE)));
+    prompt.choosing = true; prompt.strip = loose.length ? loose : null;
+    selected = prompt.lit.size === 1 ? [...prompt.lit][0] : null; // only one card: its buttons are ready beside it
+    if (selected) showInfo(cards[0]);
+    draw();
+    (near.querySelector("button") ?? screen.querySelector("button.card.answers"))?.focus({ preventScroll: true });
   }
   const cardAt = (key) => dock.querySelector(`.card[data-key="${key}"]`) ?? screen.querySelector(`.card[data-key="${key}"]`);
   // Beside the card, on the side away from the middle of the board, so the other cards stay free to choose.
@@ -398,10 +412,11 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
       }
       case M.SELECT_CHAIN: {
         m.selects.forEach((c, i) => act(c, activateLabel(c, m.selects), { type: R.SELECT_CHAIN, index: i }, "activate", "activate"));
-        const buttons = m.selects.map((c, index) => { const t = activateLabel(c, m.selects).slice(8); return { label: `Activate ${nameOf(c)}${t}`, act: () => reply({ type: R.SELECT_CHAIN, index }) }; });
-        if (!m.forced) buttons.push({ label: "Don't respond", main: true, act: () => reply({ type: R.SELECT_CHAIN, index: null }) });
         const cards = [...new Map(m.selects.map((c) => [cardKey(c), visible(c)])).values()];
-        return { actions, buttons, popup: true, cards, message: () => (m.forced ? "Choose which effect goes first." : `${lastEvent ? `${lastEvent}. ` : ""}Do you want to respond?`) };
+        const buttons = [{ label: m.forced ? "Choose a card" : "Respond", main: m.forced, act: () => respond(cards) }];
+        if (!m.forced) buttons.push({ label: "Don't respond", main: true, act: () => reply({ type: R.SELECT_CHAIN, index: null }) });
+        const question = () => (m.forced ? "Choose which effect goes first." : `${lastEvent ? `${lastEvent}. ` : ""}Do you want to respond?`);
+        return { actions, buttons, popup: true, cards: [], lit: new Set(cards.map(cardKey)), message: () => (prompt.choosing ? "Choose a highlighted card." : question()) };
       }
       case M.SELECT_CARD: {
         const barred = plan?.attack && plan.target ? "That monster can't be attacked now. " : ""; // dropped onto it, but an effect protects it
@@ -430,7 +445,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
       }
       case M.SELECT_EFFECTYN: case M.SELECT_YESNO: {
         const type = m.type === M.SELECT_YESNO ? R.SELECT_YESNO : R.SELECT_EFFECTYN, asked = text(m.description, m) || (m.code ? `Use the effect of ${nameOf(m)}?` : "Use this effect?");
-        return { buttons: [{ label: "Yes", main: true, act: () => reply({ type, yes: true }) }, { label: "No", act: () => reply({ type, yes: false }) }], popup: true, cards: m.type === M.SELECT_EFFECTYN ? [visible(m)] : [], message: () => asked };
+        return { buttons: [{ label: "Yes", main: true, act: () => reply({ type, yes: true }) }, { label: "No", act: () => reply({ type, yes: false }) }], popup: true, cards: m.type === M.SELECT_EFFECTYN ? [visible(m)] : [], lit: new Set(m.type === M.SELECT_EFFECTYN ? [cardKey(m)] : []), message: () => asked };
       }
       case M.SELECT_OPTION:
         return { buttons: m.options.map((o, index) => ({ label: text(o) || `Option ${index + 1}`, act: () => reply({ type: R.SELECT_OPTION, index }) })), message: () => hinted("Choose one") };
