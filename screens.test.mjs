@@ -59,7 +59,7 @@ for (const [name, deck, rival, options] of [["computer", "Joey", "Pegasus", { vi
     const { page, errors } = await open(options);
     await freeDuel(page);
     assert.deepEqual(await overflowing(page), [], "the deck choice");
-    await page.getByRole("button", { name: `Play ${deck}`, exact: true }).click();
+    await page.getByRole("button", { name: `Choose ${deck}`, exact: true }).click();
     await choose(page, "#rival", rival);
     await page.getByRole("button", { name: "Start the duel" }).click();
     let over = false;
@@ -96,7 +96,7 @@ for (const [name, touch, options] of [["a mouse", false, { viewport: { width: 12
   test(`cards can be dragged with ${name} to Summon, Set and attack`, { timeout: 120000 }, async () => {
     const { page, errors } = await open(options), drag = await dragger(page, touch), done = new Set();
     await freeDuel(page);
-    await page.getByRole("button", { name: "Play Yugi Evolution", exact: true }).click(); // the strongest deck against the weakest, to get to attack
+    await page.getByRole("button", { name: "Choose Yugi Evolution", exact: true }).click(); // the strongest deck against the weakest, to get to attack
     await choose(page, "#rival", "Pegasus");
     await page.getByRole("button", { name: "Start the duel" }).click();
     const first = (kind, where = ".hand") => page.locator(`${where} .card.drags:has(.face${kind})`).first();
@@ -213,7 +213,7 @@ test("the top button of each menu is in the same place", { timeout: 60000 }, asy
 for (const [name, options] of [["computer", { viewport: { width: 1280, height: 800 } }], ["phone", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]])
   test(`several packs are bought at once on a ${name}, and each card shows once with its badges`, { timeout: 60000 }, async () => {
     const { page, errors } = await open(options);
-    await press(page, "Campaign", "Start with Yugi", "Shop");
+    await press(page, "Campaign", "Choose Yugi", "Shop");
     await page.getByRole("button", { name: "Buy", exact: true }).first().click();
     const count = page.getByLabel("How many packs?"), pay = page.locator("dialog .act.main");
     assert.equal(await count.inputValue(), "1");
@@ -255,7 +255,7 @@ test("a dropdown works by keyboard, and Escape closes only the list", { timeout:
 test("the deck choice lists every card, and never leaves both sides with a deck by accident", async () => {
   const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
   await freeDuel(page);
-  await page.locator("section.choice", { hasText: "Joey" }).getByRole("button", { name: "See the cards" }).click();
+  await page.locator("section.choice", { hasText: "Joey" }).getByRole("button", { name: "See the cards in Joey" }).click();
   assert.equal(await page.locator("dialog ul.cards li").count(), 50);
   const dragon = page.locator("dialog").getByRole("button", { name: "Thousand Dragon", exact: true }), details = page.locator(".card-panel");
   await dragon.hover();
@@ -267,7 +267,7 @@ test("the deck choice lists every card, and never leaves both sides with a deck 
   assert.equal(await details.isVisible(), false);
   assert.equal(await page.locator("dialog").count(), 1);
   await page.locator("dialog").getByRole("button", { name: "Close", exact: true }).click();
-  await page.getByRole("button", { name: "Play Kaiba", exact: true }).click(); // the computer had Kaiba, so it takes Yugi
+  await page.getByRole("button", { name: "Choose Kaiba", exact: true }).click(); // the computer had Kaiba, so it takes Yugi
   assert.equal(await page.locator("#rival").innerText(), "Yugi");
   assert.equal(await page.locator("#deck-1").getAttribute("aria-pressed"), "true");
   assert.deepEqual(errors, []);
@@ -393,7 +393,7 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     const { page, errors } = await open(options);
     const tab = (label) => page.locator(".menu").getByRole("button", { name: label, exact: true }).click();
     const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("ygo-campaign-save")));
-    await press(page, "Campaign", "Start with Yugi");
+    await press(page, "Campaign", "Choose Yugi");
     const first = data.opponents.filter((o) => o.era === 1).length; // later eras are still closed
     assert.equal(await page.locator("[data-opponent]").count(), first);
     assert.equal(await page.locator("[data-opponent].locked").count(), first - 2);
@@ -496,7 +496,7 @@ test("a saved campaign this version can't read is kept, not written over", { tim
   await page.evaluate(() => localStorage.setItem("ygo-campaign-save", '{"version":99}'));
   await press(page, "Campaign");
   assert.match(await page.getByRole("alert").innerText(), /can't read your saved campaign/);
-  await press(page, "Start with Yugi");
+  await press(page, "Choose Yugi");
   assert.equal(await page.evaluate(() => localStorage.getItem("ygo-campaign-save-unreadable")), '{"version":99}');
   assert.deepEqual(errors, []);
 });

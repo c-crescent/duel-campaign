@@ -11,6 +11,7 @@ const ICONS = {
   attack: { line: "M20.8 3.2l-1.2 5L10 17.8 6.2 14l9.6-9.6zM4.6 12.4l7 7M7.6 16.4l-4.4 4.4" },        // a sword
   defend: { line: "M12 2.5l8 2.8v6.2c0 5-3.3 8.2-8 10-4.7-1.8-8-5-8-10V5.3zM12 7v9.5M8 11h8" },       // a shield
   flip: { line: "M8 9.5h8V21H8zM3.5 9.5A9 9 0 0 1 20 7.5M20.5 2.8v5h-5" },                            // a card turning over
+  look: { line: "M10 3.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM14.8 14.8L21 21" },                        // a magnifying glass
   cancel: { line: "M6 6l12 12M18 6L6 18" },
 };
 export function icon(name) {

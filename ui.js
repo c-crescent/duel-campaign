@@ -1,6 +1,6 @@
 // Entry point: the main menu, free duels and settings. The duel itself is in duel-ui.js.
 import { newSave, randomDeck } from "./campaign.js";
-import { NAME, button, cardFace, cardPreview, dialog, dropdown, h, isMonster } from "./card-ui.js";
+import { NAME, button, cardFace, cardPreview, deckName, dialog, dropdown, h, isMonster } from "./card-ui.js";
 import { campaign } from "./campaign-ui.js";
 import { playDuel } from "./duel-ui.js";
 import { createMenu } from "./menu-ui.js";
@@ -71,11 +71,10 @@ function starterPanel() {
     const mine = settings.deck === i;
     return h("li", {}, h("section.choice", { class: mine ? "mine" : "" },
       h("div.thumb", { "aria-hidden": "true" }, cardFace(deck.stars[0])),
-      h("div.words", {}, h("h2", {}, deck.name),
+      h("div.words", {}, deckName(deck.name, () => showCards(deck)),
         h("p", {}, `${deck.monsters} monsters, ${deck.spells} Spells and ${deck.traps} Traps, led by ${deck.stars[0].name}.`),
         h("p", {}, "Strength: ", h("b", {}, deck.strength))),
-      h("div.buttons", {}, h("button.act", { type: "button", id: `deck-${i}`, "aria-pressed": String(mine), onclick: () => { if (settings.rival === i) settings.rival = settings.deck; settings.deck = i; remember(); free("starters"); document.getElementById(`deck-${i}`).focus(); } }, mine ? "Your deck" : `Play ${deck.name}`),
-        button("See the cards", () => showCards(deck)))));
+      h("button.act.main.choose", { type: "button", id: `deck-${i}`, "aria-pressed": String(mine), "aria-label": mine ? undefined : `Choose ${deck.name}`, onclick: () => { if (settings.rival === i) settings.rival = settings.deck; settings.deck = i; remember(); free("starters"); document.getElementById(`deck-${i}`).focus(); } }, mine ? "Your deck" : "Choose")));
   };
   const rival = dropdown({ id: "rival", label: "The computer plays", value: settings.rival, options: decks.map((d, i) => [i, d.name]), onpick: (i) => { settings.rival = +i; remember(); } });
   return { key: "starters", title: "Choose your starter deck", close: () => free(), body: [

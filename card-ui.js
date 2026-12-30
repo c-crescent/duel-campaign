@@ -1,5 +1,6 @@
 // Shared interface helpers: building elements, drawing cards, reading card facts.
 import { Loc, Pos, isFaceDown } from "./engine.js";
+import { icon } from "./icons.js";
 
 export function h(tag, props = {}, ...children) {
   const [name, ...classes] = tag.split(".");
@@ -176,4 +177,7 @@ export function dropdown({ id, label, value, options, onpick }) {
   });
   return h("span.select", {}, toggle, list);
 }
+// A starter deck's name, with a magnifying glass beside it that shows its cards.
+export const deckName = (name, look) => h("div.deck-name", {}, h("h2", {}, name),
+  h("button.look", { type: "button", "aria-label": `See the cards in ${name}`, title: "See the cards", onclick: look }, icon("look")));
 export const button = (label, onclick, cls = "") => h("button.act", { type: "button", class: cls, onclick }, label);
