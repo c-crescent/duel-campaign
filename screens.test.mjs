@@ -539,7 +539,7 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     await page.locator("#list-1").click();
     await page.locator("#list-1-list [role=option]").nth(1).click();
     assert.equal((await saved()).decks[1].list, "1-1");
-    await page.getByRole("button", { name: "Duel with Second" }).click();
+    await page.getByRole("button", { name: "Use to duel: Second" }).click();
     assert.equal((await saved()).active, 1);
 
     await page.locator(".menu").getByRole("button", { name: "Duel", exact: true }).click();

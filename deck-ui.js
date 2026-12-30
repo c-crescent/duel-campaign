@@ -25,10 +25,10 @@ export const deckChoice = (save, id, onpick) => dropdown({ id, label: "Your deck
 // The ban list a deck is built to: any the player has reached, or whichever the next opponent uses.
 function banChoice(data, save, deck, id, onpick) {
   const reached = C.openLists(data, save), own = data.lists.find((l) => C.listKey(l) === deck.list);
-  return dropdown({ id, label: `Ban list for ${deck.name}`, value: own ? deck.list : "",
+  return h("div.ban-choice", {}, h("span", { "aria-hidden": "true" }, "Ban list"), dropdown({ id, label: `Ban list for ${deck.name}`, value: own ? deck.list : "",
     options: [["", `Next opponent's: ${C.nextList(data, save).name}`],
-      ...data.lists.filter((l) => reached.includes(l) || l === own).map((l) => [C.listKey(l), `${l.name} ban list`])],
-    onpick: (key) => { deck.list = key || null; onpick(); document.getElementById(id)?.focus({ preventScroll: true }); } });
+      ...data.lists.filter((l) => reached.includes(l) || l === own).map((l) => [C.listKey(l), l.name])],
+    onpick: (key) => { deck.list = key || null; onpick(); document.getElementById(id)?.focus({ preventScroll: true }); } }));
 }
 
 // What stops a deck from duelling, and what its own ban list forbids in it.
@@ -43,12 +43,14 @@ export function deckShelf(ui) {
     const save = ui.save(), full = save.decks.length >= C.DECKS_MAX;
     const redraw = (to) => { ui.remember(); shelf(to); };
     const rename = (i) => {
-      const name = h("input", { type: "text", id: "deck-name", maxlength: C.NAME_MAX, value: save.decks[i].name, autocomplete: "off" });
-      const error = h("p.warn", { role: "alert" });
+      const error = h("p.warn", { role: "alert", id: "deck-name-error" });
+      const name = h("input", { type: "text", id: "deck-name", maxlength: C.NAME_MAX, value: save.decks[i].name, autocomplete: "off", "aria-describedby": "deck-name-error",
+        oninput: () => { error.textContent = ""; name.removeAttribute("aria-invalid"); } });
       const d = dialog("Rename deck", h("form.quantity", { novalidate: true, onsubmit: (e) => {
         e.preventDefault();
         if (C.renameDeck(save, i, name.value)) { d.close(); redraw(`rename-${i}`); return; }
         error.textContent = name.value.trim() ? "Another deck has that name." : "Type a name for the deck.";
+        name.setAttribute("aria-invalid", "true");
         name.focus();
       } }, h("label", { for: "deck-name" }, "Deck name"), name, error,
       h("div.buttons", {}, h("button.act.main", { type: "submit" }, "Rename"), button("Cancel", () => d.close()))));
@@ -63,7 +65,7 @@ export function deckShelf(ui) {
           h("p", { class: wrong.length ? "warn" : "ready" }, wrong.length ? `${wrong[0]}${wrong.length > 1 ? `, and ${wrong.length - 1} more` : ""}` : "✓ Ready")),
         banChoice(data, save, deck, `list-${i}`, () => redraw()),
         h("div.buttons", {},
-          mine ? h("p.using", { id: `use-${i}`, tabindex: -1 }, "✓ Duels with this") : act("use", "Duel with this", () => { save.active = i; redraw(`use-${i}`); }, `Duel with ${deck.name}`),
+          mine ? h("p.using", { id: `use-${i}`, tabindex: -1 }, "✓ Used to duel") : act("use", "Use to duel", () => { save.active = i; redraw(`use-${i}`); }, `Use to duel: ${deck.name}`),
           act("edit", "Edit", () => ui.edit(i), `Edit ${deck.name}`, "main"),
           act("rename", "Rename", () => rename(i), `Rename ${deck.name}`),
           act("copy", "Copy", () => { const at = C.addDeck(save, i); redraw(`edit-${at}`); }, `Copy ${deck.name}`, "", full),
@@ -154,9 +156,10 @@ export function deckEditor(ui) {
       ui.warning(),
       h("div.ban-row", {}, banList, problems.length ? h("ul.warn", { role: "alert" }, problems.map((p) => h("li", {}, p))) : null),
       h("div.builder", {}, box,
-        h("div.pile-of", {}, tabs, h("p.quiet.count", { id: "deck-count" }, size[tab]), inDeck),
+        h("div.pile-of", {}, tabs, h("p.quiet.count", { id: "deck-count" }, size[tab]),
+          deck[tab].length ? null : h("p.quiet", {}, "No cards here yet. Choose one in the storage to add it."), inDeck),
         h("div.pile-of", {}, h("div.head-row", {}, h("h2", {}, "Storage"), found),
-          h("div.search-row", {}, h("input", { type: "search", id: "find", "aria-label": "Find a card by name or text", placeholder: "Find by name or text", value: filters.search, oninput: (e) => set("search", e.target.value) }), toggle),
+          h("div.search-row", {}, h("input", { type: "search", id: "find", "aria-label": "Find a card by name or text", placeholder: "Search", value: filters.search, oninput: (e) => set("search", e.target.value) }), toggle),
           more, spare))].filter(Boolean) });
     fill();
     const builder = inDeck.closest(".builder");
