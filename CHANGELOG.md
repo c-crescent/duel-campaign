@@ -5,6 +5,7 @@
 - Every opponent plays at full skill; the decks alone set how hard they are.
 - The bosses at the end of GX and 5D's are beaten in a best-of-three match, with your Side Deck and theirs used between games. The loser of a game chooses who goes first. Rewards are paid once, for the match.
 - The phase buttons stay full width on the computer's turn.
+- A rare crash is fixed. Double Spell can't copy another Double Spell, and Trap of Darkness can't copy Fake Feather.
 - The title and **Back** are in a strip across the top of every menu.
 - A phone is now played on its side. A phone held upright is asked to turn.
 - On a sideways phone your hand stays on screen in a duel, and tapping a card opens its details in a panel.

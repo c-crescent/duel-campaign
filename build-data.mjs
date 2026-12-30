@@ -53,6 +53,11 @@ const PATCHES = {
   "c504700030.lua": ["not e:GetHandler():GetEquipTarget():IsImmuneToEffect(e)", "not c:IsImmuneToEffect(e)"],
   // Last Turn: its forced attack hangs the engine when a Battle Phase is already under way, so it can't be used then.
   "c28566710.lua": ["return Duel.GetLP(tp)<=1000 and Duel.GetTurnPlayer()~=tp", "return Duel.GetLP(tp)<=1000 and Duel.GetTurnPlayer()~=tp and (Duel.GetCurrentPhase()<PHASE_BATTLE_START or Duel.GetCurrentPhase()>PHASE_BATTLE)"],
+  // Double Spell: looking for a Spell to copy asks a Double Spell in the other GY, which asks the first one again,
+  // until the engine runs out of stack and crashes. So it can't copy a Double Spell. The same loop runs between
+  // Trap of Darkness and Fake Feather, which copy Traps.
+  "c24096228.lua": ["local te=c:CheckActivateEffect(false,false,false)", "local te=not c:IsCode(id) and c:CheckActivateEffect(false,false,false)"],
+  "c79766336.lua": ["c:IsNormalTrap() and not c:IsCode(id)", "c:IsNormalTrap() and not c:IsCode(id,22628574)"],
 };
 const cards = {}, scripts = {};
 const add = (id, era) => { if (db.has(id) && !cards[id]) cards[id] = { ...db.get(id), pre: undefined, era, limit: limits.get(id) ?? 3 }; };
@@ -155,7 +160,7 @@ for (const c of Object.values(cards)) {
 }
 for (const [file, [from, to]] of Object.entries(PATCHES)) {
   if (!scripts[file]?.includes(from)) throw new Error(`${file} no longer has the text the build patches`);
-  scripts[file] = scripts[file].replace(from, to);
+  scripts[file] = scripts[file].replaceAll(from, to);
 }
 // An effect that copies another card's effects asks for the script under the original card's number,
 // which for a period version is its alias.

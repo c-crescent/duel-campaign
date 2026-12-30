@@ -248,7 +248,7 @@ The Founder's real deck is weaker in the CPU's hands than some decks before it (
 ## Status
 | # | Workstream | State | Next step |
 |---|---|---|---|
-| A | Engine and rules | Working for all 4,515 cards. The hangs seen in random duels all came from Last Turn used during a Battle Phase, so our copy of the card can't be used then. 1 random duel in 20,000 crashed the engine, cause unknown | Find the cause of the crash |
+| A | Engine and rules | Working for all 4,515 cards. The hangs seen in random duels all came from Last Turn used during a Battle Phase, so our copy of the card can't be used then. The crash seen in 1 random duel in 20,000 was two copy cards asking each other without end (Double Spell with Double Spell, Trap of Darkness with Fake Feather), which overflowed the engine's 64 KB stack; our copies can't do that. 40,000 random duels then ran with no crash | None |
 | B | CPU player | Working; simple rules of thumb with a skill setting. Judges cards by role. Makes Synchro Summons | It Fusion and Ritual Summons (checked). Check roles of cards that opponent decks use |
 | C | Campaign logic | Working: saves, packs, special packs, unlocks, rewards, shop, deck checks | Balance with real play (see Risks) |
 | D | Content, era 1 | Cards and campaign in: 14 boosters, 6 starters, 20 opponents | 0.4: matches, boss decks, then a playthrough (see 0.4 plan) |

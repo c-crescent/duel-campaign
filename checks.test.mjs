@@ -24,6 +24,12 @@ test("every card loads", async () => {
   }
 });
 
+test("Double Spell in both GYs doesn't crash the engine", async () => {
+  // Passing players discard down to six cards, so both GYs soon hold a Double Spell.
+  const deck = forty("Double Spell");
+  await scripted({ decks: [deck, deck], act: () => null, turns: 6 });
+});
+
 // Runs a duel where `act(question, view)` answers when it wants to; otherwise both players pass.
 async function scripted({ decks, act, turns = 4 }) {
   const seen = [], passing = [0, 1].map(() => makeBot(data, 1, rng(1)));
