@@ -47,9 +47,14 @@ export function campaign(shell) {
       h("h3", {}, c.name), h("p.type", {}, `${typeLine(data, c)}${isMonster(c) ? `. ATK ${c.atk}, DEF ${c.def}` : ""}`),
       h("p.text", { tabindex: 0 }, c.desc.replace(/\r/g, "")), h("div.buttons", {}, ...actions)));
   }
-  const tile = (id, note, onclick, cls = "") => h("li", { class: cls },
-    h("button.card", { type: "button", "data-card": id, "aria-label": `${data.cards[id].name}${note ? `, ${note}` : ""}`, onclick }, cardFace(data.cards[id])),
-    note ? h("span.note", {}, note) : null);
+  // A number as the note is how many copies there are: it goes on the card as a badge, to save the line under it.
+  const tile = (id, note, onclick, cls = "") => {
+    const copies = typeof note === "number" ? note : null, said = copies ? `${copies} ${copies === 1 ? "copy" : "copies"}` : note;
+    return h("li", { class: cls },
+      h("button.card", { type: "button", "data-card": id, "aria-label": `${data.cards[id].name}${said ? `, ${said}` : cls === "missing" ? ", missing" : ""}`, onclick },
+        cardFace(data.cards[id]), copies ? h("span.copies", {}, `${copies}`) : null),
+      copies ? null : note ? h("span.note", {}, note) : null);
+  };
   const order = (a, b) => {
     const x = data.cards[a], y = data.cards[b], kind = (c) => (c.type & 1 ? (C.isExtra(data, c.id) ? 3 : 0) : c.type & 2 ? 1 : 2);
     return kind(x) - kind(y) || y.atk - x.atk || x.name.localeCompare(y.name);
@@ -192,7 +197,7 @@ export function campaign(shell) {
         dropdown({ id: "set", label: "Set", value: set, options: shelves().map((s) => [s, s]), onpick: (s) => { collection(s); document.getElementById("set").focus({ preventScroll: true }); } }),
         h("button.act", { type: "button", disabled: !sale.count, onclick: () => { C.sellSpares(data, save); remember(); collection(set); } }, sale.count ? `Sell ${sale.count} spare cards for ${dpText(sale.dp)}` : "No spare cards")),
       h("div.browse", {}, box,
-        h("ul.cards.list", { "data-list": `set-${set}` }, shelf(set).sort(order).map((id) => tile(id, save.owned[id] ? `×${save.owned[id]}` : "missing", () => show(id), save.owned[id] ? "" : "missing")))));
+        h("ul.cards.list", { "data-list": `set-${set}` }, shelf(set).sort(order).map((id) => tile(id, save.owned[id] || null, () => show(id), save.owned[id] ? "" : "missing")))));
     if (chosen) show(chosen);
   }
 

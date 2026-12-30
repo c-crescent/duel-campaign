@@ -357,6 +357,10 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     assert.match(await page.locator(".read-card").innerText(), /You own 0/);
     assert.deepEqual(await overflowing(page), [], "the collection");
 
+    // Copy counts sit on the cards as badges, with no line under them.
+    assert.equal(await page.locator("ul.cards li .note").count(), 0);
+    assert.ok(await page.locator("ul.cards li .copies").count() > 0);
+
     await tab("Deck Construction");
     const deck = (await saved()).deck.main.length;
     await page.locator("#in-deck button").first().click();
@@ -390,6 +394,14 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     assert.equal(await page.locator("#spare li").count(), 0);
     assert.deepEqual(await overflowing(page), [], "the deck editor");
     assert.equal(await page.locator(".menu").count(), 0, "deck construction takes the whole window");
+    const [inDeckBox, storageBox] = await Promise.all(["#in-deck", "#spare"].map((s) => page.locator(s).boundingBox()));
+    assert.ok(inDeckBox.width * inDeckBox.height > storageBox.width * storageBox.height, `the deck gets more room than the storage: ${JSON.stringify({ inDeckBox, storageBox })}`);
+    // Side by side, no column's worth of room is left empty to the right of the deck's cards.
+    const spareRoom = await page.locator("#in-deck").evaluate((l) => {
+      const cards = [...l.children].map((c) => c.getBoundingClientRect()), box = l.getBoundingClientRect();
+      return box.left + l.clientWidth - Math.max(...cards.map((c) => c.right));
+    });
+    if (options.viewport.width > 759) assert.ok(spareRoom >= 0 && spareRoom < 12, `${spareRoom}px beside the deck`);
 
     const keep = await saved();
     await page.reload();

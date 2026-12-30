@@ -3,6 +3,19 @@
 import * as C from "./campaign.js";
 import { attributeName, button, dropdown, h, raceName, tabBar } from "./card-ui.js";
 
+// Side by side, the deck is exactly as wide as a whole number of its card columns, and the storage gets the rest.
+const DECK_SHARE = 0.62, DECK_COLUMNS = 10; // of the width beside the chosen card, and the most columns
+function fitColumns(builder, list) {
+  builder.style.removeProperty("--deck");
+  const [box, deck] = builder.children, row = getComputedStyle(builder), cards = getComputedStyle(list);
+  if (deck.offsetTop > box.offsetTop) return; // a narrow window stacks them
+  const card = parseFloat(cards.getPropertyValue("--w")), gap = parseFloat(cards.columnGap);
+  const around = list.offsetWidth - list.clientWidth + parseFloat(cards.paddingLeft) + parseFloat(cards.paddingRight);
+  const share = (builder.clientWidth - box.offsetWidth - 2 * parseFloat(row.columnGap)) * DECK_SHARE;
+  const columns = Math.max(2, Math.min(DECK_COLUMNS, Math.floor((share - around + gap) / (card + gap))));
+  builder.style.setProperty("--deck", `${Math.ceil(columns * (card + gap) - gap + around)}px`);
+}
+
 const PILES = [["main", "Main", C.DECK_MAX], ["side", "Side", C.SIDE_MAX], ["extra", "Extra", C.EXTRA_MAX]];
 
 // `ui` is what campaign-ui.js lends: the data and save, how to draw and read a card, and how to show the panel.
@@ -40,14 +53,14 @@ export function deckEditor(ui) {
     const size = { main: `${deck.main.length} cards (${C.DECK_MIN} to ${C.DECK_MAX})`, side: `${deck.side.length} of ${C.SIDE_MAX} cards. Side Deck cards sit out of duels.`, extra: `${deck.extra.length} of ${C.EXTRA_MAX} Fusion and Synchro Monsters` };
     const tabs = tabBar("Your deck", PILES.map(([key, name]) => [key, `${name} ${deck[key].length}`]), tab, (key) => { tab = key; redraw(chosen, `tab-${key}`); });
     const inDeck = h("ul.cards.list", { id: "in-deck", "data-list": `deck-${tab}`, "aria-label": `Cards in your ${tab} deck` },
-      counted(deck[tab]).map(([id, n]) => ui.tile(id, `×${n}`, () => { chosen = id; show(id); })));
+      counted(deck[tab]).map(([id, n]) => ui.tile(id, n, () => { chosen = id; show(id); })));
 
     // ---- The storage ---------------------------------------------------------------------------
     const spare = h("ul.cards.list", { id: "spare", "data-list": "spare", "aria-label": "Storage" }), found = h("span.quiet", { "aria-live": "polite" });
     const list = () => {
       const cards = C.storage(data, save, filters);
       found.textContent = `${cards.length} card${cards.length === 1 ? "" : "s"}`;
-      spare.replaceChildren(...cards.map(([id, n]) => ui.tile(id, `×${n}`, () => { chosen = id; show(id); })));
+      spare.replaceChildren(...cards.map(([id, n]) => ui.tile(id, n, () => { chosen = id; show(id); })));
     };
     const set = (key, value) => { filters[key] = value; spare.scrollTop = 0; list(); };
     const select = (key, label, options, value = String) => dropdown({ id: `filter-${key}`, label, options, value: filters[key], onpick: (v) => set(key, value(v)) });
@@ -78,6 +91,9 @@ export function deckEditor(ui) {
           h("div.search-row", {}, h("input", { type: "search", id: "find", "aria-label": "Find a card by name or text", placeholder: "Find by name or text", value: filters.search, oninput: (e) => set("search", e.target.value) }), toggle),
           more, spare))].filter(Boolean) });
     list();
+    const builder = inDeck.closest(".builder");
+    new ResizeObserver(() => builder.isConnected && fitColumns(builder, inDeck)).observe(builder);
+    fitColumns(builder, inDeck);
     // A card is always on show, so its column is never empty.
     chosen ??= counted(deck[tab])[0]?.[0] ?? C.storage(data, save)[0]?.[0] ?? null;
     if (chosen) show(chosen);
