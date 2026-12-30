@@ -29,7 +29,7 @@ const TRAVELS = new Set(["draw", "set", "destroy", "banish", "return", "tribute"
 const at = (p, scale = 1, more = {}) => ({ translate: `${p.x}px ${p.y}px`, scale, rotate: `${p.turn}deg`, ...more });
 const between = (a, b, t, lift = 0) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t - lift, turn: a.turn + (b.turn - a.turn) * t });
 const OUT = "cubic-bezier(.2,.8,.3,1)";
-const GOLD = "#ffe08a", MINT = "#16d3a0", TEAL = "#3fe0c5", PINK = "#ff6fb8", VIOLET = "#a78bfa";
+const GOLD = "#ffe08a", MINT = "#16d3a0", TEAL = "#3fe0c5", PINK = "#ff6fb8", VIOLET = "#a78bfa", AMBER = "#ffb347", RED = "#ff5c6c";
 const ring = (p, tone, delay = 0, ms = 420, shape = "ring") => ({ shape, tone, at: p, size: [2.3, 2.3], frames: [{ scale: 0.35, opacity: 1 }, { scale: 1, opacity: 0 }], delay, ms });
 const travels = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) >= 8;
 // Flies from where the card was to a point over its zone, then comes down. Each leg eases to a stop, so the two join without a jolt.
@@ -43,6 +43,22 @@ export const RECIPES = {
   set: ({ from, to }) => ({ frames: [at(from, from.width / to.width), at(to, 1.18, { offset: 0.65 }), at(to, 0.95, { offset: 0.85 }), at(to)], ms: 400, easing: "ease-out", after: "back" }),
   // Shakes, then breaks into pieces.
   destroy: ({ from }) => ({ shards: true, ms: 620, hold: 300, fx: [ring(from, "#ff8a5c", 160, 380)] }),
+  // Offered up: swells with light, then is drawn upwards into nothing.
+  tribute: ({ from }) => {
+    const up = (n) => ({ ...from, y: from.y - from.width * n });
+    return { gone: true, frames: [at(from, 1, { filter: "brightness(1)" }), at(up(0.25), 1.15, { filter: "brightness(1.7) sepia(.6)", offset: 0.4 }), at(up(1.3), "0.06 1.7", { filter: "brightness(4) sepia(.6)", opacity: 0 })],
+      ms: 640, hold: 440, easing: "ease-in",
+      fx: [{ shape: "ring", tone: AMBER, at: from, size: [2.3, 2.3], frames: [{ scale: 1, opacity: 0 }, { scale: 0.7, opacity: 1, offset: 0.4 }, { scale: 0.1, opacity: 0 }], ms: 420 },
+        { shape: "beam", tone: AMBER, at: up(1.2), size: [0.9, 4], frames: [{ opacity: 0, scale: "1 0.2" }, { opacity: 1, scale: "1 1", offset: 0.4 }, { opacity: 0, scale: "0.1 1.1" }], delay: 190, ms: 560 }] };
+  },
+  // Pulled out of the hand, then tossed onto the Graveyard.
+  discard: ({ from, to }) => {
+    const small = from.width / to.width, out = between(from, to, 0.18);
+    return { frames: [at(from, small), at({ ...out, turn: from.turn - 12 }, small * 1.3, { offset: 0.35 }), at({ ...between(from, to, 0.7, to.width * 0.5), turn: to.turn + 14 }, 1.1, { offset: 0.72 }), at(to)],
+      ms: 560, hold: 470, easing: "ease-in-out",
+      fx: [{ shape: "glow", tone: RED, at: out, size: [2, 2.6], frames: [{ opacity: 0, scale: 0.7 }, { opacity: 0.9, scale: 1, offset: 0.4 }, { opacity: 0, scale: 1.2 }], delay: 60, ms: 420 },
+        ring(to, RED, 500, 340)] };
+  },
   // Spins away into a rift.
   banish: ({ from }) => ({ gone: true, frames: [at(from), at({ ...from, turn: from.turn - 25 }, 1.12, { offset: 0.25 }), at({ ...from, turn: from.turn + 400 }, 0, { opacity: 0.3 })], ms: 620, hold: 460, easing: "ease-in",
     fx: [{ shape: "rift", tone: VIOLET, at: from, size: [2.1, 2.1], frames: [{ scale: 0, rotate: "0deg" }, { scale: 1, rotate: "200deg", offset: 0.45 }, { scale: 0, rotate: "520deg" }], ms: 760 }] }),

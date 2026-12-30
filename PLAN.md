@@ -49,7 +49,7 @@ All 4,515 cards are in data.json and can be duelled with: 1,628 from era 1, 1,21
 - Nothing is written under the player's hand (30 December 2026), which replaces the line that was kept there for a choice. Questions, lists of cards, piles being looked through and the offer to end a stuck duel are popups over the board. A choice made on the table has its line, with Cancel or Done, over the computer's hand.
 - The computer's cards face it (30 December 2026): on the board, in its piles and in its hand they are turned 180 degrees, not mirrored. ATK, DEF and counters stay upright. A direct attack is animated towards the defender's hand, not their life points.
 - A choice between attack and defense is shown as the card itself (30 December 2026): upright for attack, sideways for defense, on its back when face-down. That covers the position question, Summon and Set for a monster, and switching position.
-- Animations (29 December 2026): draw, Set, Normal Summon, Special Summon, Spell, Trap, destroyed, banished, returned to hand or deck, flipped face-up, changed position.
+- Animations (29 December 2026): draw, Set, Normal Summon, Special Summon, Spell, Trap, destroyed, banished, returned to hand or deck, flipped face-up, changed position. Tribute and discard (30 December 2026).
 - Lost life points (the owner, 30 December 2026): the minus amount shows at the target, a hand or a monster, and together with the destroyed animation when a monster is destroyed. Claude's choices: the target is the damaged player's monster in the battle or the one being destroyed, otherwise their hand (direct attacks, effects and costs). Gained life points still show at the life total.
 - Menus and theme (29 December 2026): sleek and minimal, after the owner's reference picture (slate, pale steel, a teal accent, cut corners). The main menu is Campaign, Free Duel and Settings. Campaign and Free Duel use the same layout, named by the title in the strip across the top, with Back at the right end of the same strip (the owner moved both there from the bottom, 30 December 2026); Campaign holds Duel, Deck Construction, Shop and Collection. A menu's screens slide in from the left and the menu stays on the right. Only lists scroll.
 
@@ -230,7 +230,7 @@ The GX and 5D's era bosses (The Headmaster and The Night Printer) get matches to
 - Find the cause of the crash seen in 1 of 20,000 random duels.
 - A playthrough by the owner, then tune difficulty and rewards, keeping about 300 wins to own every card.
 
-Left for later: more animations (attack, Tribute, discard).
+Left for later: more animations (attack).
 
 ### Measured, 30 December 2026
 Every opponent at full skill, with the CPU of 0.3 on both sides. "Starters" is how often the opponent beats an unchanged starter deck (300 duels each); a person should do better than the CPU does.
@@ -349,7 +349,7 @@ Each can be a separate chat in this project. Start it with: "Read PLAN.md and RE
 - Dragging gives the same answers as clicking. `dropsFor()` in duel-ui.js says where a card can go, and `planned()` answers the engine's follow-up questions (zone, Tribute, target) from where it was dropped.
 - In a window shorter than 500px (a phone on its side) the computer's hand is cut to a strip, so the board and your hand fit without scrolling. Below 900px wide, or that short, card details are a panel opened by a tap. The log is in the menu on windows narrower than 1180 pixels.
 - Where a viewer blocks workers, duel-host.js runs the engine on the page instead, without protection against a freeze. Where WebAssembly is blocked too, the result screen says to open the game in a browser.
-- Animations live in motion.js: `onEvents` in duel-ui.js names a cue, and `RECIPES` says how it looks. Add one there; Tribute, discard and life points already have cues without a recipe.
+- Animations live in motion.js: `onEvents` in duel-ui.js names a cue, and `RECIPES` says how it looks. Add one there; life points already have cues without a recipe.
 - Reuse `automatic()` from bot.js for zone choice and sorting. Prompts needing real UI: idle, battle, chain, card, tribute, sum, unselect, yes/no, option, position, declare Type, declare card name.
 - Do not prompt on every possible chain: pass silently when `spe_count` is 0 and the choice is not forced. A setting turns every prompt on.
 - Engine prompts and events name every card, hidden ones included. duel-ui.js passes them through `visible()`; keep doing that for anything new.
