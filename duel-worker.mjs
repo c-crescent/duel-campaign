@@ -22,7 +22,9 @@ async function play({ starter, opponent, rival, i, era, decks: given }) {
     decks = [deck(), deck()];
   }
   const rand = rng(seed * 7 + 1), problems = [], played = new Set();
-  const ask = [makeBot(data, rand), makeBot(data, rand)].map((bot) => (m, ctx) => {
+  // Looking ahead makes a duel several times longer, so only the random duels and one duel against each opponent use it.
+  const plan = !starter || (i === 1 && !rival && starter === data.starters[0]);
+  const ask = [0, 1].map(() => makeBot(data, rand, { plan, onPlanError: (e) => problems.push(`looking ahead failed: ${e.message}`) })).map((bot) => (m, ctx) => {
     if (ctx.retries === 1) problems.push(`rejected answer, prompt type ${m.type}`);
     return bot(m, ctx);
   });

@@ -72,6 +72,7 @@ Every pull request is tested by `.github/workflows/test.yml`. Each push to `main
 | card-roles.mjs | Works out what each Spell and Trap is for, so the CPU can judge it. Add a card here when the build asks |
 | engine.js | Runs a duel. Asks each player for decisions; hides what a player may not see |
 | bot.js | CPU player. Only sees its own view of the duel |
+| planner.js | The CPU's look ahead: tries lines of play in trial duels built from its view, and takes one that ends the turn clearly better |
 | versus.mjs | Measures a change to the CPU: `node versus.mjs` plays bot.js against the CPU on main, both with the same deck |
 | engine-worker.js, duel-host.js | Run the engine and CPU player off the screen's thread, so the page can end a duel the engine is stuck in |
 | campaign.js | Save data, currency, pack pulls, unlocks, deck rules. No interface code |

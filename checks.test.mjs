@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { SelectBattleCMDAction as Battle, SelectIdleCMDAction as Idle } from "ocgcore-wasm";
-import { Loc, M, createDuel, declarable, isFaceDown, loadRecord, replayDuel, rng, rulesFor, saveRecord } from "./engine.js";
+import { Loc, M, Pos, createDuel, createSimulator, declarable, isFaceDown, loadRecord, replayDuel, rng, rulesFor, saveRecord, simulation } from "./engine.js";
 import { makeBot } from "./bot.js";
 import * as C from "./campaign.js";
 const data = JSON.parse(readFileSync("data.json", "utf8"));
@@ -12,7 +12,8 @@ const id = (name) => Object.values(data.cards).find((c) => c.name === name).id;
 const forty = (...names) => ({ main: Array.from({ length: 40 }, (_, i) => id(names[i % names.length])), extra: [] });
 const deckOf = (starter) => C.activeDeck(C.newSave(data, starter));
 const starters = data.starters.slice(0, 2).map(deckOf);
-const bots = (seed) => { const r = rng(seed); return [makeBot(data, r), makeBot(data, r)]; };
+// Looking ahead has its own test; these are about the usual choices, and are far quicker without it.
+const bots = (seed) => { const r = rng(seed); return [0, 1].map(() => makeBot(data, r, { plan: false })); };
 
 // ---- Engine and card data ------------------------------------------------------------------
 test("every card loads", async () => {
@@ -166,6 +167,27 @@ test("the CPU Fusion Summons and Ritual Summons", async () => {
 // ---- What a player may see -----------------------------------------------------------------
 // No card in either starter deck shows a hand for longer than its own effect, so between effects
 // every card in the other hand must be hidden.
+test("the CPU looks ahead to the order that gets more onto the field", async () => {
+  // Gale can join another Blackwing from the hand, so Blizzard has to be summoned first for both to get out.
+  const simulator = await createSimulator(data);
+  const cards = ["Blackwing - Gale the Whirlwind", "Blackwing - Blizzard the Far North"].map((name) => ({ code: id(name), controller: 0, location: Loc.HAND, sequence: 0, position: Pos.FACEDOWN }));
+  const sim = simulation(simulator, { rules: "MODE_MR1", lp: [8000, 8000], cards });
+  const summoned = async (plan) => {
+    const bot = makeBot(data, rng(1), { plan });
+    let code;
+    const duel = await sim([async (m, ctx) => {
+      const answer = await bot(m, ctx);
+      if (m.type === M.SELECT_IDLECMD) { assert.equal(answer.action, Idle.SELECT_SUMMON); code = m.summons[answer.index].code; duel.stop(); }
+      return answer;
+    }, bot]);
+    await duel.run();
+    return data.cards[code].name;
+  };
+  // Without looking ahead it takes the stronger of the two.
+  assert.equal(await summoned(false), "Blackwing - Gale the Whirlwind");
+  assert.equal(await summoned(true), "Blackwing - Blizzard the Far North");
+});
+
 test("a player's view never names hidden cards", async () => {
   let faceDown = 0, hands = 0;
   for (let seed = 1; seed <= 12; seed++) {

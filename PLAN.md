@@ -247,6 +247,14 @@ The Founder's real deck is weaker in the CPU's hands than some decks before it (
 
 Most of the gain is in choosing attacks. Tried and dropped, because they made no difference or lost: other limits on how many cards to Set, other rules for Tribute Summons, attacking Set monsters only with stronger monsters, and Setting every Spell.
 
+### Planning a turn, 30 December 2026
+The CPU now tries lines of play before moving in its Main Phase (planner.js). It builds a trial duel from what it can see, with harmless stand-ins for hidden cards and its own deck in no particular order, plays up to 70 lines there out to the end of the turn, and leaves its usual choice only for a line that ends clearly better. This finds orders of Summons, and Synchro lines such as taking a monster with Mind Control to use as material. It does not plan the next turn, and does not choose Synchro materials or Tributes differently.
+
+- `node versus.mjs 100`: it won 56.5% of 5,100 duels against the CPU without it, same deck on both sides (55% with Duel Monsters opponents' decks, 60% with GX and 5D's, 52% with starters and bosses).
+- Against the other 14 opponents of its era, both sides with the same CPU (560 duels each): Magpie 44% to 49%, Mister Thorne 43% to 50%, Jackdaw 33% to 33%. Jackdaw's weakness is not one of planning a turn.
+- Tried and dropped, none measurably different over 1,600 duels each: a larger or smaller margin for leaving the usual choice, 200 lines, more caution against Set cards, a higher value for cards held, ending the phase when that looks best, and leaving Spells to the usual choice.
+- In Chromium a Main Phase choice took about 40 ms on average and 250 ms at most. `npm test` takes about twice as long, and plays most of its duels without looking ahead.
+
 ### Order
 1. Matches and side decking.
 2. The three boss decks, measured, then the other decks around them.
@@ -289,7 +297,7 @@ Booster dates are North American, from [Yu-Gi-Oh! Card Guide](https://www.yugioh
 
 The 2010 World Champion's deck is left out: it was a Frog deck that wins on its first turn, which is no fun to face.
 
-The lists are in the game. Two Fusion Monsters of the 2006 list are left out because they are not. Each was measured with the CPU playing it, because the CPU doesn't plan past the current turn. A boss that plays weaker than the opponents before it gets another list of its time.
+The lists are in the game. Two Fusion Monsters of the 2006 list are left out because they are not. Each was measured with the CPU playing it, because the CPU then didn't plan past its next move. A boss that plays weaker than the opponents before it gets another list of its time.
 
 ### Measured, 30 December 2026
 The CPU on both sides, 40 duels for each pair of opponents of an era and 30 against each starter. "Field" is how often the opponent beats the rest of its era. The bosses:
@@ -332,7 +340,7 @@ In the data, each opponent has `era` (1 to 3) and `checkpoint` (1 to 3).
 | # | Workstream | State | Next step |
 |---|---|---|---|
 | A | Engine and rules | Working for all 4,515 cards. The hangs seen in random duels all came from Last Turn used during a Battle Phase, so our copy of the card can't be used then. The crash seen in 1 random duel in 20,000 was two copy cards asking each other without end (Double Spell with Double Spell, Trap of Darkness with Fake Feather), which overflowed the engine's 64 KB stack; our copies can't do that. 40,000 random duels then ran with no crash | None |
-| B | CPU player | Working at one strength, full skill, for every opponent. Judges cards by role, plans attacks, and Fusion, Ritual and Synchro Summons | No plan beyond the current turn: it can't set up combos. Check roles of cards that opponent decks use |
+| B | CPU player | Working at one strength, full skill, for every opponent. Judges cards by role, plans attacks, and tries out lines of play before moving in its Main Phase | Looks ahead within a turn (planner.js), not to the next one. Jackdaw stays weak. Check roles of cards that opponent decks use |
 | C | Campaign logic | Working: saves, packs, special packs, unlocks, rewards, shop, deck checks | Balance with real play (see Risks) |
 | D | Content, era 1 | Cards and campaign in: 14 boosters, 6 starters, 15 opponents in three checkpoints | The owner plays it through |
 | E | Interface | Deck choice, duel, result and the campaign screens (opponents, shop, collection, deck editor, save files) | 0.4: the owner plays it through |
