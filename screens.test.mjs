@@ -324,10 +324,11 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     assert.deepEqual(await box.locator(".act").allInnerTexts(), answers);
     // Just the two answers: the cards that can respond are lit on the table, and chosen there.
     assert.equal(answers.length, 2);
+    assert.deepEqual(await box.locator(".act").evaluateAll((all) => all.map((b) => b.dataset.hotkey)), ["1", "2"]);
     assert.equal(await box.locator(".card").count(), 0);
     const lit = page.locator(".duel .card.answers");
     assert.ok(await lit.count(), "nothing is highlighted");
-    await respond.click();
+    await page.keyboard.press("1"); // Respond
     assert.equal(await box.count(), 0);
     if (await lit.count() > 1) await lit.first().click();
     await page.locator(".near").getByRole("button", { name: /^Activate/ }).first().waitFor();
