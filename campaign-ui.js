@@ -1,7 +1,7 @@
 // The campaign's screens: opponents, shop, collection and deck editor. Their rules are in campaign.js.
 import * as C from "./campaign.js";
 import { deckChoice, deckEditor, deckShelf } from "./deck-ui.js";
-import { NAME, button, cardFace, confirmDialog, deckFacts, deckName, dialog, dropdown, h, isMonster, productArt, rightClick, showBanList, tabBar, typeLine } from "./card-ui.js";
+import { NAME, button, cardFace, cardNumbers, cardTags, cardText, confirmDialog, deckFacts, deckName, dialog, dropdown, h, isMonster, productArt, rightClick, showBanList, tabBar } from "./card-ui.js";
 
 const SAVE_KEY = "ygo-campaign-save", LOST_KEY = "ygo-campaign-save-unreadable";
 
@@ -44,8 +44,8 @@ export function campaign(shell) {
   function read(box, id, ...actions) {
     const c = data.cards[id];
     box.replaceChildren(h("div.picture", {}, cardFace(c)), h("div.words", {},
-      h("h3", {}, c.name), h("p.type", {}, `${typeLine(data, c)}${isMonster(c) ? `. ATK ${c.atk}, DEF ${c.def}` : ""}`),
-      h("p.text", { tabindex: 0 }, c.desc.replace(/\r/g, "")), h("div.buttons", {}, ...actions)));
+      h("h3", {}, c.name), cardTags(data, c), cardNumbers(c),
+      cardText(c, { tabindex: 0 }), h("div.buttons", {}, ...actions)));
   }
   // A number as the note is how many copies there are: it goes on the card as a badge, to save the line under it.
   // `limit` marks a card that the ban list on show forbids or limits.
