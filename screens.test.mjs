@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
+import { build } from "esbuild";
 import { loadRecord, replayDuel } from "./engine.js";
 import { newSave, listBreaks, listOf } from "./campaign.js";
 
@@ -171,6 +172,22 @@ for (const [name, touch, options] of [["a mouse", false, { viewport: { width: 12
     assert.deepEqual([...done].sort(), ["beside", "direct", "phase", "set", "summon", "target"]);
     assert.deepEqual(errors, []);
   });
+
+test("an attacking card keeps its own size and face, whatever it goes for", { timeout: 60000 }, async () => {
+  const code = (await build({ entryPoints: ["motion.js"], bundle: true, format: "iife", globalName: "motion", write: false, external: ["fs", "path", "url", "module", "crypto"] })).outputFiles[0].text;
+  const page = await (await browser.newContext()).newPage();
+  await page.setContent(`<div id="attacker" style="width:60px"><div class="face" style="width:60px;height:87px"></div></div>
+    <div id="target" style="width:60px"><div class="back" style="width:60px;height:87px"></div></div><div id="hand" style="width:700px;height:87px"></div>`);
+  await page.addScriptTag({ content: code });
+  const actors = await page.evaluate(() => ["target", "hand"].map((id) => {
+    const stage = motion.createStage({ settings: {} }), to = document.getElementById(id);
+    document.body.append(stage.layer);
+    stage.play("attack", { el: document.getElementById("attacker"), to: id === "hand" ? motion.middleOf(to) : motion.placeOf(to) });
+    const actor = stage.layer.querySelector(".actor");
+    return [actor.style.getPropertyValue("--w"), [...actor.children].map((c) => c.className).join()];
+  }));
+  assert.deepEqual(actors, [["60px", "face"], ["60px", "face"]]);
+});
 
 for (const [era, button] of ["Duel Monsters", "GX", "5D's"].entries())
   test(`a whole duel with random ${button} decks, and its record replays to the same result`, { timeout: 90000 }, async () => {
