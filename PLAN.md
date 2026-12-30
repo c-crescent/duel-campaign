@@ -30,7 +30,7 @@ All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,21
 - Single-player only. Open source is fine. No plans to charge.
 - The boss at the end of an era is beaten in a best-of-three match (30 December 2026).
 - Duel Monsters has checkpoints, each ending in a mini-boss who is beaten best-of-three and plays a tournament deck of that time (30 December 2026).
-- Bosses play their tournament decks as recorded, even over the April 2005 limits. Ban lists bind the player and every other opponent, not the bosses' recorded decks (30 December 2026).
+- Bosses play their tournament decks as recorded, even over copy limits. Ban lists bind the player and every other opponent, not the bosses' recorded decks (30 December 2026).
 - The CPU's strength comes from the deck lists, not from how it plays. Every opponent is at least competent (30 December 2026).
 - 0.4 also rebuilds the other 17 Duel Monsters decks, makes the CPU smarter and fixes the engine crash. The reward target stays at about 300 wins to own every card (30 December 2026).
 - GX and 5D's get three checkpoints each, as Duel Monsters has, with the six boss decks of the 0.5 and 0.6 plan (30 December 2026).
@@ -63,7 +63,7 @@ All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,21
 - Dark Highlander is the final reward of the game.
 - Opponents are original characters, not characters from the show.
 - Ultimate and Gold Rares count as Ultra Rares, and Ghost Rares as Secret Rares. A pack from a set without the rarity it rolled gives the next one down.
-- Ban lists are the TCG lists in force when each checkpoint's boss deck was played (banlists.mjs). April 2005 is EDOPro's Goat list. Free Duel applies none.
+- Ban lists are the TCG lists in force when each checkpoint's boss deck was played (banlists.mjs). Free Duel applies none. Duel Monsters' third checkpoint uses October 2004, in force when its boss deck was played in February 2005, although its boosters run to March 2005.
 - Images are linked from YGOResources (small, blank text box), so the interface must show card text itself.
 - Menus (29 December 2026): Free Duel holds Starter Decks and Random Decks. Settings holds the duel options and the campaign save file. Every menu's top button sits in the same place.
 - Deck construction (29 December 2026): the whole window, with Main, Side and Extra Deck tabs and the storage with filters and sorts. The deck gets more room than the storage, and copy counts are badges at the bottom left of a card (the owner, 30 December 2026). Side by side, the deck view is exactly as wide as its columns of cards (at most 10) and the storage takes the rest. A card list elsewhere keeps no room for card details: a mouse previews a card, and choosing it opens a panel.
@@ -200,7 +200,7 @@ The Side Decks and swaps for the 2002 boss, and the swaps for the other two, are
 
 A win against a 2002 local list says more about its time than its strength. Another candidate is a list that [won a 24-player shop tournament in November 2002](https://www.pojo.com/yu-gi-oh/KillerDecks/2002/November2002/dg-25/Yu-Gi-Oh%20Tournament%20Report..htm), which plays Black Luster Soldier's Ritual but is loosely written.
 
-- **Limits:** the game uses the April 2005 list, which these decks predate. The 2003 deck has 3 Mystical Space Typhoon and the 2005 deck 3 D.D. Warrior Lady, both limited to 1 here. Each checkpoint now has its own list (see Ban lists), under which the 2002 and 2003 decks are legal. The 2005 deck was played in February 2005, under the list before April 2005, so it breaks its checkpoint's list and is played as recorded.
+- **Limits:** these decks predate the April 2005 list the game first used. Each checkpoint now has its own list (see Ban lists), under which the 2002 and 2003 decks are legal. The third checkpoint uses October 2004, under which every card recorded in the 2005 deck is legal. Mirror Force, which we added as the 40th card, is not.
 - **Size:** the build accepts exactly 40 cards. Bosses need 40 to 60.
 - **The CPU:** it may not pilot these well. Magical Scientist, Painful Choice and Yata-Garasu depend on planning. Each list is measured with the CPU playing it before the ladder order and rewards are set.
 
@@ -287,11 +287,11 @@ The lists still have to be checked card by card when they go in. Each is measure
 |---|---|---|---|
 | 1 | December 2002 | April 2006 | March 2009 |
 | 2 | July 2003 | June 2007 | March 2010 |
-| 3 | April 2005 | May 2008 | March 2011 |
+| 3 | October 2004 | May 2008 | March 2011 |
 
 - A duel uses the list of the opponent's checkpoint, for both sides. The opponent screen names it for each checkpoint and says which cards to take out. Deck construction checks the deck against the next duel's list, or any other reached. The Side Deck counts.
 - `npm run data` stops if a deck that isn't a boss's breaks its list. Bosses play their recorded decks.
-- The lists are in banlists.mjs, each with its Yugipedia page. April 2005 is read from EDOPro's Goat list.
+- The lists are in banlists.mjs, each with its Yugipedia page.
 - Starter decks are legal at the start and lose cards later (Dark Hole, Change of Heart and Monster Reborn among them).
 - Free Duel applies no list (proposed).
 

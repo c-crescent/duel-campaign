@@ -304,7 +304,7 @@ test("each checkpoint has a ban list, and a deck is told what to take out for it
   const raigeki = id("Raigeki"), heavy = id("Heavy Storm");
   const deck = { main: [raigeki, heavy, heavy], extra: [], side: [heavy] };
   assert.deepEqual(C.listBreaks(data, list("December 2002"), deck), [{ id: heavy, limit: 2, remove: 1 }]);
-  assert.deepEqual(C.listBreaks(data, list("April 2005"), deck), [{ id: raigeki, limit: 0, remove: 1 }, { id: heavy, limit: 1, remove: 2 }]);
+  assert.deepEqual(C.listBreaks(data, list("October 2004"), deck), [{ id: raigeki, limit: 0, remove: 1 }, { id: heavy, limit: 1, remove: 2 }]);
   assert.deepEqual(C.listBreaks(data, list("March 2011"), deck), [{ id: raigeki, limit: 0, remove: 1 }, { id: heavy, limit: 0, remove: 3 }]);
   // A card's own limit is the most any list allows.
   assert.equal(data.cards[raigeki].limit, 1);
