@@ -527,6 +527,8 @@ test("on a sideways phone the hand is on screen, and a tap opens a card's detail
     await freeDuel(page);
     await page.getByRole("button", { name: "Start the duel" }).click();
     await page.locator(".hand .card").nth(4).waitFor();
+    // Measure once the deal is over: a frame in the middle of it can be a few pixels taller.
+    await page.waitForFunction(() => !document.querySelector(".away, .stage .actor"));
     const fits = await page.evaluate(() => ({ hand: Math.max(...[...document.querySelectorAll(".hand .card")].map((c) => c.getBoundingClientRect().bottom)), height: innerHeight, scroll: document.querySelector(".duel").scrollHeight }));
     assert.ok(fits.hand <= fits.height && fits.scroll <= fits.height + 1, JSON.stringify({ viewport, ...fits }));
     const panel = page.locator(".info");
