@@ -3,6 +3,7 @@
 // are in campaign.js.
 import * as C from "./campaign.js";
 import { attributeName, button, confirmDialog, dialog, dropdown, h, raceName, tabBar } from "./card-ui.js";
+import { dragCards } from "./drag.js";
 
 // Side by side, the deck is exactly as wide as a whole number of its card columns, and the storage gets the rest.
 const DECK_SHARE = 0.62, DECK_COLUMNS = 10; // of the width beside the chosen card, and the most columns
@@ -104,9 +105,9 @@ export function deckEditor(ui) {
       const pile = [deck[tab], deck[homeOf(id)], deck.side].find((p) => p.includes(id));
       pile.splice(pile.lastIndexOf(id), 1); ui.remember();
     };
+    const full = (pile) => deck[pile].length >= PILES.find(([key]) => key === pile)[2];
     const show = (id) => {
       const have = save.owned[id] ?? 0, used = C.inDeck(save, id, deck), limit = C.limitOn(data, list, id), home = homeOf(id);
-      const full = (pile) => deck[pile].length >= PILES.find(([key]) => key === pile)[2];
       const spare = used < Math.min(have, limit);
       // Small buttons: -1, +1 to the deck, and +1 to the Side Deck in its own colour.
       const step = (key, text, label, cls, disabled, act) => h("button.act.step", { type: "button", id: key, class: cls, disabled, "aria-label": label, title: label, onclick: () => { act(); editor(editing, null, id); refocus(); } }, text);
@@ -114,6 +115,18 @@ export function deckEditor(ui) {
         step("remove", "\u22121", "Take out", "", !used, () => takeOut(id)),
         step("add", "+1", "Add to deck", "main", !spare || full(home), () => add(id, home)),
         step("add-side", "+1", "Add to side", "side", !spare || full("side"), () => add(id, "side")));
+    };
+    // Where a dragged card can go: a part of the deck, by its tab or the list on show, or back to the storage.
+    const targets = (card) => {
+      const id = +card.dataset.card, from = card.closest("#spare") ? null : tab, home = homeOf(id);
+      if (!from && C.inDeck(save, id, deck) >= Math.min(save.owned[id] ?? 0, C.limitOn(data, list, id))) return [];
+      const column = (sel) => document.querySelector(sel).closest(".pile-of");
+      const places = (from === null ? [home, "side"] : [from === "side" ? home : "side"]).filter((to) => !full(to)).map((to) => ({
+        els: [document.getElementById(`tab-${to}`), to === tab || (!from && to === home && tab !== "side") ? document.getElementById("in-deck") : null].filter(Boolean),
+        drop: () => { if (from) deck[from].splice(deck[from].lastIndexOf(id), 1); add(id, to); editor(editing, null, id); },
+      }));
+      if (from) places.push({ els: [column("#spare")], drop: () => { takeOut(id); editor(editing, null, id); } });
+      return places;
     };
     // After a change, the keyboard stays with the buttons of the card it changed.
     const refocus = () => document.querySelector(".builder .read-card button:enabled")?.focus({ preventScroll: true });
@@ -162,6 +175,7 @@ export function deckEditor(ui) {
           h("div.search-row", {}, h("input", { type: "search", id: "find", "aria-label": "Find a card by name or text", placeholder: "Search", value: filters.search, oninput: (e) => set("search", e.target.value) }), toggle),
           more, spare))].filter(Boolean) });
     fill();
+    dragCards(inDeck.closest(".builder"), targets);
     const builder = inDeck.closest(".builder");
     new ResizeObserver(() => builder.isConnected && fitColumns(builder, inDeck)).observe(builder);
     fitColumns(builder, inDeck);
