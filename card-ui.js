@@ -30,17 +30,27 @@ const bitNames = (data, mask, first) => {
 };
 export const raceName = (data, race) => bitNames(data, race, 1020).join(" ");
 export const attributeName = (data, a) => bitNames(data, a, 1010).join(" ");
-export const typeLine = (data, d) => {
+export const stat = (n) => (n < 0 ? "?" : n);
+// Each fact about a card has its own box, and the ones compared most have their own colour (style.css).
+const chip = (text, cls, ...before) => h("span.chip", { class: cls }, ...before, text);
+export const cardTags = (data, d) => {
   if (!isMonster(d)) {
     const sub = [[0x10000, "Quick-Play"], [0x20000, "Continuous"], [0x40000, "Equip"], [0x80000, "Field"], [0x100000, "Counter"], [0x80, "Ritual"]]
       .find(([bit]) => d.type & bit)?.[1] ?? "Normal";
-    return `${sub} ${d.type & TYPE.SPELL ? "Spell" : "Trap"}`;
+    const kind = d.type & TYPE.SPELL ? "Spell" : "Trap";
+    return h("p.tags", {}, chip(kind, kind.toLowerCase()), " ", chip(sub));
   }
   const attr = attributeName(data, d.attribute);
   const extra = [[0x40, "Fusion"], [0x80, "Ritual"], [0x2000, "Synchro"], [0x4000, "Token"], [0x200, "Spirit"], [0x400, "Union"], [0x800, "Gemini"], [0x1000, "Tuner"], [0x400000, "Toon"], [0x200000, "Flip"], [0x20, "Effect"]].filter(([bit]) => d.type & bit).map(([, n]) => n);
-  return `Level ${d.level} ${attr} ${raceName(data, d.race)}${extra.length ? `, ${extra.join(" ")}` : ""}`;
+  const chips = [chip(`${d.level}`, "level", h("span.sr", {}, "Level "), h("span", { "aria-hidden": "true" }, "\u2605 ")), chip(attr, attr.toLowerCase()),
+    chip(raceName(data, d.race)), ...extra.map((n) => chip(n, n.toLowerCase()))];
+  return h("p.tags", {}, ...chips.flatMap((c) => [c, " "]));
 };
-export const stat = (n) => (n < 0 ? "?" : n);
+// ATK and DEF. `now` holds what they are on the field, where a change from the printed number is marked.
+export const cardNumbers = (d, now = d) => (isMonster(d) ? h("div.numbers", {}, ...["atk", "def"].map((key) => h("p", { class: key }, `${key.toUpperCase()} `, h("b", {}, `${stat(now[key])}`),
+  now[key] !== d[key] ? h("small", { class: now[key] > d[key] ? "up" : "down" }, ` printed ${stat(d[key])}`) : null))) : null);
+// A card's text, with what it says in brackets set back. The "(s)" of a plural stays as it is.
+export const cardText = (d, props = {}) => h("p.text", props, ...d.desc.replace(/\r/g, "").split(/(\([^)]{3,}\))/).map((part, i) => (i % 2 ? h("span.note", {}, part) : part)));
 
 // One glyph per attribute or card kind. It stands in for the picture when images don't load.
 const GLYPH = {
@@ -124,8 +134,8 @@ export function dialog(title, ...body) {
   d.showModal();
   return d;
 }
-const details = (data, c) => [h("div.picture", {}, cardFace(c)), h("div.words", {}, h("h3", {}, c.name),
-  h("p.type", {}, `${typeLine(data, c)}${isMonster(c) ? `. ATK ${stat(c.atk)}, DEF ${stat(c.def)}` : ""}`), h("p.text", {}, c.desc.replace(/\r/g, "")))];
+const details = (data, c) => [h("div.picture", {}, cardFace(c)),
+  h("div.words", {}, h("h3", {}, c.name), cardTags(data, c), cardNumbers(c), cardText(c))];
 // A mouse resting on a card, anywhere in the game, shows all of it beside the card. Only faces that are drawn can
 // be read, so a card the player may not see stays hidden. Left alone: places that already show the card's text, the
 // pictures of packs and deck boxes, and the duel where it has its own column of card details.

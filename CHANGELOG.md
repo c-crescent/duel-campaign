@@ -2,6 +2,7 @@
 
 ## Not yet released
 - Cards are now in the chapter they came out in. 41 were in the wrong one: Dark End Dragon, a 2009 card, could be won from a Duel Monsters opponent. Cards you already own stay yours. Aqua Chorus, Metalmorph and Toon Gemini Elf are Duel Monsters cards now, and play as they did in 2005.
+- A card's details are colour coded: its level, attribute and kind each have their own box, ATK and DEF are told apart by colour, and a stat changed on the field shows green or red. Notes in brackets are faded.
 - In Deck Construction you can rename a deck by clicking its name, in the list of decks or above the deck you are editing.
 - With a mouse, resting on any card shows all of it: in Deck Construction, the Collection, a pack you opened, side decking, results, the deck choice and duels.
 - You can look through a ban list: press **View** beside a deck's ban list, or the list's name on the opponent screen.
