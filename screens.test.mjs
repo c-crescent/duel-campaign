@@ -193,15 +193,18 @@ test("the top button of each menu is in the same place", { timeout: 60000 }, asy
     const { page, errors } = await open({ viewport });
     const top = async () => { const { x, y, height } = await page.locator(".menu .item").first().boundingBox(); return [x, y, height].map(Math.round); };
     const main = await top();
-    // The title sits at the same spot too, and the helper text above it.
-    const titleEnd = async () => { const { x, y, height } = await page.locator(".brand h1").boundingBox(); return [Math.round(x), Math.round(y + height)]; };
+    // The title sits at the same spot too, in the strip across the top, and so does Back.
+    const titleEnd = async () => { const { x, y, height } = await page.locator(".ribbon h1").boundingBox(); return [Math.round(x), Math.round(y + height)]; };
     const title = await titleEnd();
-    const band = await page.locator(".brand h1").boundingBox();
-    if (viewport.height > 500) assert.ok(band.y >= viewport.height - 110 && band.height < 100, `the title is in the bottom band: ${JSON.stringify(band)}`);
+    const strip = await page.locator(".ribbon").boundingBox();
+    assert.ok(strip.y === 0 && strip.height <= 88 && title[1] <= strip.height, `the title is in the top strip: ${JSON.stringify({ strip, title })}`);
+    const leave = async () => { const { x, y, width, height } = await page.getByRole("button", { name: "Back", exact: true }).boundingBox(); assert.ok(y + height <= strip.height, "Back is in the top strip"); return [x, y, width, height].map(Math.round); };
     await press(page, "Free Duel");
     assert.deepEqual(await top(), main, `Free Duel at ${viewport.width}`);
     assert.deepEqual(await titleEnd(), title, `Free Duel's title at ${viewport.width}`);
+    const back = await leave();
     await press(page, "Back", "Campaign");
+    assert.deepEqual(await leave(), back, `Campaign's Back at ${viewport.width}`);
     await page.getByRole("button", { name: "Close panel" }).click();
     assert.deepEqual(await top(), main, `Campaign at ${viewport.width}`);
     assert.deepEqual(await titleEnd(), title, `Campaign's title at ${viewport.width}`);
