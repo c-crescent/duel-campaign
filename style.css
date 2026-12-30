@@ -103,6 +103,12 @@ ul.list { list-style: none; margin: 0; }
 .opponent h3, .choice h2 { font: 700 19px/1.2 var(--display); text-transform: uppercase; letter-spacing: .03em; color: var(--ink); }
 .opponent.locked { opacity: .55; }
 .choice.mine { border-left-color: var(--go); background: #16d3a014; }
+.deck-name { display: flex; align-items: center; gap: 8px; }
+.look { display: grid; place-items: center; flex: none; width: 36px; height: 36px; padding: 0; border: 1px solid var(--line); background: transparent; }
+.look:hover, .look:focus-visible { border-color: var(--go); color: var(--go); outline: none; }
+.look .icon { width: 20px; height: 20px; }
+.choose { font-size: 19px; text-transform: uppercase; letter-spacing: .08em; }
+.choice .choose { flex: 0 1 180px; }
 .thumb { --w: 56px; flex: none; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding-top: 10px; border-top: 1px solid var(--line); }
 .eras { max-width: 420px; } .eras .act { width: 100%; }
@@ -128,7 +134,8 @@ input[type=search]::-webkit-search-cancel-button { appearance: none; width: 14px
 .offers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); gap: 10px; align-content: start; }
 .offers li { display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--felt); }
 .offers h2 { font-size: 16px; color: var(--ink); }
-.offers li .buttons { margin-top: auto; } .offers .act { flex: 1; }
+.offers li .buttons, .offers .choose { margin-top: auto; }
+.offers .deck-name { justify-content: space-between; } .offers .act { flex: 1; }
 /* Product art: the photo when it loads, otherwise our pack or deck box around a card from the set. */
 .product { position: relative; align-self: center; display: flex; justify-content: center; align-items: center; width: 132px; height: 200px; }
 .product .wrap { --w: 76px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 112px; height: 190px; padding: 8px; color: #fff; text-align: center; background: linear-gradient(135deg, #2b3a67, #6d4a9c 45%, #b98bd0 55%, #2b3a67); box-shadow: 0 4px 12px #0007; }

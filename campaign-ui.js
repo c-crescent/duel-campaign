@@ -1,7 +1,7 @@
 // The campaign's screens: opponents, shop, collection and deck editor. Their rules are in campaign.js.
 import * as C from "./campaign.js";
 import { deckEditor } from "./deck-ui.js";
-import { NAME, button, cardFace, dialog, dropdown, h, isMonster, productArt, tabBar, typeLine } from "./card-ui.js";
+import { NAME, button, cardFace, deckName, dialog, dropdown, h, isMonster, productArt, tabBar, typeLine } from "./card-ui.js";
 
 const SAVE_KEY = "ygo-campaign-save", LOST_KEY = "ygo-campaign-save-unreadable";
 
@@ -84,9 +84,8 @@ export function campaign(shell) {
       unreadable() ? h("p.warn", { role: "alert" }, "This version of the game can't read your saved campaign. It has been set aside. ",
         h("button.plain", { type: "button", onclick: () => download(unreadable()) }, "Download it")) : null,
       h("p.lead", {}, `It is yours to keep. Beat opponents to earn DP, open packs, and work your way to ${last().name}.`),
-      h("ul.list.offers", { "data-list": "new" }, data.starters.map((set) => h("li", {}, productArt(data, set, coverOf(set), "box"), h("h2", {}, nameOfStarter(set)), h("p", {}, `Strength: ${data.strengths[set]}`),
-        h("div.buttons", {}, button(`Start with ${nameOfStarter(set)}`, () => { save = C.newSave(data, set); remember(); opponents(); }, "main"),
-          button("See the cards", () => shell.showCards(set)))))),
+      h("ul.list.offers", { "data-list": "new" }, data.starters.map((set) => h("li", {}, productArt(data, set, coverOf(set), "box"), deckName(nameOfStarter(set), () => shell.showCards(set)), h("p", {}, `Strength: ${data.strengths[set]}`),
+        h("button.act.main.choose", { type: "button", "aria-label": `Choose ${nameOfStarter(set)}`, onclick: () => { save = C.newSave(data, set); remember(); opponents(); } }, "Choose")))),
       h("div.buttons", {}, button("Load a save file", () => importSave(opponents)))] });
   }
 
