@@ -2,7 +2,7 @@
 
 ## Not yet released
 - In Deck Construction you can drag cards: from the storage into the Main or Side Deck, between them by dropping on the other tab, and back to the storage. On a touch screen, rest a finger on a card to pick it up.
-- Right click is part of the game, and the browser's menu stays shut outside text fields. In Deck Construction it adds or takes out a card, between the games of a match it moves a card to or from the Side Deck, and in a duel it backs out as Escape does.
+- Right click is part of the game, and the browser's menu stays shut outside text fields. In Deck Construction it adds or takes out a card, between the games of a match it moves a card to or from the Side Deck, and in a duel it backs out as Escape does; with nothing chosen it answers "Don't respond" or skips ahead through what is playing.
 - Deck Construction and side decking keep your place in the lists when you add or remove a card.
 - Deck Construction shows the total of the Main, Side or Extra Deck on one line with its cards by type: Monsters, Spells, Traps, Fusion and Synchro.
 - The cards won after a duel are announced as random cards you didn't own, and show their rarity.
