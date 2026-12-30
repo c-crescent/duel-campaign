@@ -153,6 +153,12 @@ input[type=search]::-webkit-search-cancel-button { appearance: none; width: 14px
 .offers li { display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--felt); }
 .offers h2 { font-size: 16px; color: var(--ink); }
 .offers li .buttons, .offers .choose { margin-top: auto; }
+.offers .count-of { font-weight: 700; text-align: right; }
+/* In the shop, the art, names, descriptions, counts and buttons of a row of products line up. */
+@media (min-height: 501px) {
+  .shelves li { display: grid; grid-row: span 5; grid-template-rows: subgrid; row-gap: 8px; }
+  .shelves .product { justify-self: center; }
+}
 .offers .deck-name { justify-content: space-between; } .offers .act { flex: 1; }
 /* Product art: the photo when it loads, otherwise our pack or deck box around a card from the set. */
 .product { position: relative; align-self: center; display: flex; justify-content: center; align-items: center; width: 132px; height: 200px; }
