@@ -47,6 +47,8 @@ function deal(era) {
 }
 
 const show = createMenu(root);
+// The browser's menu stays only where text is typed, for pasting.
+addEventListener("contextmenu", (e) => { if (!e.target.closest?.("textarea, input:is([type=text], [type=search], [type=number])")) e.preventDefault(); });
 function home(panel = null) {
   show({ items: [["campaign", "Campaign", () => campaignMenu.enter()], ["free", "Free Duel", () => free()], ["settings", "Settings", () => home(settingsPanel())]], panel,
     about: h("footer", {}, "An unofficial fan project. Card names, text and art belong to Konami and its partners. Duel rules by EDOPro's engine. Free software under the ",

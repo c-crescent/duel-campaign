@@ -3,7 +3,7 @@ import { OcgResponseType as R, SelectBattleCMDAction as Battle, SelectIdleCMDAct
 import { Loc, M, Pos, cardKey, declarable, describe, isFaceDown, sumIsValid } from "./engine.js";
 import { automatic, bits } from "./bot.js";
 import { hostDuel } from "./duel-host.js";
-import { attributeName, cardBack, cardPicture, h, isMonster, positionText, raceName, stance, stat, typeLine } from "./card-ui.js";
+import { attributeName, cardBack, cardPicture, h, isMonster, positionText, raceName, rightClick, stance, stat, typeLine } from "./card-ui.js";
 import { icon } from "./icons.js";
 import { createStage, moveCue, middleOf, placeOf } from "./motion.js";
 import { createSounds } from "./sound.js";
@@ -623,11 +623,13 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
   const surrender = () => leave("quit");
   showInfo(null);
   const duel = hostDuel({ data, decks, human: me, ask, onEvents, onStuck: (value) => { stuck = value; if (value) drawPrompts(); else draw(); } });
-  const keys = (e) => {
-    if (e.key === "Escape" && !document.querySelector("dialog[open]") && (drag?.moving || selected || openPile || compact.matches && !info.classList.contains("empty"))) { cancelDrag(); unselect(); }
+  // Escape and the right button back out of what the player has begun: a drag, a chosen card, an open pile.
+  const backOut = () => {
+    if (!document.querySelector("dialog[open]") && (drag?.moving || selected || openPile || compact.matches && !info.classList.contains("empty"))) { cancelDrag(); unselect(); }
   };
+  const keys = (e) => { if (e.key === "Escape") backOut(); };
   const on = (type, f, options = {}) => window.addEventListener(type, f, { signal: listening.signal, ...options });
-  on("keydown", keys); on("pointerdown", press); on("pointermove", move); on("pointerup", release); on("pointercancel", () => cancelDrag()); on("blur", () => cancelDrag()); on("resize", placeNear);
+  on("keydown", keys); on("contextmenu", rightClick(backOut)); on("pointerdown", press); on("pointermove", move); on("pointerup", release); on("pointercancel", () => cancelDrag()); on("blur", () => cancelDrag()); on("resize", placeNear);
   on("beforeunload", (e) => { e.preventDefault(); e.returnValue = ""; }); // a duel in progress is lost if the page goes on("scroll", placeNear, { capture: true });
   on("click", (e) => { if (swallow) { swallow = false; e.stopPropagation(); e.preventDefault(); } }, { capture: true });
   try {

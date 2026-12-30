@@ -723,3 +723,57 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     assert.deepEqual(saved.decks, before.decks, "siding lasts only for the match");
     assert.deepEqual(errors, []);
   });
+
+test("the right button adds and takes out cards, and the browser's menu stays shut", { timeout: 60000 }, async () => {
+  const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
+  const save = newSave(data, data.starters[0]);
+  for (const id of new Set(activeDeck(save).main)) save.owned[id] = 3; // spare copies to add
+  await page.evaluate((s) => localStorage.setItem("ygo-campaign-save", JSON.stringify(s)), save);
+  // Whether the browser would open its own menu for the latest right click.
+  const watch = () => page.evaluate(() => addEventListener("contextmenu", (e) => setTimeout(() => { window.shut = e.defaultPrevented; })));
+  await watch();
+  const right = async (where) => { await page.evaluate(() => { window.shut = undefined; }); await where.click({ button: "right" }); await page.waitForFunction(() => window.shut !== undefined); return page.evaluate(() => window.shut); };
+  assert.equal(await right(page.locator(".ribbon")), true, "on the main menu");
+  await press(page, "Campaign", "Deck Construction");
+  await page.getByRole("button", { name: /^Edit / }).click();
+  assert.equal(await right(page.locator("#find")), false, "a text field keeps it, for pasting");
+
+  const count = (tab) => page.locator(`#tab-${tab}`).innerText().then((t) => +t.match(/\d+$/)[0]);
+  const inDeck = await count("main"), cards = page.locator('[data-list="spare"] .card'), spare = cards.nth(Math.floor(await cards.count() / 2));
+  const id = await spare.getAttribute("data-card"), name = data.cards[id].name;
+  const scroll = () => page.locator('[data-list="spare"]').evaluate((l) => l.scrollTop);
+  await spare.scrollIntoViewIfNeeded();
+  const place = await scroll();
+  assert.ok(place > 0, "the storage scrolls");
+  assert.equal(await right(spare), true);
+  assert.equal(await count("main"), inDeck + 1, `${name} goes into the deck`);
+  assert.equal(await page.locator(".read-card h3").innerText(), name);
+  assert.equal(await scroll(), place, "the storage keeps its place");
+  await right(page.locator(`[data-list="deck-main"] [data-card="${id}"]`));
+  assert.equal(await count("main"), inDeck, "and comes out again");
+  for (const button of ["Add to deck", "Take out"]) {
+    await page.getByRole("button", { name: button, exact: true }).click();
+    assert.equal(await scroll(), place, `the storage keeps its place after ${button}`);
+  }
+
+  await page.locator("#tab-side").click();
+  await right(page.locator(`[data-list="spare"] [data-card="${id}"]`));
+  assert.equal(await count("side"), 1, "with the Side Deck open, it goes there");
+  await right(page.locator(`[data-list="deck-side"] [data-card="${id}"]`));
+  assert.equal(await count("side"), 0);
+
+  // In a duel it backs out of a chosen card.
+  await page.reload();
+  await watch();
+  await freeDuel(page);
+  await page.getByRole("button", { name: "Start the duel" }).click();
+  const card = page.locator(".hand .card.can").first();
+  const ready = async () => await card.count() > 0 && await page.locator(".phase:enabled").count() > 0;
+  for (let i = 1; !await ready() && i < 2000; i++) { await page.evaluate(click, i * 7919); await page.waitForTimeout(5); }
+  await page.keyboard.press("Escape"); // nothing is chosen yet
+  await card.click();
+  await page.locator(".near button.cancel").waitFor();
+  assert.equal(await right(page.locator(".phases p")), true);
+  await page.locator(".near button").first().waitFor({ state: "detached" });
+  assert.deepEqual(errors, []);
+});

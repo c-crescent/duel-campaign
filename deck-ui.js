@@ -104,10 +104,18 @@ export function deckEditor(ui) {
       const pile = [deck[tab], deck[homeOf(id)], deck.side].find((p) => p.includes(id));
       pile.splice(pile.lastIndexOf(id), 1); ui.remember();
     };
+    const full = (pile) => deck[pile].length >= PILES.find(([key]) => key === pile)[2];
+    const canAdd = (id) => C.inDeck(save, id, deck) < Math.min(save.owned[id] ?? 0, C.limitOn(data, list, id));
+    // The right button: in the storage it adds a copy (to the Side Deck while that tab is open), in the deck it takes one out.
+    const quick = (id, change) => {
+      const had = document.activeElement?.closest?.("[data-list]")?.dataset.list;
+      change(); editor(editing, null, id);
+      if (had) document.querySelector(`[data-list="${had}"] [data-card="${id}"]`)?.focus({ preventScroll: true }); // the keyboard's menu key
+    };
+    const quickAdd = (id) => { const pile = tab === "side" ? "side" : homeOf(id); quick(id, () => { if (canAdd(id) && !full(pile)) add(id, pile); }); };
     const show = (id) => {
       const have = save.owned[id] ?? 0, used = C.inDeck(save, id, deck), limit = C.limitOn(data, list, id), home = homeOf(id);
-      const full = (pile) => deck[pile].length >= PILES.find(([key]) => key === pile)[2];
-      const spare = used < Math.min(have, limit);
+      const spare = canAdd(id);
       // Small buttons: -1, +1 to the deck, and +1 to the Side Deck in its own colour.
       const step = (key, text, label, cls, disabled, act) => h("button.act.step", { type: "button", id: key, class: cls, disabled, "aria-label": label, title: label, onclick: () => { act(); editor(editing, null, id); refocus(); } }, text);
       ui.read(box, id, h("p.quiet", {}, `${used} in this deck, ${have} owned, ${limit ? `limit ${limit}` : "forbidden"}${limit < 3 ? ` by the ${list.name} list` : ""}.`),
@@ -122,14 +130,14 @@ export function deckEditor(ui) {
     const size = { main: `${deck.main.length} cards (${C.DECK_MIN} to ${C.DECK_MAX})`, side: `${deck.side.length} of ${C.SIDE_MAX} cards. They come in between the games of a boss match.`, extra: `${deck.extra.length} of ${C.EXTRA_MAX} Fusion and Synchro Monsters` };
     const tabs = tabBar("Your deck", PILES.map(([key, name]) => [key, `${name} ${deck[key].length}`]), tab, (key) => { tab = key; redraw(chosen, `tab-${key}`); });
     const inDeck = h("ul.cards.list", { id: "in-deck", "data-list": `deck-${tab}`, "aria-label": `Cards in your ${tab} deck` },
-      counted(deck[tab]).map(([id, n]) => ui.tile(id, n, () => { chosen = id; show(id); }, "", C.limitOn(data, list, id))));
+      counted(deck[tab]).map(([id, n]) => ui.tile(id, n, () => { chosen = id; show(id); }, "", C.limitOn(data, list, id), () => quick(id, () => takeOut(id)))));
 
     // ---- The storage ---------------------------------------------------------------------------
     const spare = h("ul.cards.list", { id: "spare", "data-list": "spare", "aria-label": "Storage" }), found = h("span.quiet", { "aria-live": "polite" });
     const fill = () => {
       const cards = C.storage(data, save, filters, deck);
       found.textContent = `${cards.length} card${cards.length === 1 ? "" : "s"}`;
-      spare.replaceChildren(...cards.map(([id, n]) => ui.tile(id, n, () => { chosen = id; show(id); }, "", C.limitOn(data, list, id))));
+      spare.replaceChildren(...cards.map(([id, n]) => ui.tile(id, n, () => { chosen = id; show(id); }, "", C.limitOn(data, list, id), () => quickAdd(id))));
     };
     const set = (key, value) => { filters[key] = value; spare.scrollTop = 0; fill(); };
     const select = (key, label, options, value = String) => dropdown({ id: `filter-${key}`, label, options, value: filters[key], onpick: (v) => set(key, value(v)) });
@@ -144,14 +152,15 @@ export function deckEditor(ui) {
       select("race", "Monster type", [["", "Any monster type"], ...present("race", raceName)]),
       select("level", "Level", [[0, "Any level"], ...Array.from({ length: 12 }, (_, i) => [i + 1, `Level ${i + 1}`])], Number),
       select("sort", "Sort by", Object.entries(C.SORTS).map(([key, name]) => [key, `Sort: ${name}`])),
-      h("button.act", { type: "button", id: "reverse", "aria-pressed": String(filters.reverse), onclick: () => { filters.reverse = !filters.reverse; redraw(chosen, "reverse"); } }, "Reverse order"),
-      button("Reset filters", () => { filters = { ...C.NO_FILTERS }; redraw(chosen, "find"); }));
+      h("button.act", { type: "button", id: "reverse", "aria-pressed": String(filters.reverse), onclick: () => { filters.reverse = !filters.reverse; spare.scrollTop = 0; redraw(chosen, "reverse"); } }, "Reverse order"),
+      button("Reset filters", () => { filters = { ...C.NO_FILTERS }; spare.scrollTop = 0; redraw(chosen, "find"); }));
     const toggle = h("button.act.filter-toggle", { type: "button", "aria-expanded": String(open), onclick: (e) => {
       open = !open; more.classList.toggle("open", open); e.currentTarget.setAttribute("aria-expanded", String(open));
     } }, "Filters");
 
     const banList = banChoice(data, save, deck, "ban-list", () => { ui.remember(); editor(editing, null, chosen); });
     const problems = faults(data, save, deck);
+    const places = [...document.querySelectorAll(".builder [data-list]")].map((l) => [l.dataset.list, l.scrollTop]);
     ui.show({ key: "deck-edit", title: `Deck: ${deck.name}`, full: true, close: ui.leave, body: [
       ui.warning(),
       h("div.ban-row", {}, banList, problems.length ? h("ul.warn", { role: "alert" }, problems.map((p) => h("li", {}, p))) : null),
@@ -165,6 +174,7 @@ export function deckEditor(ui) {
     const builder = inDeck.closest(".builder");
     new ResizeObserver(() => builder.isConnected && fitColumns(builder, inDeck)).observe(builder);
     fitColumns(builder, inDeck);
+    for (const [key, top] of places) { const l = builder.querySelector(`[data-list="${key}"]`); if (l) l.scrollTop = top; }
     // A card is always on show, so its column is never empty.
     chosen ??= counted(deck[tab])[0]?.[0] ?? C.storage(data, save, C.NO_FILTERS, deck)[0]?.[0] ?? null;
     if (chosen) show(chosen);
