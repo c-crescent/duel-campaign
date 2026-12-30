@@ -311,7 +311,7 @@ The Night Printer first played Sean Coovert's Six Samurai deck, which won 18% an
 - The lists are in banlists.mjs, each with its Yugipedia page.
 - Starter decks are legal at the start and lose cards later (Dark Hole, Change of Heart and Monster Reborn among them).
 - Free Duel applies no list (proposed).
-- Several decks (30 December 2026): the player keeps up to 20 named decks, which share the collection. Each has its own ban list, or follows the next opponent's, and Deck Construction checks it against that list. Claude's reading of the request, for the owner to change: the list given to a deck doesn't change which list a duel uses, and the player picks which deck duels. The save keeps `decks` and `active`; a save with one `deck` is read as "Deck 1".
+- Several decks (30 December 2026): the player keeps up to 20 named decks, which share the collection. Each has its own ban list, or follows the next opponent's, and Deck Construction checks it against that list. Claude's reading of the request, for the owner to change: the list given to a deck doesn't change which list a duel uses, and the player picks which deck duels. The save keeps `decks` and `active`; a save with one `deck` is read as "Deck 1". Clicking a deck's name, in the list or above the editor, renames it; the Rename button stays (the owner asked for the click, 30 December 2026).
 
 ### Opponents
 15 an era, 5 a checkpoint. The fifth of a checkpoint is its boss. GX and 5D's get 5 new ones each; The Headmaster and The Night Printer stay the era bosses with new decks. Other decks use only cards out by their checkpoint, and every one is competent.

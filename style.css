@@ -215,6 +215,9 @@ ul.decks { display: flex; flex-direction: column; gap: 8px; container-type: inli
 .deck-row .words { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
 .deck-row h2 { font: 700 19px/1.2 var(--display); text-transform: uppercase; letter-spacing: .03em; }
 .panel .deck-row h2 { color: var(--ink); }
+/* A deck's name is a button that renames it. */
+.rename-name { border: 0; padding: 0; background: none; text-align: left; text-transform: inherit; letter-spacing: inherit; overflow-wrap: anywhere; }
+.rename-name:hover, .rename-name:focus-visible { color: var(--go); text-decoration: underline; text-underline-offset: 3px; }
 .deck-row .buttons { grid-column: 1 / -1; gap: 8px; }
 .deck-row [id^=delete] { margin-left: auto; }
 .deck-row .dropdown { font-size: 15px; }
