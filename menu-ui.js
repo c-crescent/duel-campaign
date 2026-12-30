@@ -10,7 +10,7 @@ export function createMenu(root) {
 
   // The strip across the top holds the title, `status` and Back. `mode` names the menu (the main menu has none).
   // `items` are [key, label, go, disabled].
-  // `panel` is { key, title, body, close, full } or null. A full panel takes the menu's room too.
+  // `panel` is { key, title, heading, body, close, full } or null; `heading` is shown in place of the title. A full panel takes the menu's room too.
   const show = function ({ mode = null, status = null, items, back = null, panel = null, about = null }) {
     const key = panel ? `${mode}/${panel.key}` : `${mode}`;
     const places = new Map([...root.querySelectorAll("[data-list]")].map((l) => [l.dataset.list, l.scrollTop]));
@@ -23,7 +23,7 @@ export function createMenu(root) {
         h("span", {}, label)), h("span.number", { "aria-hidden": "true" }, String(i + 1).padStart(3, "0")));
     const slot = panel
       ? h("section.panel", { class: shown === key ? "" : "enter", tabindex: -1, "data-panel": panel.key, "aria-label": panel.title },
-        h("header", {}, h("h1", {}, panel.title), panel.close ? h("button.plain", { type: "button", "aria-label": "Close panel", onclick: panel.close }, "Close") : null),
+        h("header", {}, h("h1", {}, panel.heading ?? panel.title), panel.close ? h("button.plain", { type: "button", "aria-label": "Close panel", onclick: panel.close }, "Close") : null),
         h("div.panel-body", {}, panel.body))
       : h("div.brand", {}, about);
 
