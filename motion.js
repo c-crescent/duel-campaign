@@ -3,6 +3,7 @@
 //
 // Cues when a card goes somewhere else: draw, set, destroy, banish, return, tribute, discard, move. Without a recipe they use `move`.
 // Cues when it stays in place: summon, special, flip, turn, spell, trap, effect, attack, damage, recover. Without a recipe these do nothing.
+// A card that was just put on a monster zone is still on its way there when summon or special is cued, so those two take it from where it started.
 import { Loc, isFaceDown } from "./engine.js";
 import { cardBack, h } from "./card-ui.js";
 
@@ -30,10 +31,13 @@ const between = (a, b, t, lift = 0) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.
 const OUT = "cubic-bezier(.2,.8,.3,1)";
 const GOLD = "#ffe08a", MINT = "#16d3a0", TEAL = "#3fe0c5", PINK = "#ff6fb8", VIOLET = "#a78bfa";
 const ring = (p, tone, delay = 0, ms = 420, shape = "ring") => ({ shape, tone, at: p, size: [2.3, 2.3], frames: [{ scale: 0.35, opacity: 1 }, { scale: 1, opacity: 0 }], delay, ms });
+const travels = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) >= 8;
+// Flies from where the card was to a point over its zone, then comes down. Each leg eases to a stop, so the two join without a jolt.
+const viaAbove = (from, to, up, scale, peak) => [at(from, from.width / to.width, { easing: "ease-in-out" }), at({ ...to, y: to.y - to.width * up }, scale, { offset: peak, easing: "ease-in-out" }), at(to)];
 const lifted = (p, up) => [at(p), at(p, up, { offset: 0.35 }), at(p, up, { offset: 0.6 }), at(p)];
 
 export const RECIPES = {
-  move: ({ from, to }) => ({ frames: [at(from, from.width / to.width), at(to)], ms: Math.hypot(from.x - to.x, from.y - to.y) < 8 ? 0 : 240, easing: "ease-out" }),
+  move: ({ from, to }) => ({ frames: [at(from, from.width / to.width), at(to)], ms: travels(from, to) ? 240 : 0, easing: "ease-out" }),
   draw: ({ from, to }) => ({ frames: [at(from, from.width / to.width), at(between(from, to, 0.6, to.width * 0.25), 1.1, { offset: 0.6 }), at(to)], ms: 340, hold: 300, easing: "ease-out" }),
   // Turned face-down on the way, then pressed onto the zone.
   set: ({ from, to }) => ({ frames: [at(from, from.width / to.width), at(to, 1.18, { offset: 0.65 }), at(to, 0.95, { offset: 0.85 }), at(to)], ms: 400, easing: "ease-out", after: "back" }),
@@ -46,10 +50,19 @@ export const RECIPES = {
   return: ({ from, to }) => ({ frames: [at(from, from.width / to.width), at(between(from, to, 0.15, from.width * 0.35), 1.2 * from.width / to.width, { offset: 0.35 }), at(to)], ms: 440, hold: 380, easing: "ease-in-out",
     fx: [{ shape: "glow", tone: "#9ad7ff", at: from, size: [1.5, 2], frames: [{ opacity: 0.9, scale: 0.8 }, { opacity: 0, scale: 1.25 }], ms: 360 }] }),
   // Lands hard on its zone.
-  summon: ({ to }) => ({ frames: [at(to, 1.4), at(to, 0.94, { offset: 0.5 }), at(to)], ms: 340, easing: "ease-in", fx: [ring(to, MINT, 150, 440)] }),
-  // Comes down in a pillar of light.
-  special: ({ to }) => ({ frames: [at({ ...to, y: to.y - to.width * 1.1 }, 1.15, { opacity: 0 }), at({ ...to, y: to.y - to.width * 0.5 }, 1.15, { opacity: 1, offset: 0.35 }), at(to)], ms: 520, easing: OUT,
-    fx: [{ shape: "beam", tone: GOLD, at: { ...to, y: to.y - to.width * 1.2 }, size: [1.15, 4], frames: [{ opacity: 0, scale: "0.1 1" }, { opacity: 1, scale: "1 1", offset: 0.3 }, { opacity: 0, scale: "0.5 1" }], ms: 680 }, ring(to, GOLD, 330, 460, "burst")] }),
+  summon: ({ from, to }) => {
+    const moving = travels(from, to);
+    return { frames: moving ? viaAbove(from, to, 0, 1.4, 0.6) : [at(to, 1.4), at(to, 0.94, { offset: 0.5 }), at(to)],
+      ms: moving ? 500 : 340, easing: moving ? "linear" : "ease-in", fx: [ring(to, MINT, moving ? 420 : 150, 440)] };
+  },
+  // Comes down in a pillar of light. A card from elsewhere flies up into the light first.
+  special: ({ from, to }) => {
+    const moving = travels(from, to), late = moving ? 150 : 0;
+    return { frames: moving ? viaAbove(from, to, 0.6, 1.15, 0.55) : [at({ ...to, y: to.y - to.width * 1.1 }, 1.15, { opacity: 0 }), at({ ...to, y: to.y - to.width * 0.5 }, 1.15, { opacity: 1, offset: 0.35 }), at(to)],
+      ms: moving ? 640 : 520, easing: moving ? "linear" : OUT,
+      fx: [{ shape: "beam", tone: GOLD, at: { ...to, y: to.y - to.width * 1.2 }, size: [1.15, 4], frames: [{ opacity: 0, scale: "0.1 1" }, { opacity: 1, scale: "1 1", offset: 0.3 }, { opacity: 0, scale: "0.5 1" }], delay: late, ms: 680 },
+        ring(to, GOLD, moving ? 540 : 330, 460, "burst")] };
+  },
   flip: ({ from, to }) => ({ frames: [at(from), at(between(from, to, 0.5), 1.22, { offset: 0.5 }), at(to)], ms: 380, easing: "ease-in-out", before: "back" }),
   turn: ({ from, to }) => ({ frames: [at(from), at(between(from, to, 0.5), 1.1, { offset: 0.5 }), at(to)], ms: 300, easing: "ease-in-out" }),
   // A Spell rises and shines; a Trap snaps open.
@@ -89,7 +102,7 @@ export function createStage({ settings }) {
     const { frames, ms, easing, before, after, shards, gone, fx = [], hold = ms } = recipe({ from, to }), speed = settings.fast ? 0.35 : 1;
     const run = (node, keyframes, length, wait = 0, ease = "ease-out") => node.animate(keyframes, { duration: length * speed, delay: (delay + wait) * speed, easing: ease, fill: "both" });
     for (const f of fx) {
-      const el = h(`div.fx.${f.shape}`), size = f.size.map((n) => n * from.width);
+      const el = h(`div.fx.${f.shape}`), size = f.size.map((n) => n * f.at.width);
       Object.assign(el.style, { left: `${f.at.x - size[0] / 2}px`, top: `${f.at.y - size[1] / 2}px`, width: `${size[0]}px`, height: `${size[1]}px` });
       el.style.setProperty("--tone", f.tone);
       layer.append(el);
@@ -102,7 +115,7 @@ export function createStage({ settings }) {
     const actor = h("div.actor"), key = gone || shards || el?.matches(".pile") ? null : el?.dataset.key;
     actor.style.setProperty("--w", `${ends.width}px`);
     layer.append(actor);
-    if (key) { away.set(key, actor); el.classList.add("away"); } // the table shows the card again when its actor is done
+    if (key) { away.get(key)?.remove(); away.set(key, actor); el.classList.add("away"); } // the table shows the card again when its actor is done
     let acting;
     if (shards) {
       actor.style.translate = `${from.x}px ${from.y}px`; actor.style.rotate = `${from.turn}deg`;
