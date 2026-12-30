@@ -131,7 +131,7 @@ export function campaign(shell) {
   function ladder(era, list, problems) {
     const rows = checkpoints(list), current = list.find((o) => !save.wins[o.id]);
     return h("div.list.ladder", { "data-list": `duel-${era}` }, rows.map(([key, row]) => h("section", { class: row.includes(current) ? "next" : "" },
-      h("div.checkpoint-head", {}, h("h2", {}, `Checkpoint ${key} · ${YEARS[era][key - 1]}`), listHeading(row)),
+      h("div.checkpoint-head", {}, h("h2", {}, YEARS[era][key - 1]), listHeading(row)),
       h("ul", {}, row.map((o) => offerDuel(o, problems))))));
   }
   // A checkpoint has one ban list, so its heading names it, with what the player's deck would have to lose for it,
