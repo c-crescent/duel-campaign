@@ -106,18 +106,40 @@ export function campaign(shell) {
       problems.length ? h("p.warn", { role: "alert" }, "Your deck can't duel yet. ", h("button.plain", { type: "button", onclick: () => editor() }, "Fix it in the deck editor")) : null,
       save.wins[last().id] ? h("p.lead", {}, `You beat ${last().name} and finished the campaign. Packs and rematches stay open.`) : null,
       eraTabs("duel", tab, opponents),
-      C.eraOpen(data, save, era) ? h("ul.list.rows", { "data-list": `duel-${era}` }, list.map((o) => offerDuel(o, problems)))
+      C.eraOpen(data, save, era) ? ladder(era, list, problems)
         : h("p.quiet", {}, `${list.length} more opponents. Beat ${before(era).at(-1).name} to meet them.`));
+    // A list too tall for the window opens at the checkpoint of the next opponent to beat.
+    const shown = document.querySelector(".ladder"), next = shown?.querySelector(".next");
+    if (next && !shown.scrollTop) shown.scrollTop = next.offsetTop - shown.firstChild.offsetTop;
+  }
+  // The years of each era's checkpoints.
+  const YEARS = { 1: ["2002", "2003", "2004–05"], 2: ["2005–06", "2006–07", "2007–08"], 3: ["2008–09", "2009–10", "2010–11"] };
+  // A row for each checkpoint of an era, with its boss last. Data that names no checkpoint has one end at each boss.
+  function checkpoints(list) {
+    const rows = new Map();
+    let at = 1;
+    for (const o of list) {
+      const key = o.checkpoint ?? at;
+      rows.set(key, [...(rows.get(key) ?? []), o]);
+      if (o.bestOf) at++;
+    }
+    return [...rows];
+  }
+  function ladder(era, list, problems) {
+    const rows = checkpoints(list), current = list.find((o) => !save.wins[o.id]);
+    return h("div.list.ladder", { "data-list": `duel-${era}` }, rows.map(([key, row]) => h("section", { class: row.includes(current) ? "next" : "" },
+      rows.length > 1 ? h("h2", {}, `Checkpoint ${key} · ${YEARS[era][key - 1]}`) : null,
+      h("ul", {}, row.map((o) => offerDuel(o, problems))))));
   }
   function offerDuel(o, problems) {
     const open = C.opponentOpen(data, save, o), wins = save.wins[o.id] ?? 0;
-    return h("li.opponent", { class: open ? "" : "locked", "data-opponent": o.id },
-      h("div.words", {}, h("h3", {}, open ? o.name : "Locked"),
-        h("p.quiet", {}, open ? o.place : `Beat the ${data.opponents.filter((x) => x.tier < o.tier).length} opponents before this one first.`),
-        open ? h("p", {}, `“${o.line}”`) : null,
-        open && o.bestOf ? h("p.match", {}, `Best of ${o.bestOf}`) : null,
-        open ? h("p.quiet", {}, wins ? `Beaten ${wins === 1 ? "once" : `${wins} times`}. A win pays ${dpText(o.repeat)}.` : `First win pays ${dpText(o.first)}.`) : null),
-      h("div.buttons", {}, h("button.act.main", { type: "button", disabled: !open || problems.length > 0, "aria-label": open ? `Duel ${o.name}` : "Locked", onclick: () => fight(o) }, "Duel")));
+    return h("li.opponent", { class: [!open && "locked", wins && "won", o.bestOf && "boss"].filter(Boolean).join(" "), "data-opponent": o.id },
+      h("h3", {}, open ? o.name : "Locked"),
+      o.bestOf ? h("p.match", {}, `Boss. Best of ${o.bestOf}`) : null,
+      open ? [h("p.place", {}, o.place), h("p.line", {}, `“${o.line}”`),
+        h("p.pay", {}, wins ? `✓ Beaten. ${dpText(o.repeat)}` : `First win ${dpText(o.first)}`),
+        h("button.act.main", { type: "button", disabled: problems.length > 0, "aria-label": `Duel ${o.name}`, onclick: () => fight(o) }, "Duel")]
+        : h("p.quiet", {}, `Beat ${data.opponents.filter((x) => x.tier < o.tier && !save.wins[x.id]).length} more first.`));
   }
 
   // The Side Deck sits out until a match's second game. Siding lasts for the match, never changing the saved deck.
