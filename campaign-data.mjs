@@ -77,6 +77,7 @@ export const packs = [
 ];
 
 // Opponents open in pairs (tiers). The last one ends the campaign. `skill` runs from 0 (careless) to 1 (no deliberate mistakes).
+// `bestOf: 3` makes a boss: beaten over a match. It may hold a `side` deck, and a `swap` it makes from the second game on.
 export const opponents = [
   { id: "pim", name: "Pim", place: "The newsstand", tier: 1, skill: 0.3, first: 400, repeat: 150,
     line: "I read every rulebook we sell. Well, the first pages.",
@@ -250,13 +251,15 @@ export const opponents = [
     deck: `3 Cyber Dragon|2 Caius the Shadow Monarch|2 Raiza the Storm Monarch|2 Thestalos the Firestorm Monarch|3 Treeborn Frog|3 Snipe Hunter|2 D.D. Crow|3 Mystic Tomato|2 Elemental HERO Stratos|1 Gorz the Emissary of Darkness
       |1 Sangan|2 Soul Exchange|1 Brain Control|1 Pot of Greed|1 Graceful Charity|1 Snatch Steal|1 Heavy Storm|1 Mystical Space Typhoon|2 Smashing Ground
       |1 Mirror Force|2 Sakuretsu Armor|1 Torrential Tribute|2 Bottomless Trap Hole` },
-  { id: "headmaster", name: "The Headmaster", place: "The empty academy", tier: 15, skill: 1, first: 4500, repeat: 900,
+  { id: "headmaster", bestOf: 3, name: "The Headmaster", place: "The empty academy", tier: 15, skill: 1, first: 4500, repeat: 900,
     end: "Class dismissed. The older students are waiting at the depot gates.",
     line: "Term is over. You are the last one left to examine.",
     deck: `3 Cyber Dragon|2 Elemental HERO Stratos|3 Destiny HERO - Diamond Dude|2 Destiny HERO - Malicious|3 Elemental HERO Neos|2 Neo-Spacian Aqua Dolphin|2 Mystic Tomato|2 Treeborn Frog|1 Gorz the Emissary of Darkness|1 Sangan
       |2 Miracle Fusion|2 E - Emergency Call|2 Destiny Draw|1 Pot of Greed|1 Graceful Charity|1 Snatch Steal|1 Monster Reborn|1 Heavy Storm|1 Mystical Space Typhoon|2 Smashing Ground
       |1 Mirror Force|1 Ring of Destruction|1 Torrential Tribute|2 Bottomless Trap Hole`,
-    extra: `2 Elemental HERO The Shining|2 Elemental HERO Absolute Zero|1 Cyber Twin Dragon` },
+    extra: `2 Elemental HERO The Shining|2 Elemental HERO Absolute Zero|1 Cyber Twin Dragon`,
+    side: `3 Dust Tornado|2 Sakuretsu Armor|2 Nobleman of Crossout|2 D.D. Crow`,
+    swap: { out: `2 Neo-Spacian Aqua Dolphin|1 Elemental HERO Neos`, in: `2 Dust Tornado|1 Sakuretsu Armor` } },
   // 5D's
   { id: "dot", name: "Courier Dot", place: "The depot gates", tier: 16, skill: 1, first: 2500, repeat: 650,
     line: "Signed, sealed, synchronised.",
@@ -302,10 +305,12 @@ export const opponents = [
     deck: `3 Cryomancer of the Ice Barrier|3 Dewdark of the Ice Barrier|3 Medium of the Ice Barrier|3 Pilgrim of the Ice Barrier|2 Caius the Shadow Monarch|3 Treeborn Frog|2 Swap Frog|2 Dupe Frog|3 Cyber Dragon|1 Sangan|1 Gorz the Emissary of Darkness
       |2 Salvage|1 Brain Control|1 Monster Reborn|1 Heavy Storm|1 Mystical Space Typhoon|2 Smashing Ground|1 Mirror Force|2 Sakuretsu Armor|1 Torrential Tribute|2 Bottomless Trap Hole`,
     extra: `2 Brionac, Dragon of the Ice Barrier|2 Gungnir, Dragon of the Ice Barrier|2 Stardust Dragon|1 Goyo Guardian` },
-  { id: "printer", name: "The Night Printer", place: "Under the city, where the presses run", tier: 20, skill: 1, first: 6000, repeat: 1125,
+  { id: "printer", bestOf: 3, name: "The Night Printer", place: "Under the city, where the presses run", tier: 20, skill: 1, first: 6000, repeat: 1125,
     end: "That one was never for sale. Now the collection is whole.",
     line: "One card is still on the press. Earn it.",
     deck: `3 Junk Synchron|3 Cyber Dragon|2 Plaguespreader Zombie|2 Necro Gardna|3 Garoth, Lightsworn Warrior|3 Lyla, Lightsworn Sorceress|2 Lumina, Lightsworn Summoner|2 Caius the Shadow Monarch|3 Mystic Tomato|1 Judgment Dragon|1 Gorz the Emissary of Darkness|1 Sangan
       |3 Solar Recharge|1 Monster Reborn|1 Heavy Storm|1 Mystical Space Typhoon|2 Smashing Ground|1 Mirror Force|1 Torrential Tribute|2 Bottomless Trap Hole|2 Dust Tornado`,
-    extra: `3 Stardust Dragon|2 Junk Warrior|2 Colossal Fighter|1 Goyo Guardian|1 Brionac, Dragon of the Ice Barrier|1 Black Rose Dragon|1 Red Dragon Archfiend|1 Scrap Dragon` },
+    extra: `3 Stardust Dragon|2 Junk Warrior|2 Colossal Fighter|1 Goyo Guardian|1 Brionac, Dragon of the Ice Barrier|1 Black Rose Dragon|1 Red Dragon Archfiend|1 Scrap Dragon`,
+    side: `3 D.D. Crow|2 Sakuretsu Armor|2 Nobleman of Crossout|1 Dust Tornado`,
+    swap: { out: `2 Necro Gardna|1 Plaguespreader Zombie`, in: `2 Sakuretsu Armor|1 Dust Tornado` } },
 ];

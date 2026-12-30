@@ -5,7 +5,7 @@ import { NAME, button, cardFace, confirmDialog, deckFacts, deckName, dialog, dro
 
 const SAVE_KEY = "ygo-campaign-save", LOST_KEY = "ygo-campaign-save-unreadable";
 
-// `shell` is what ui.js lends: the data, the page's root, how to leave, and `duel(you, cpu)`, which plays one
+// `shell` is what ui.js lends: the data, the page's root, how to leave, and `duel(you, cpu, options)`, which plays one
 // duel and resolves to its result, together with a button that saves the duel's record.
 export function campaign(shell) {
   const { data, root } = shell;
@@ -115,15 +115,35 @@ export function campaign(shell) {
       h("div.words", {}, h("h3", {}, open ? o.name : "Locked"),
         h("p.quiet", {}, open ? o.place : `Beat the ${data.opponents.filter((x) => x.tier < o.tier).length} opponents before this one first.`),
         open ? h("p", {}, `“${o.line}”`) : null,
+        open && o.bestOf ? h("p.match", {}, `Best of ${o.bestOf}`) : null,
         open ? h("p.quiet", {}, wins ? `Beaten ${wins === 1 ? "once" : `${wins} times`}. A win pays ${dpText(o.repeat)}.` : `First win pays ${dpText(o.first)}.`) : null),
       h("div.buttons", {}, h("button.act.main", { type: "button", disabled: !open || problems.length > 0, "aria-label": open ? `Duel ${o.name}` : "Locked", onclick: () => fight(o) }, "Duel")));
   }
 
+  // The Side Deck sits out until a match's second game. Siding lasts for the match, never changing the saved deck.
+  const yourDeck = () => ({ main: save.deck.main, extra: save.deck.extra, side: save.deck.side });
+  const playGame = (o, deck, options) => shell.duel({ name: "You", deck: { main: deck.main, extra: deck.extra }, stars: stars(deck) },
+    { name: o.name, deck: o.cpuDeck ?? o.deck, skill: o.skill, stars: stars(o.deck) }, options);
+
   async function fight(o) {
-    // The Side Deck stays behind.
-    const you = { name: "You", deck: { main: save.deck.main, extra: save.deck.extra }, stars: stars(save.deck) };
-    const r = await shell.duel(you, { name: o.name, deck: o.deck, skill: o.skill, stars: stars(o.deck) });
+    if (o.bestOf) return nextGame(o, C.newMatch(o.bestOf), yourDeck());
+    const r = await playGame(o, yourDeck());
     if (r.result === "quit") return opponents();
+    finish(o, r);
+  }
+  async function nextGame(o, match, deck, first) {
+    const sided = match.game > 1 ? C.swapSide(data, { ...o.deck, side: o.side }, o.swap) : o.deck;
+    const r = await playGame({ ...o, cpuDeck: { main: sided.main, extra: sided.extra } }, deck, { first, match });
+    // Giving up ends the match. So does a viewer that can't run the engine at all.
+    if (r.result === "quit") return opponents();
+    if (r.result === "blocked") return finish(o, r);
+    C.recordGame(match, r.result, r.matchKill);
+    if (match.winner) return finish(o, { ...r, result: match.winner, title: match.winner === "win" ? "You win the match" : "You lose the match",
+      how: `${match.wins[0]} to ${match.wins[1]} in games. ${typeof r.how === "string" ? r.how : ""}` });
+    between(o, match, deck, r);
+  }
+  // The result of a duel, or of a whole match: its rewards are paid here, once.
+  function finish(o, r) {
     // A duel that broke off, or that the engine abandoned, counts for neither side.
     const counts = ["win", "loss", "draw"].includes(r.result), before = { packs: openPacks(), opponents: openOpponents() };
     const reward = counts ? C.recordDuel(save, o, r.result === "win") : null;
@@ -134,7 +154,7 @@ export function campaign(shell) {
     document.title = NAME;
     const next = button("Continue", () => opponents(), "main big");
     next.dataset.back = "";
-    const star = stars(r.result === "loss" ? o.deck : you.deck)[0];
+    const star = stars(r.result === "loss" ? o.deck : yourDeck())[0];
     root.replaceChildren(h("main.camp.over", {},
       h("div.outcome", {}, h("div.thumb", { "aria-hidden": "true" }, cardFace(star)), h("div", {}, h("h1", {}, r.title), h("p.lead", {}, r.how),
       reward ? h("p.reward", {}, `You earn ${dpText(reward.dp)}${reward.first ? " for your first win" : ""}. You have ${dpText(save.dp)}.`) : null,
@@ -142,9 +162,52 @@ export function campaign(shell) {
       news.map((n) => h("p", {}, n)),
       cards.length ? h("section", { "aria-label": "Cards you won" }, h("p", {}, cards.length === 1 ? "You also win a card:" : `You also win ${cards.length} cards:`),
         h("ul.cards.won.list", {}, cards.map((id) => h("li", {}, cardFace(data.cards[id]), h("span.note", {}, data.cards[id].name))))) : null,
-      h("div.buttons", {}, next, button("Duel again", () => fight(o)), button("Go to the shop", () => shop()), r.recordButton)))));
+      h("div.buttons", {}, next, button(o.bestOf ? "Play the match again" : "Duel again", () => fight(o)), button("Go to the shop", () => shop()), r.recordButton)))));
     root.querySelector(".act").focus();
   }
+
+  // ---- Between the games of a match ------------------------------------------------------------
+  // The score, the last game's result, side decking, and who goes first. `before` is the deck as the match began.
+  function between(o, match, deck, r, before = yourDeck(), chosen = null) {
+    const chooser = C.whoChooses(match), { main, extra } = C.sideBalance(before, deck), even = !main && !extra;
+    const box = h("section.read-card", { "aria-live": "polite" });
+    const redraw = (next, pick, focus) => { between(o, match, next, r, before, pick); (document.querySelector(focus) ?? document.querySelector(".siding .read-card button"))?.focus({ preventScroll: true }); };
+    const show = (pile, id) => read(box, id, h("button.act.main", { type: "button", id: "swap", onclick: () => {
+      const next = C.moveSide(data, deck, pile, id);
+      redraw(next, deck[pile].filter((x) => x === id).length > 1 ? [pile, id] : null, "#swap");
+    } }, pile === "side" ? "Move to deck" : "Move to Side Deck"));
+    const list = (label, piles, name) => h("ul.cards.list", { "data-list": name, "aria-label": label },
+      piles.flatMap((pile) => [...deck[pile].reduce((m, id) => m.set(id, (m.get(id) ?? 0) + 1), new Map())].sort(([a], [b]) => order(a, b))
+        .map(([id, n]) => tile(id, n, () => show(pile, id)))));
+    const need = [["Main Deck", main], ["Extra Deck", extra]].filter(([, n]) => n)
+      .map(([name, n]) => `${n > 0 ? "take" : "put"} ${Math.abs(n)} card${Math.abs(n) === 1 ? "" : "s"} ${n > 0 ? "out of" : "back into"} your ${name}`).join(", and ");
+    const go = (first) => { removeEventListener("beforeunload", guard); nextGame(o, match, deck, first); };
+    const start = (label, first, cls) => h("button.act", { type: "button", class: cls, disabled: !even, onclick: () => go(first) }, label);
+    const leave = button("Leave the match", () => confirmDialog({ title: "Leave this match?", text: "It ends here, with no result, and its score is lost.",
+      yes: "Leave", no: "Keep playing", cls: "danger", act: () => { removeEventListener("beforeunload", guard); opponents(); } }));
+    leave.dataset.back = "";
+    const side = before.side.length > 0;
+    root.replaceChildren(h("main.camp.between", {},
+      h("header", {}, h("h1", {}, `You ${match.wins[0]}, ${o.name} ${match.wins[1]}`),
+        h("p", {}, `${r.title}. `, r.how, ` Game ${match.game} is next.`)),
+      side ? h("div.siding", {}, box,
+        h("div.pile-of", {}, h("h2", {}, `Your deck ${deck.main.length + deck.extra.length}`), list("Cards in your deck", ["main", "extra"], "siding-deck")),
+        h("div.pile-of", {}, h("h2", {}, `Side Deck ${deck.side.length}`), list("Cards in your Side Deck", ["side"], "siding-side")))
+        : h("p.quiet.siding-none", {}, "Your Side Deck is empty. You can fill it in Deck Construction before your next match."),
+      h("footer", {},
+        h("p", { role: "status" }, !even ? `To continue, ${need}.`
+          : chooser === "you" ? "You lost, so you choose who goes first." : chooser === false ? `${o.name} lost, and will go first.` : "A coin toss decides who goes first."),
+        h("div.buttons", {}, chooser === "you" ? [start("Go first", true, "main"), start("Go second", false)] : start(`Start game ${match.game}`, chooser, "main"),
+          side && (deck.main.join() !== before.main.join() || deck.extra.join() !== before.extra.join()) ? button("Undo changes", () => redraw(before, null, ".between footer .act")) : null,
+          r.recordButton, leave))));
+    if (side) {
+      const [pile, id] = chosen ?? (deck.side.length ? ["side", deck.side[0]] : ["main", deck.main[0]]);
+      show(pile, id);
+    }
+    addEventListener("beforeunload", guard);
+  }
+  // A match in progress is lost if the page goes.
+  const guard = (e) => { e.preventDefault(); e.returnValue = ""; };
   const stars = (deck) => [...deck.main, ...deck.extra].map((id) => data.cards[id]).filter(isMonster).sort((a, b) => b.atk - a.atk || b.def - a.def).slice(0, 3);
   const openPacks = () => data.packs.filter((p) => C.packOpen(data, save, p)).map((p) => p.set);
   const openOpponents = () => data.opponents.filter((o) => C.opponentOpen(data, save, o)).map((o) => o.name);

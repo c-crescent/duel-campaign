@@ -1,6 +1,7 @@
 # Changelog
 
 ## Not yet released
+- The bosses at the end of GX and 5D's are beaten in a best-of-three match, with your Side Deck and theirs used between games. The loser of a game chooses who goes first. Rewards are paid once, for the match.
 - The phase buttons stay full width on the computer's turn.
 - The title and **Back** are in a strip across the top of every menu.
 - A phone is now played on its side. A phone held upright is asked to turn.

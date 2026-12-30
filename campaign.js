@@ -185,6 +185,39 @@ export function progress(data, s, set) {
   const ids = [...new Set([...sets.flatMap((name) => data.sets[name].map((c) => c.id)), ...(set ? [] : allExtras(data))])];
   return { have: ids.filter((id) => s.owned[id]).length, total: ids.length };
 }
+// ---- Matches: some opponents are beaten over several games --------------------------------------
+// `wins` holds the player's games, then the opponent's. A drawn or broken game counts for neither.
+export const newMatch = (bestOf) => ({ need: Math.floor(bestOf / 2) + 1, wins: [0, 0], game: 1, winner: null, last: null });
+// `result` is a duel's: "win", "loss", "draw" or anything else. A card that wins the whole match does so at once.
+export function recordGame(match, result, matchKill = false) {
+  const side = result === "win" ? 0 : result === "loss" ? 1 : null;
+  if (side !== null) match.wins[side] = matchKill ? match.need : match.wins[side] + 1;
+  if (side !== null && match.wins[side] >= match.need) match.winner = side ? "loss" : "win";
+  match.last = result;
+  match.game++;
+  return match;
+}
+// Who goes first in the next game: the player who lost the last one chooses. Returns "you" when the player is to
+// choose, false when the opponent has chosen to go first, and nothing when chance decides.
+export const whoChooses = (match) => (match.last === "loss" ? "you" : match.last === "win" ? false : undefined);
+
+// Side decking moves cards between the deck and the Side Deck. These return new decks.
+export function moveSide(data, deck, from, id) {
+  const to = from === "side" ? (isExtra(data, id) ? "extra" : "main") : "side", at = deck[from].lastIndexOf(id);
+  if (at < 0) return deck;
+  return { ...deck, [from]: deck[from].toSpliced(at, 1), [to]: [...deck[to], id] };
+}
+// Cards are swapped one for one: how many each pile is short of, or over, what it started the match with.
+export const sideBalance = (before, now) => ({ main: now.main.length - before.main.length, extra: now.extra.length - before.extra.length });
+// An opponent's hand-written swap, made from the second game on.
+export function swapSide(data, deck, swap) {
+  let out = { main: deck.main, extra: deck.extra, side: deck.side ?? [] };
+  if (!swap) return out;
+  for (const id of swap.out) out = moveSide(data, out, isExtra(data, id) ? "extra" : "main", id);
+  for (const id of swap.in) out = moveSide(data, out, "side", id);
+  return out;
+}
+
 // Rejects damaged or hand-edited files instead of crashing later.
 export function parseSave(data, text) {
   const s = JSON.parse(text);
