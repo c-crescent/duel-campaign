@@ -2,7 +2,7 @@
 // the deck under its three tabs, and the storage (the owned cards that are not in it). The rules, filters and sorts
 // are in campaign.js.
 import * as C from "./campaign.js";
-import { attributeName, button, confirmDialog, dialog, dropdown, h, raceName, tabBar } from "./card-ui.js";
+import { attributeName, button, confirmDialog, dialog, dropdown, h, raceName, showBanList, tabBar } from "./card-ui.js";
 import { dragCards } from "./drag.js";
 
 // Side by side, the deck is exactly as wide as a whole number of its card columns, and the storage gets the rest.
@@ -32,7 +32,8 @@ function banChoice(data, save, deck, id, onpick) {
   return h("div.ban-choice", {}, h("span", { "aria-hidden": "true" }, "Ban list"), dropdown({ id, label: `Ban list for ${deck.name}`, value: own ? deck.list : "",
     options: [["", `Next opponent's: ${C.nextList(data, save).name}`],
       ...data.lists.filter((l) => reached.includes(l) || l === own).map((l) => [C.listKey(l), l.name])],
-    onpick: (key) => { deck.list = key || null; onpick(); document.getElementById(id)?.focus({ preventScroll: true }); } }));
+    onpick: (key) => { deck.list = key || null; onpick(); document.getElementById(id)?.focus({ preventScroll: true }); } }),
+    h("button.act.view-list", { type: "button", "aria-label": `See the cards on the ban list for ${deck.name}`, onclick: () => showBanList(data, C.deckList(data, save, deck)) }, "View"));
 }
 
 // What stops a deck from duelling, and what its own ban list forbids in it.

@@ -849,3 +849,36 @@ test("the right button adds and takes out cards, and the browser's menu stays sh
   await page.locator(".near button").first().waitFor({ state: "detached" });
   assert.deepEqual(errors, []);
 });
+
+test("a mouse reads a card wherever it is drawn, and a ban list can be looked through", { timeout: 90000 }, async () => {
+  const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
+  const save = newSave(data, data.starters[0]);
+  save.owned[activeDeck(save).main[0]] = 3; // a spare copy, so the storage isn't empty
+  await page.evaluate((s) => localStorage.setItem("ygo-campaign-save", JSON.stringify(s)), save);
+  await press(page, "Campaign", "Deck Construction");
+  const peek = page.locator(".peek");
+  // Resting the mouse on a card shows its name and text, and moving off puts that away.
+  const reads = async (card) => {
+    await page.mouse.move(2, 2);
+    assert.equal(await peek.isVisible(), false);
+    await card.hover();
+    const name = await card.getAttribute("aria-label");
+    assert.ok(name.startsWith(await peek.locator("h3").innerText()), name);
+    assert.ok(await peek.locator(".text").innerText());
+  };
+  await page.getByRole("button", { name: /^See the cards on the ban list/ }).click();
+  const dialog = page.locator("dialog"), list = data.lists.find((l) => l.era === data.opponents[0].era && l.checkpoint === data.opponents[0].checkpoint);
+  assert.equal(await dialog.locator("ul.cards li").count(), Object.keys(list.limits).length);
+  await reads(dialog.locator(".card").first()); // over the dialog
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("button", { name: /^Edit / }).click();
+  await reads(page.locator('[data-list="deck-main"] .card').first());
+  await reads(page.locator('[data-list="spare"] .card').first());
+  await page.getByRole("button", { name: "Close panel" }).click(); // back to the list of decks
+  await press(page, "Collection");
+  await reads(page.locator(".browse ul .card").nth(3));
+  await page.mouse.move(2, 2);
+  await page.locator(".read-card .face").hover(); // already read there
+  assert.equal(await peek.isVisible(), false);
+  assert.deepEqual(errors, []);
+});

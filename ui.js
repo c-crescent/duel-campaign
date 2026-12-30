@@ -1,6 +1,6 @@
 // Entry point: the main menu, free duels and settings. The duel itself is in duel-ui.js.
 import { activeDeck, newSave, randomDeck } from "./campaign.js";
-import { NAME, button, cardFace, cardPreview, confirmDialog, deckFacts, deckName, dialog, dropdown, h, isMonster } from "./card-ui.js";
+import { NAME, button, cardFace, cardList, confirmDialog, deckFacts, deckName, dialog, dropdown, h, hoverCards, isMonster } from "./card-ui.js";
 import { holdBack } from "./back.js";
 import { campaign } from "./campaign-ui.js";
 import { playDuel } from "./duel-ui.js";
@@ -20,18 +20,12 @@ const decks = data.starters.map((set) => {
     stars: cards.filter(isMonster).sort((a, b) => b.atk - a.atk || b.def - a.def).slice(0, 3) };
 });
 const sounds = createSounds(settings);
+hoverCards(data);
 if (!decks[settings.deck]) settings.deck = 0;
 if (!decks[settings.rival]) settings.rival = settings.deck ? 0 : 1;
 
-function showCards(deck, title = `${deck.name} starter deck`, buttons = (close) => [button("Close", close, "main")]) {
-  const preview = cardPreview(data);
-  const group = (label, bit) => [h("h3", {}, label), h("ul.cards", {}, deck.cards.filter((c) => c.type & bit).sort((a, b) => b.atk - a.atk || a.name.localeCompare(b.name)).map((c) =>
-    h("li", {}, preview.card(c))))];
-  const d = dialog(title, h("div.scroll", { onscroll: preview.unhover }, ...group("Monsters", 1), ...group("Spells", 2), ...group("Traps", 4)), h("div.buttons", {}, buttons(() => d.close())));
-  d.classList.add("wide");
-  d.append(preview.hover, preview.panel);
-  // Escape puts the card away first, and only then the list.
-  d.addEventListener("cancel", (e) => { if (!preview.panel.hidden) { e.preventDefault(); preview.close(); } });
+function showCards(deck, title = `${deck.name} starter deck`, buttons) {
+  cardList(data, title, [["Monsters", 1], ["Spells", 2], ["Traps", 4]].map(([label, bit]) => [label, deck.cards.filter((c) => c.type & bit)]), buttons);
 }
 
 // A way to try any card without the campaign: both sides get a random deck of one era.

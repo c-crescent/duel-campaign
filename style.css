@@ -205,8 +205,8 @@ input[type=search]::-webkit-search-cancel-button { appearance: none; width: 14px
 .ban-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
 .ban-choice { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 14px; }
 .ban-choice .select { display: flex; flex: 1; min-width: 0; }
-.ban-row .ban-choice { flex: 0 1 370px; }
-.ban-row .dropdown { min-height: 36px; padding-block: 2px; font-size: 15px; }
+.ban-row .ban-choice { flex: 0 1 410px; }
+.ban-row .dropdown, .ban-row .view-list { min-height: 36px; padding-block: 2px; font-size: 15px; }
 .ban-row ul.warn { display: flex; flex: 1 1 300px; flex-wrap: wrap; gap: 0 16px; margin: 0; max-height: 3.2em; overflow-y: auto; font-size: 14px; }
 /* The list of decks: what each holds, its ban list, and what can be done with it. */
 ul.decks { display: flex; flex-direction: column; gap: 8px; container-type: inline-size; }
@@ -309,11 +309,13 @@ dialog .log { max-height: 34dvh; }
 .cards { --w: 84px; list-style: none; padding: 8px 0 18px; display: grid; grid-template-columns: repeat(auto-fill, 84px); justify-content: space-between; gap: 10px; }
 /* A card from a list: a preview under the mouse, or a panel over the right of the list once chosen. */
 .peek, .card-panel { --w: 150px; background: var(--shadow); border: 1px solid var(--line); border-top: 3px solid var(--pale); }
-.peek { position: fixed; z-index: 2; display: flex; gap: 12px; width: min(460px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: hidden; padding: 12px; box-shadow: 0 10px 30px #000a; pointer-events: none; }
+.peek { position: fixed; inset: auto; margin: 0; color: var(--ink); display: flex; gap: 12px; width: min(460px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: hidden; padding: 12px; box-shadow: 0 10px 30px #000a; pointer-events: none; }
+.peek.long { --w: 120px; width: min(660px, calc(100vw - 16px)); font-size: 14px; }
+.peek .picture { flex: none; }
 .peek .words { flex: 1; display: grid; align-content: start; gap: 6px; }
 .card-panel { --w: min(200px, 30dvh); position: absolute; inset: 0 0 0 auto; z-index: 3; width: min(320px, 100%); display: flex; flex-direction: column; gap: 10px; padding: 12px; overflow: auto; box-shadow: -10px 0 30px #000a; animation: slide-over .2s ease-out; }
 .card-panel > * { flex: none; } .card-panel .act { align-self: flex-end; } .card-panel .picture { align-self: center; } .card-panel .words { display: grid; gap: 6px; }
-.peek[hidden], .card-panel[hidden] { display: none; }
+.peek:not(:popover-open), .card-panel[hidden] { display: none; }
 .peek h3, .card-panel h3 { font: 700 17px/1.2 var(--display); }
 @keyframes slide-over { from { translate: 100% 0; } }
 
