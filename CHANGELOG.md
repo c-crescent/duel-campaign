@@ -7,6 +7,7 @@ The campaign: start with a starter deck, beat eight opponents, open packs and bu
 - A shop with all 39 boosters (Legend of Blue Eyes White Dragon to Extreme Victory), which open up as you beat opponents, a special pack for each chapter, and the other starter decks.
 - Every card can be collected. Those that no booster or starter deck holds come as a tournament card with every win, promo cards for each first win, prize cards for finishing a chapter, and the special packs.
 - A collection by set, where you can sell spare cards and buy ones you miss, and a deck editor.
+- Buy several packs at once: **Buy** asks how many, up to what your DP covers. The cards from them are shown together, rarest first, with a badge for how many copies you got, a rarity badge, and a sparkle on the ones you didn't have.
 - Progress is kept in the browser, and can be downloaded to a file and loaded again.
 - Booster packs and starter decks have art: a photo of the original product, or our own pack and box design when it can't load.
 - A new look: slate menus with Campaign, Free Duel and Settings. Each menu stays on the right and its screens slide in from the left. Only lists scroll.

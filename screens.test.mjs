@@ -207,6 +207,31 @@ test("the top button of each menu is in the same place", { timeout: 60000 }, asy
   }
 });
 
+for (const [name, options] of [["computer", { viewport: { width: 1280, height: 800 } }], ["phone", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]])
+  test(`several packs are bought at once on a ${name}, and each card shows once with its badges`, { timeout: 60000 }, async () => {
+    const { page, errors } = await open(options);
+    await press(page, "Campaign", "Start with Yugi", "Shop");
+    await page.getByRole("button", { name: "Buy", exact: true }).first().click();
+    const count = page.getByLabel("How many packs?"), pay = page.locator("dialog .act.main");
+    assert.equal(await count.inputValue(), "1");
+    for (const wrong of ["4", "0", "1.5", ""]) { await count.fill(wrong); assert.equal(await pay.isDisabled(), true, `"${wrong}" packs`); }
+    await count.fill("3");
+    assert.equal(await pay.innerText(), "Buy for 300 DP");
+    await count.press("Enter");
+    assert.equal(await page.locator("#dp").innerText(), "0 DP");
+    assert.equal(await page.locator("dialog").count(), 0);
+    const cards = page.locator(".pulls .cards li"), n = await cards.count();
+    const copies = await page.locator(".pulls .copies").allInnerTexts();
+    assert.equal(copies.reduce((sum, c) => sum + +c - 1, n), 27, "three packs of nine cards");
+    assert.equal(await page.locator(".pulls .rarity").count(), n);
+    assert.ok(await page.locator(".pulls .sparkle").count() > 0);
+    assert.equal(await page.locator(".pulls .note").count(), 0);
+    assert.equal(await page.locator("#again").isDisabled(), true);
+    assert.deepEqual(await overflowing(page), []);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/pulls-${name}.png` });
+    assert.deepEqual(errors, []);
+  });
+
 test("a dropdown works by keyboard, and Escape closes only the list", { timeout: 60000 }, async () => {
   const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
   await freeDuel(page);
@@ -369,7 +394,8 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
 
     await tab("Shop");
     const before = after.dp;
-    await page.getByRole("button", { name: "Open a pack for 100 DP" }).first().click();
+    await page.getByRole("button", { name: "Buy", exact: true }).first().click();
+    await page.locator("dialog .act.main").click(); // one pack, unless the player types another number
     assert.equal(await page.locator(".pulls ul.cards li").count(), 9);
     await page.locator(".pulls ul.cards button").first().click();
     assert.ok(await page.locator(".pulls .read-card h3").innerText());

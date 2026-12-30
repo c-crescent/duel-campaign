@@ -56,6 +56,7 @@ All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,21
 - Side Deck (29 December 2026, a working assumption): up to 15 cards that count towards copy limits and stay out of duels, because a duel here is a single game. Best-of-three matches are to be added later (the owner, 29 December 2026).
 - The game is called "Last Draw" (the owner, 30 December 2026). The repository and its address keep their names. The title is one line inside the striped band at the bottom.
 - Dropdowns and checkboxes are drawn by the game, never the browser's own. Deck construction's buttons are -1, +1 (deck) and +1 (Side Deck, amber), in that order (30 December 2026).
+- Buying packs (30 December 2026): the shop's button says Buy and asks how many, 1 by default, up to what the player can pay for. Pack results show each card once, with copies badged bottom left, its rarity as a badge bottom right, and a light sparkle on new cards, with no text under the cards.
 - The shop and the opponent list have a tab for each era (29 December 2026). Tabs stay put; only the list under them scrolls. On a narrow window the menu moves to the bottom, and the panel takes the space above it.
 
 ## Scope

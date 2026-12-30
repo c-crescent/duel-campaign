@@ -55,6 +55,16 @@ export function campaign(shell) {
         cardFace(data.cards[id]), copies ? h("span.copies", {}, `${copies}`) : null),
       copies ? null : note ? h("span.note", {}, note) : null);
   };
+  // A card out of a pack says everything on the card itself: copies bottom left, rarity bottom right,
+  // and a sparkle if the player didn't have it before.
+  const RARITY = { common: "C", rare: "R", super: "SR", ultra: "UR", secret: "ScR" };
+  const pulled = ({ id, tier, isNew, copies }, onclick) => h("li", { class: isNew ? "new" : "" },
+    h("button.card", { type: "button", "data-card": id, onclick,
+      "aria-label": [data.cards[id].name, tier && C.TIERS[tier].label, isNew && "new", copies > 1 && `${copies} copies`].filter(Boolean).join(", ") },
+      cardFace(data.cards[id]),
+      copies > 1 ? h("span.copies", {}, `${copies}`) : null,
+      tier ? h("span.rarity", { class: tier, title: C.TIERS[tier].label, "aria-hidden": "true" }, h("b", {}, RARITY[tier])) : null,
+      isNew ? h("span.sparkle", { "aria-hidden": "true" }, h("i"), h("i"), h("i")) : null));
   const order = (a, b) => {
     const x = data.cards[a], y = data.cards[b], kind = (c) => (c.type & 1 ? (C.isExtra(data, c.id) ? 3 : 0) : c.type & 2 ? 1 : 2);
     return kind(x) - kind(y) || y.atk - x.atk || x.name.localeCompare(y.name);
@@ -140,37 +150,52 @@ export function campaign(shell) {
   // ---- Shop ------------------------------------------------------------------------------------
   const special = (era) => ({ set: `Special pack: ${C.ERAS[era]}`, era });
   const leftIn = (era) => data.extras[era].special.filter((id) => !save.owned[id]).length;
-  function shop(pulls = null, opened = null) {
-    const open = (pack) => {
-      const got = pack.code ? C.openPack(data, save, pack, Math.random) : C.openSpecial(data, save, pack.era, Math.random)?.map((id) => ({ id, tier: null, isNew: true }));
-      if (got) { remember(); shop(got, pack); }
-    };
+  // Asks how many packs to buy, then opens them all.
+  function buy(pack) {
+    const most = C.packsAffordable(data, save, pack);
+    const count = h("input", { type: "number", id: "quantity", min: 1, max: most, step: 1, value: 1, inputmode: "numeric", required: true });
+    const pay = h("button.act.main", { type: "submit" }), ok = () => count.validity.valid;
+    const price = () => { pay.disabled = !ok(); pay.textContent = ok() ? `Buy for ${dpText(count.valueAsNumber * C.PACK_PRICE)}` : "Buy"; };
+    count.addEventListener("input", price);
+    const d = dialog(pack.set,
+      h("p.quiet", {}, `${dpText(C.PACK_PRICE)} a pack. You can buy up to ${most}.`),
+      h("form.quantity", { novalidate: true, onsubmit: (e) => {
+        e.preventDefault();
+        const got = ok() ? C.buyPacks(data, save, pack, count.valueAsNumber, Math.random) : null;
+        if (got) { remember(); d.close(); shop(got, pack, count.valueAsNumber); }
+      } }, h("label", { for: "quantity" }, "How many packs?"), count, h("div.buttons", {}, pay, button("Cancel", () => d.close()))));
+    price();
+    count.select();
+  }
+  // Rarest first, then the cards that are new.
+  const best = (a, b) => Object.keys(C.TIERS).indexOf(b.tier) - Object.keys(C.TIERS).indexOf(a.tier) || b.isNew - a.isNew || order(a.id, b.id);
+  function shop(pulls = null, opened = null, packs = 0) {
     const box = h("section.read-card", { "aria-live": "polite" });
     const offer = (art, name, about, label, enabled, act) => h("li", {}, art, h("h2", {}, name), h("p", {}, about),
       h("div.buttons", {}, h("button.act.main", { type: "button", disabled: !enabled, onclick: act }, label)));
     const boosters = (era) => data.packs.filter((pack) => pack.era === era).map((pack) => {
       const unlocked = C.packOpen(data, save, pack), { have, total } = C.progress(data, save, pack.set);
-      return offer(productArt(data, pack.set, coverOf(pack.set), "pack"), pack.set, unlocked ? `${C.PACK_SIZE} cards. You have ${have} of its ${total}.` : `Sold once you have beaten ${pack.after} opponents.`,
-        unlocked ? `Open a pack for ${dpText(C.PACK_PRICE)}` : "Locked", unlocked && save.dp >= C.PACK_PRICE, () => open(pack));
+      return offer(productArt(data, pack.set, coverOf(pack.set), "pack"), pack.set, unlocked ? `${C.PACK_SIZE} cards for ${dpText(C.PACK_PRICE)}. You have ${have} of its ${total}.` : `Sold once you have beaten ${pack.after} opponents.`,
+        unlocked ? "Buy" : "Locked", C.packsAffordable(data, save, pack) > 0, () => buy(pack));
     });
     const specialOffer = (era) => {
       const unlocked = C.specialOpen(data, save, era), left = leftIn(era), after = data.opponents.filter((o) => o.era < era).length + C.SPECIAL_AFTER;
-      return offer(productArt(data, special(era).set, data.extras[era].special[0], "pack"), special(era).set, unlocked ? `${C.SPECIAL_SIZE} cards you don't have, from reprint sets and decks. ${left} left.` : `Sold once you have beaten ${after} opponents.`,
-        !unlocked ? "Locked" : left ? `Open a pack for ${dpText(C.PACK_PRICE)}` : "You have them all", unlocked && left > 0 && save.dp >= C.PACK_PRICE, () => open(special(era)));
+      return offer(productArt(data, special(era).set, data.extras[era].special[0], "pack"), special(era).set, unlocked ? `${C.SPECIAL_SIZE} cards you don't have, from reprint sets and decks, for ${dpText(C.PACK_PRICE)}. ${left} left.` : `Sold once you have beaten ${after} opponents.`,
+        !unlocked ? "Locked" : left ? "Buy" : "You have them all", C.packsAffordable(data, save, special(era)) > 0, () => buy(special(era)));
     };
     // Start on the newest era that is open. Starter decks have a tab of their own while any are left to buy.
     const decks = data.starters.filter((s) => !save.starters.includes(s));
     const tab = (decks.length || picked.shop !== "decks" ? picked.shop : null) ?? `era-${openEras().at(-1)}`, era = +tab.slice(4);
     const shelf = tab === "decks" ? decks.map((set) =>
-      offer(productArt(data, set, coverOf(set), "box"), nameOfStarter(set), "All 50 cards of the deck.", `Buy for ${dpText(C.STARTER_PRICE)}`, save.dp >= C.STARTER_PRICE, () => { if (C.buyStarter(data, save, set)) { remember(); shop(); } }))
+      offer(productArt(data, set, coverOf(set), "box"), nameOfStarter(set), `All 50 cards of the deck, for ${dpText(C.STARTER_PRICE)}.`, "Buy", save.dp >= C.STARTER_PRICE, () => { if (C.buyStarter(data, save, set)) { remember(); shop(); } }))
       : C.eraOpen(data, save, era) ? [...boosters(era), specialOffer(era)] : null;
     const offers = [eraTabs("shop", tab, () => shop(), decks.length ? [["decks", "Starter decks"]] : []),
       shelf ? h("ul.list.offers", { "data-list": `shop-${tab}` }, shelf) : h("p.quiet", {}, `Beat ${before(era).at(-1).name} to open these packs.`)];
     // The cards from a pack take the place of the shelves until they are put away.
     page("shop", "Shop",
-      pulls ? h("section.pulls", { "aria-label": "Cards from your pack" }, h("h2", {}, `From ${opened.set}`),
-        h("ul.cards.list", { "data-list": "pulls" }, pulls.map((p) => tile(p.id, p.tier ? `${C.TIERS[p.tier].label}${p.isNew ? ", new" : ""}` : "new", () => read(box, p.id), p.isNew ? "new" : ""))),
-        h("div.buttons", {}, h("button.act.main", { type: "button", id: "again", disabled: save.dp < C.PACK_PRICE || (!opened.code && !leftIn(opened.era)), onclick: () => open(opened) }, `Open another for ${dpText(C.PACK_PRICE)}`), button("Done", () => shop())),
+      pulls ? h("section.pulls", { "aria-label": "Cards from your pack" }, h("h2", {}, `From ${packs > 1 ? `${packs} packs of ` : ""}${opened.set}`),
+        h("ul.cards.list", { "data-list": "pulls" }, [...pulls].sort(best).map((p) => pulled(p, () => read(box, p.id)))),
+        h("div.buttons", {}, h("button.act.main", { type: "button", id: "again", disabled: !C.packsAffordable(data, save, opened), onclick: () => buy(opened) }, "Buy more"), button("Done", () => shop())),
         box) : null,
       ...(pulls ? [] : offers));
     if (pulls) root.querySelector("#again").focus({ preventScroll: true });
