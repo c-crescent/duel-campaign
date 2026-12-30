@@ -75,8 +75,21 @@ export function randomDeck(data, era, rand) {
 }
 export const isExtra = (data, id) => (data.cards[id].type & (0x40 | 0x2000)) !== 0; // Fusion and Synchro Monsters
 export const beaten = (data, s) => data.opponents.filter((o) => s.wins[o.id]).length;
-export const packOpen = (data, s, pack) => beaten(data, s) >= pack.after;
-export const opponentOpen = (data, s, o) => data.opponents.every((x) => x.tier >= o.tier || s.wins[x.id]);
+// The ladder can change between versions, so a save may hold wins over later opponents and none over some before them.
+// What it had reached stays open: every tier up to the furthest one beaten, and everything up to a beaten boss counts
+// as passed.
+function ladder(data, s) {
+  const won = data.opponents.filter((o) => s.wins[o.id]);
+  const mark = Math.max(0, ...won.map((o) => o.tier)), gate = Math.max(0, ...won.filter((o) => o.bestOf).map((o) => o.tier));
+  return { mark, passed: (o) => s.wins[o.id] || o.tier < mark || o.tier <= gate };
+}
+// How far up the ladder a save is, as a number of opponents. Packs open by it.
+const reached = (data, s) => data.opponents.filter(ladder(data, s).passed).length;
+export const packOpen = (data, s, pack) => reached(data, s) >= pack.after;
+export const opponentOpen = (data, s, o) => {
+  const { mark, passed } = ladder(data, s);
+  return o.tier <= mark || data.opponents.every((x) => x.tier >= o.tier || passed(x));
+};
 
 export function openPack(data, s, pack, rand) {
   if (s.dp < PACK_PRICE || !packOpen(data, s, pack)) return null;
@@ -135,11 +148,11 @@ function grant(s, list, n, rand) {
 }
 export const ERAS = { 1: "Duel Monsters", 2: "GX", 3: "5D's" };
 // An era opens once every opponent before it is beaten.
-export const eraOpen = (data, s, era) => data.opponents.every((o) => o.era >= era || s.wins[o.id]);
+export const eraOpen = (data, s, era) => opponentOpen(data, s, data.opponents.find((o) => o.era === era));
 export const extrasOf = (data, era) => Object.values(data.extras[era]).flat();
 export const allExtras = (data) => Object.keys(data.extras).flatMap((era) => extrasOf(data, era));
 // Each era has a special pack with the reprint-set and deck cards that no booster has. It runs out: you never get one twice.
-export const specialOpen = (data, s, era) => eraOpen(data, s, era) && beaten(data, s) >= data.opponents.filter((o) => o.era < era).length + SPECIAL_AFTER;
+export const specialOpen = (data, s, era) => eraOpen(data, s, era) && reached(data, s) >= data.opponents.filter((o) => o.era < era).length + SPECIAL_AFTER;
 export function openSpecial(data, s, era, rand) {
   const list = data.extras[era].special;
   if (s.dp < PACK_PRICE || !specialOpen(data, s, era) || list.every((id) => s.owned[id])) return null;
