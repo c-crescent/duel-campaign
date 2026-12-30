@@ -1,7 +1,7 @@
 // The campaign's screens: opponents, shop, collection and deck editor. Their rules are in campaign.js.
 import * as C from "./campaign.js";
 import { deckEditor } from "./deck-ui.js";
-import { button, cardFace, dialog, h, isMonster, productArt, typeLine } from "./card-ui.js";
+import { button, cardFace, dialog, h, isMonster, productArt, tabBar, typeLine } from "./card-ui.js";
 
 const SAVE_KEY = "ygo-campaign-save", LOST_KEY = "ygo-campaign-save-unreadable";
 
@@ -76,16 +76,24 @@ export function campaign(shell) {
   }
 
   // ---- Opponents -------------------------------------------------------------------------------
+  // The era tab last looked at, on each screen. Until one is picked, the screen chooses.
+  const picked = { duel: null, shop: null };
+  const eraTabs = (screen, current, redraw, more = []) => tabBar("Era", [...Object.entries(C.ERAS).map(([era, name]) => [`era-${era}`, name]), ...more], current,
+    (key) => { picked[screen] = key; redraw(); document.getElementById(`tab-${key}`).focus({ preventScroll: true }); });
+  const before = (era) => data.opponents.filter((o) => o.era < era);
+  const openEras = () => Object.keys(C.ERAS).map(Number).filter((era) => C.eraOpen(data, save, era));
+
   function opponents() {
     const problems = C.deckProblems(data, save);
+    // Start where the next opponent to beat is.
+    const tab = picked.duel ?? `era-${data.opponents.find((o) => !save.wins[o.id])?.era ?? last().era}`;
+    const era = +tab.slice(4), list = data.opponents.filter((o) => o.era === era);
     page("duel", "Choose an opponent",
       problems.length ? h("p.warn", { role: "alert" }, "Your deck can't duel yet. ", h("button.plain", { type: "button", onclick: () => editor() }, "Fix it in the deck editor")) : null,
       save.wins[last().id] ? h("p.lead", {}, `You beat ${last().name} and finished the campaign. Packs and rematches stay open.`) : null,
-      h("ul.list.rows", { "data-list": "duel" }, Object.entries(C.ERAS).flatMap(([era, name]) => {
-        const list = data.opponents.filter((o) => o.era === +era);
-        return [h("li.head", {}, h("h2", {}, name)),
-          ...(C.eraOpen(data, save, +era) ? list.map((o) => offerDuel(o, problems)) : [h("li.head", {}, h("p.quiet", {}, `${list.length} more opponents. Beat ${data.opponents.filter((o) => o.era < +era).at(-1).name} to meet them.`))])];
-      })));
+      eraTabs("duel", tab, opponents),
+      C.eraOpen(data, save, era) ? h("ul.list.rows", { "data-list": `duel-${era}` }, list.map((o) => offerDuel(o, problems)))
+        : h("p.quiet", {}, `${list.length} more opponents. Beat ${before(era).at(-1).name} to meet them.`));
   }
   function offerDuel(o, problems) {
     const open = C.opponentOpen(data, save, o), wins = save.wins[o.id] ?? 0;
@@ -145,19 +153,21 @@ export function campaign(shell) {
       return offer(productArt(data, special(era).set, data.extras[era].special[0], "pack"), special(era).set, unlocked ? `${C.SPECIAL_SIZE} cards you don't have, from reprint sets and decks. ${left} left.` : `Sold once you have beaten ${after} opponents.`,
         !unlocked ? "Locked" : left ? `Open a pack for ${dpText(C.PACK_PRICE)}` : "You have them all", unlocked && left > 0 && save.dp >= C.PACK_PRICE, () => open(special(era)));
     };
-    // The newest era comes first.
-    const eras = Object.keys(C.ERAS).map(Number).filter((era) => C.eraOpen(data, save, era)).reverse();
-    const offers = h("ul.list.offers", { "data-list": "shop" },
-      eras.flatMap((era) => [h("li.head", {}, h("h2", {}, C.ERAS[era])), ...boosters(era), specialOffer(era)]),
-      data.starters.some((s) => !save.starters.includes(s)) ? h("li.head", {}, h("h2", {}, "Starter decks")) : null,
-      data.starters.filter((s) => !save.starters.includes(s)).map((set) =>
-        offer(productArt(data, set, coverOf(set), "box"), nameOfStarter(set), "All 50 cards of the deck.", `Buy for ${dpText(C.STARTER_PRICE)}`, save.dp >= C.STARTER_PRICE, () => { if (C.buyStarter(data, save, set)) { remember(); shop(); } })));
+    // Start on the newest era that is open. Starter decks have a tab of their own while any are left to buy.
+    const decks = data.starters.filter((s) => !save.starters.includes(s));
+    const tab = (decks.length || picked.shop !== "decks" ? picked.shop : null) ?? `era-${openEras().at(-1)}`, era = +tab.slice(4);
+    const shelf = tab === "decks" ? decks.map((set) =>
+      offer(productArt(data, set, coverOf(set), "box"), nameOfStarter(set), "All 50 cards of the deck.", `Buy for ${dpText(C.STARTER_PRICE)}`, save.dp >= C.STARTER_PRICE, () => { if (C.buyStarter(data, save, set)) { remember(); shop(); } }))
+      : C.eraOpen(data, save, era) ? [...boosters(era), specialOffer(era)] : null;
+    const offers = [eraTabs("shop", tab, () => shop(), decks.length ? [["decks", "Starter decks"]] : []),
+      shelf ? h("ul.list.offers", { "data-list": `shop-${tab}` }, shelf) : h("p.quiet", {}, `Beat ${before(era).at(-1).name} to open these packs.`)];
     // The cards from a pack take the place of the shelves until they are put away.
     page("shop", "Shop",
       pulls ? h("section.pulls", { "aria-label": "Cards from your pack" }, h("h2", {}, `From ${opened.set}`),
         h("ul.cards.list", { "data-list": "pulls" }, pulls.map((p) => tile(p.id, p.tier ? `${C.TIERS[p.tier].label}${p.isNew ? ", new" : ""}` : "new", () => read(box, p.id), p.isNew ? "new" : ""))),
         h("div.buttons", {}, h("button.act.main", { type: "button", id: "again", disabled: save.dp < C.PACK_PRICE || (!opened.code && !leftIn(opened.era)), onclick: () => open(opened) }, `Open another for ${dpText(C.PACK_PRICE)}`), button("Done", () => shop())),
-        box) : offers);
+        box) : null,
+      ...(pulls ? [] : offers));
     if (pulls) root.querySelector("#again").focus({ preventScroll: true });
   }
 

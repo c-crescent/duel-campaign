@@ -10,6 +10,7 @@ The campaign: start with a starter deck, beat eight opponents, open packs and bu
 - Progress is kept in the browser, and can be downloaded to a file and loaded again.
 - Booster packs and starter decks have art: a photo of the original product, or our own pack and box design when it can't load.
 - A new look: slate menus with Campaign, Free Duel and Settings. Each menu stays on the right and its screens slide in from the left. Only lists scroll.
+- The shop and the opponent list have a tab for each era.
 - Deck construction takes the whole window, with Main, Side and Extra Deck tabs, and a storage you can search, filter and sort. The Side Deck holds up to 15 cards, which sit out of duels.
 - A starter deck's card list previews a card under the mouse and opens it in a panel when chosen.
 - Rewards are set so that a player owns every card after about 300 wins.

@@ -132,4 +132,7 @@ export function cardPreview(data) {
     } }, cardFace(c));
   return { card, hover, panel, close, unhover };
 }
+// A row of tabs. `entries` are [key, label]; a tab's id is `tab-<key>`, so focus can be put back after a redraw.
+export const tabBar = (label, entries, current, pick) => h("div.tabs", { role: "tablist", "aria-label": label },
+  entries.map(([key, name]) => h("button", { type: "button", role: "tab", id: `tab-${key}`, "aria-selected": String(current === key), onclick: () => pick(key) }, name)));
 export const button = (label, onclick, cls = "") => h("button.act", { type: "button", class: cls, onclick }, label);

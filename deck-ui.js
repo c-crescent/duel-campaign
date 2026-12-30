@@ -1,7 +1,7 @@
 // Deck construction, over the whole window: the chosen card, the deck under its three tabs, and the storage
 // (the owned cards that are not in the deck). The rules, filters and sorts are in campaign.js.
 import * as C from "./campaign.js";
-import { attributeName, button, h, raceName } from "./card-ui.js";
+import { attributeName, button, h, raceName, tabBar } from "./card-ui.js";
 
 const PILES = [["main", "Main", C.DECK_MAX], ["side", "Side", C.SIDE_MAX], ["extra", "Extra", C.EXTRA_MAX]];
 
@@ -36,9 +36,7 @@ export function deckEditor(ui) {
 
     // ---- The deck ------------------------------------------------------------------------------
     const size = { main: `${deck.main.length} cards (${C.DECK_MIN} to ${C.DECK_MAX})`, side: `${deck.side.length} of ${C.SIDE_MAX} cards. Side Deck cards sit out of duels.`, extra: `${deck.extra.length} of ${C.EXTRA_MAX} Fusion and Synchro Monsters` };
-    const tabs = h("div.tabs", { role: "tablist", "aria-label": "Your deck" }, PILES.map(([key, name]) => h("button", {
-      type: "button", role: "tab", id: `tab-${key}`, "aria-selected": String(tab === key), onclick: () => { tab = key; redraw(chosen, `tab-${key}`); },
-    }, `${name} ${deck[key].length}`)));
+    const tabs = tabBar("Your deck", PILES.map(([key, name]) => [key, `${name} ${deck[key].length}`]), tab, (key) => { tab = key; redraw(chosen, `tab-${key}`); });
     const inDeck = h("ul.cards.list", { id: "in-deck", "data-list": `deck-${tab}`, "aria-label": `Cards in your ${tab} deck` },
       counted(deck[tab]).map(([id, n]) => ui.tile(id, `×${n}`, () => { chosen = id; show(id); })));
 

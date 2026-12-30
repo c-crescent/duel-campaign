@@ -52,7 +52,8 @@ All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,21
 - Images are linked from YGOResources (small, blank text box), so the interface must show card text itself.
 - Menus (29 December 2026): Free Duel holds Starter Decks and Random Decks. Settings holds the duel options and the campaign save file. Every menu's top button sits in the same place.
 - Deck construction (29 December 2026): the whole window, with Main, Side and Extra Deck tabs and the storage with filters and sorts. A card list elsewhere keeps no room for card details: a mouse previews a card, and choosing it opens a panel.
-- Side Deck (29 December 2026, a working assumption): up to 15 cards that count towards copy limits and stay out of duels, because a duel here is a single game. On a narrow window the menu moves to the bottom, and the panel takes the space above it.
+- Side Deck (29 December 2026, a working assumption): up to 15 cards that count towards copy limits and stay out of duels, because a duel here is a single game. Best-of-three matches are to be added later (the owner, 29 December 2026).
+- The shop and the opponent list have a tab for each era (29 December 2026). Tabs stay put; only the list under them scrolls. On a narrow window the menu moves to the bottom, and the panel takes the space above it.
 
 ## Scope
 | Era | Boosters | Booster cards | Other cards | Total | Engine rules |

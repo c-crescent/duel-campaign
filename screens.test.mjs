@@ -299,6 +299,13 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     assert.equal(await page.locator("[data-opponent]").count(), first);
     assert.equal(await page.locator("[data-opponent].locked").count(), first - 2);
     assert.deepEqual(await overflowing(page), [], "the opponents");
+    // Each era has a tab, which stays put above its list.
+    await page.getByRole("tab", { name: "GX" }).click();
+    assert.match(await page.locator(".panel").innerText(), /more opponents\. Beat/);
+    await page.getByRole("tab", { name: "Duel Monsters" }).click();
+    const tabAt = async () => (await page.getByRole("tab", { name: "Duel Monsters" }).boundingBox()).y, place = await tabAt();
+    await page.locator("[data-opponent]").last().scrollIntoViewIfNeeded();
+    assert.equal(await tabAt(), place);
 
     await page.getByRole("button", { name: "Duel Pim" }).click();
     let over = false;
