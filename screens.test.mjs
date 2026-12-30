@@ -43,7 +43,7 @@ async function open(options, file = "out/index.html", hurry = true) {
   await page.addInitScript(() => { const animate = Element.prototype.animate; window.animated = 0; Element.prototype.animate = function (...a) { if (this.closest(".stage")) window.animated++; return animate.apply(this, a); }; });
   // A log line or a life point change with a hole in it is a fault, wherever it happens.
   await page.addInitScript(() => new MutationObserver((changes) => { for (const c of changes) for (const n of c.addedNodes)
-    if (n.matches?.(".log li, .lp em") && /undefined|NaN/.test(n.textContent)) setTimeout(() => { throw new Error(`the duel screen says "${n.textContent}"`); }); }).observe(document, { childList: true, subtree: true }));
+    if (n.matches?.(".log li, .lp em, .hit") && /undefined|NaN/.test(n.textContent)) setTimeout(() => { throw new Error(`the duel screen says "${n.textContent}"`); }); }).observe(document, { childList: true, subtree: true }));
   await page.goto(pathToFileURL(file).href);
   return { page, errors };
 }

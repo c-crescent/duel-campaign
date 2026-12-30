@@ -3,7 +3,7 @@ import { OcgResponseType as R, SelectBattleCMDAction as Battle, SelectIdleCMDAct
 import { Loc, M, Pos, cardKey, declarable, describe, isFaceDown, sumIsValid } from "./engine.js";
 import { automatic, bits } from "./bot.js";
 import { hostDuel } from "./duel-host.js";
-import { attributeName, cardBack, cardPicture, h, isMonster, positionText, raceName, rightClick, stance, stat, typeLine } from "./card-ui.js";
+import { attributeName, cardBack, cardNumbers, cardPicture, cardTags, cardText, h, isMonster, positionText, raceName, rightClick, stance, stat } from "./card-ui.js";
 import { icon } from "./icons.js";
 import { createStage, moveCue, middleOf, placeOf } from "./motion.js";
 import { createSounds } from "./sound.js";
@@ -136,9 +136,9 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     info.classList.toggle("empty", !c);
     if (!c?.code) { info.replaceChildren(h("div.picture", {}, h("span.blank")), c ? h("p.words.quiet", {}, "Face-down card") : ""); return; }
     const d = data.cards[c.code], live = c.location === Loc.MZONE;
-    info.replaceChildren(h("div.picture", {}, cardPicture(data, { code: c.code })), h("div.words", {}, h("div.title", {}, h("h2", {}, d.name), h("p.type", {}, typeLine(data, d))),
-      isMonster(d) ? h("div.numbers", {}, ...[["ATK", d.atk, c.atk], ["DEF", d.def, c.def]].map(([name, printed, now]) => h("p", {}, `${name} `, h("b", {}, `${stat(live ? now : printed)}`), live && now !== printed ? h("small", {}, ` printed ${stat(printed)}`) : null))) : null,
-      h("p.text", { tabindex: 0 }, d.desc.replace(/\r/g, ""))),
+    info.replaceChildren(h("div.picture", {}, cardPicture(data, { code: c.code })), h("div.words", {}, h("div.title", {}, h("h2", {}, d.name), cardTags(data, d)),
+      cardNumbers(d, live ? c : d),
+      cardText(d, { tabindex: 0 })),
       h("button.plain.close", { type: "button", "aria-label": "Close card details", onclick: () => { showInfo(null); placeNear(); } }, "Close"));
   }
 
@@ -530,11 +530,29 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
   const spot = (c) => screen.querySelector(`[data-key="${cardKey(c)}"]`) ?? screen.querySelector(`[data-zone="${cardKey(c)}"]`) ?? screen.querySelector(`[data-pile="${c.controller}-${c.location}"]`);
   // Every event passes through here, so motion.js can animate any of them.
   const cue = async (name, el, places = {}) => { const ms = stage.play(name, { el, ...places }); if (ms) await wait(ms); return ms; };
-  function lifeChange(p, amount) {
+  function gain(p, amount) {
     const el = screen.querySelector(`[data-lp="${p}"]`);
-    sounds.play(amount < 0 ? "damage" : "gainlp");
-    cue(amount < 0 ? "damage" : "recover", el);
-    el?.append(h("em", { class: amount < 0 ? "down" : "up" }, `${amount < 0 ? "−" : "+"}${Math.abs(amount)}`));
+    sounds.play("gainlp");
+    cue("recover", el);
+    el?.append(h("em", {}, `+${amount}`));
+  }
+  // Life points lost show where the blow lands: on the player's monster in the battle or the one being destroyed, else on
+  // their hand. When a monster is about to be destroyed, the number waits and shows together with that.
+  let battle = null, solving = false; // the battle whose damage step this is; whether an effect is resolving
+  const waiting = [], counted = new Set();
+  const destroys = (m) => m.type === M.MOVE && m.from.location === Loc.MZONE && m.reason & 0x1;
+  const ENDS = new Set([M.CHAINING, M.CHAIN_SOLVING, M.CHAIN_SOLVED, M.ATTACK, M.NEW_PHASE, M.DAMAGE_STEP_END]); // no destruction after these goes with the damage before
+  const together = (events, i) => { const rest = events.slice(i + 1), end = rest.findIndex((m) => ENDS.has(m.type)); return end < 0 ? rest : rest.slice(0, end); };
+  function landing(p, near, from) { // `near`: the events around the damage, among them any destruction that goes with it
+    const leaving = near.find((m) => destroys(m) && m.from.controller === p);
+    const fought = !solving && [battle?.card, battle?.target].find((c) => c?.controller === p);
+    return (leaving && from.get(leaving)) || (fought && placeOf(spot(fought))) || middleOf(p === me ? hand : rivalHand);
+  }
+  function strike() {
+    if (!waiting.length) return false;
+    sounds.play("damage");
+    for (const { at, amount } of waiting.splice(0)) stage.hit(at, amount);
+    return true;
   }
   // Someone shows cards: put them on the table until the player has read them.
   const reveal = (cards, line) => new Promise((resolve) => {
@@ -553,12 +571,13 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     if (from.size) dropGhost();
     view = now;
     draw();
-    for (const m of events) {
+    for (const [i, m] of events.entries()) {
       if (quitting) return;
       const mine = m.player === me, theirs = m.controller === 1 - me;
       switch (m.type) {
         case M.NEW_TURN: seen.clear(); turnMine = mine; shownPhase = 0; sounds.play("nextturn"); say(`Turn ${view.turn}: ${m.player === me ? "your turn" : `${cpu.name}'s turn`}`, "turn"); break;
         case M.NEW_PHASE: {
+          battle = null;
           const step = phaseStep(m.phase), whose = turnMine ? "Your turn" : `${cpu.name}'s turn`;
           if (step === shownPhase || !PHASE_NAMES[step]) break;
           shownPhase = step;
@@ -577,10 +596,16 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
           const fate = moveCue(m);
           if (fate === "destroy") sounds.play("destroyed");
           else if (fate === "banish") sounds.play("banished");
-          let ms = 0;
+          let ms = 0, struck = false;
+          if (destroys(m)) {
+            // Damage from the same effect may only be listed after the destruction.
+            for (const later of together(events, i)) if (later.type === M.DAMAGE && !counted.has(later)) { counted.add(later); waiting.push({ at: landing(later.player, [m, ...together(events, i)], from), amount: later.amount }); }
+            struck = strike();
+          }
           arrival = fate === "move" && m.to.location === Loc.MZONE && m.from.location !== Loc.MZONE && from.get(m) ? { key: cardKey(m.to), from: from.get(m) } : null;
           if (arrival) stage.play(fate, { el: spot(m.to), from: arrival.from }); // not waited for: a summon takes over
           else if (from.get(m)) ms = await cue(fate, spot(m.to), { from: from.get(m) });
+          if (struck) await wait(400); // time to read the number
           if (m.from.location === Loc.HAND && m.from.controller !== me) seen.clear();
           const card = data.cards[m.card]?.name, away = m.to.location === Loc.GRAVE || m.to.location === Loc.REMOVED;
           if (card && away) {
@@ -601,9 +626,21 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
         case M.CHAINING: source = nameOf(m); sounds.play("activate"); say(`${verb(m.triggering_controller, "activate", "activates")} ${nameOf(m)}`); await cue(data.cards[m.code].type & SPELL ? "spell" : data.cards[m.code].type & TRAP ? "trap" : "effect", spot(m)); await announce(lastEvent, m.code, m.triggering_controller === me ? 650 : 1200); break;
         case M.CHAIN_NEGATED: case M.CHAIN_DISABLED: say("The effect is negated"); await announce(lastEvent, 0, 700); break;
         // A direct attack goes for the hand.
-        case M.ATTACK: sounds.play(m.target ? "attack" : "directattack"); say(`${nameOf(lookup(m.card))} attacks ${m.target ? nameOf(lookup(m.target)) : m.card.controller === me ? `${cpu.name} directly` : "you directly"}`); await cue("attack", spot(m.card), { to: m.target ? placeOf(spot(m.target)) : middleOf(m.card.controller === me ? rivalHand : hand) }) || await wait(520); break;
-        case M.DAMAGE: case M.PAY_LPCOST: say(m.type === M.DAMAGE ? `${verb(m.player, "take", "takes")} ${m.amount} damage` : `${verb(m.player, "pay", "pays")} ${m.amount} life points`, "damage"); lifeChange(m.player, -m.amount); await wait(600); break;
-        case M.RECOVER: say(`${verb(m.player, "gain", "gains")} ${m.amount} life points`); lifeChange(m.player, m.amount); await wait(500); break;
+        case M.ATTACK: sounds.play(m.target ? "attack" : "directattack"); say(`${nameOf(lookup(m.card))} attacks ${m.target ? nameOf(lookup(m.target)) : m.card.controller === me ? `${cpu.name} directly` : "you directly"}`); battle = null; await cue("attack", spot(m.card), { to: m.target ? placeOf(spot(m.target)) : middleOf(m.card.controller === me ? rivalHand : hand) }) || await wait(520); break;
+        case M.DAMAGE: case M.PAY_LPCOST: {
+          say(m.type === M.DAMAGE ? `${verb(m.player, "take", "takes")} ${m.amount} damage` : `${verb(m.player, "pay", "pays")} ${m.amount} life points`, "damage");
+          if (counted.has(m)) break;
+          waiting.push({ at: landing(m.player, together(events, i), from), amount: m.amount });
+          const dies = !solving && m.type === M.DAMAGE && (battle?.card.destroyed || battle?.target?.destroyed);
+          if (dies || (m.type === M.DAMAGE && together(events, i).some(destroys))) break;
+          strike(); await wait(600); break;
+        }
+        case M.RECOVER: say(`${verb(m.player, "gain", "gains")} ${m.amount} life points`); gain(m.player, m.amount); await wait(500); break;
+        case M.BATTLE: battle = m; break;
+        case M.CHAIN_SOLVING: solving = true; break;
+        case M.CHAIN_SOLVED: solving = false; break;
+        // Nothing was destroyed after all.
+        case M.DAMAGE_STEP_END: battle = null; if (strike()) await wait(600); break;
         case M.TOSS_COIN: sounds.play("coinflip"); say(`Coin toss: ${m.results.map((x) => (x ? "heads" : "tails")).join(", ")}`); await announce(lastEvent, 0, 900); break;
         case M.TOSS_DICE: sounds.play("diceroll"); say(`Dice roll: ${m.results.join(", ")}`); await announce(lastEvent, 0, 900); break;
         case M.CHAIN_END: source = ""; break;
@@ -618,7 +655,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
           shown.forEach((c) => { if (c.location === Loc.HAND && c.controller !== me) seen.set(cardKey(c), c.code); });
           await reveal(shown, `${shown[0].controller === me ? "Your" : `${cpu.name}'s`} ${plural(shown.length, "card")} revealed`); break;
         }
-        case M.WIN: winReason = m.reason; break;
+        case M.WIN: winReason = m.reason; if (strike()) await wait(900); break;
         case M.MATCH_KILL: matchKill = true; break;
       }
     }

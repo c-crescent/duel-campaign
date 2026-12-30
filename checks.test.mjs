@@ -90,10 +90,29 @@ test("every card in card-pool.csv is in the game, in a set, and in its era", () 
   const rows = readFileSync("card-pool.csv", "utf8").trim().split(/\r?\n/).slice(1);
   const cards = Object.values(data.cards).filter((c) => !(c.type & 0x4000));
   assert.equal(cards.length, rows.length + 1, "every row, and the final reward");
-  assert.deepEqual([1, 2, 3].map((era) => cards.filter((c) => c.era === era).length), [1620, 1217, 1678]);
+  assert.deepEqual([1, 2, 3].map((era) => cards.filter((c) => c.era === era).length), [1628, 1218, 1669]);
   const obtainable = new Set(Object.values(data.sets).flatMap((l) => l.map((c) => c.id)));
   assert.deepEqual(cards.filter((c) => !obtainable.has(c.id)).map((c) => c.name), []);
   assert.equal(data.cards[data.reward].name, "Dark Highlander");
+});
+
+// releases.csv dates every set number. A series that ran for years, such as the championship prize cards, has a line for
+// each number, so no card is dated by the first of its series.
+test("every card is in the era it first came out in", () => {
+  const read = (file) => readFileSync(file, "utf8").trim().split(/\r?\n/).slice(1)
+    .map((line) => [...line.matchAll(/("(?:[^"]|"")*"|[^,]*)(,|$)/g)].map((m) => m[1].replace(/^"|"$/g, "").replaceAll('""', '"')));
+  const dates = new Map(read("releases.csv").map(([number, released]) => [number, released]));
+  // GX starts with The Lost Millennium, 5D's with the 2008 starter deck.
+  const eraOf = (date) => (date < "2005-06-01" ? 1 : date < "2008-08-05" ? 2 : 3);
+  const wrong = [];
+  for (const [, name, era, kind, first, prints] of read("card-pool.csv")) {
+    // A booster card goes by its first booster, any other by its first product. A few prize cards have no number.
+    const numbers = kind === "Booster" ? [first] : prints ? prints.split(" ") : [name];
+    const found = numbers.map((n) => dates.get(n) ?? dates.get(n.split("-")[0]));
+    if (found.some((date) => !date)) wrong.push(`${name}: releases.csv has no date for ${numbers.filter((n, i) => !found[i]).join(", ")}`);
+    else if (eraOf(found.sort()[0]) !== +era) wrong.push(`${name}: era ${era}, but out on ${found[0]}`);
+  }
+  assert.deepEqual(wrong, []);
 });
 
 test("a deck's cards are counted by super type", () => {
@@ -536,6 +555,15 @@ test("a save from before there were several decks keeps its deck", () => {
     assert.equal(read.active, 0);
     assert.equal("deck" in read, false);
   }
+});
+
+test("a save keeps a card that has changed number", () => {
+  const s = C.newSave(data, data.starters[0]), [old, now] = Object.entries(data.renumbered)[0].map(Number);
+  s.owned[old] = 2; s.owned[now] = 1; C.activeDeck(s).side.push(old);
+  const read = C.parseSave(data, JSON.stringify(s));
+  assert.equal(read.owned[now], 3);
+  assert.equal(old in read.owned, false);
+  assert.deepEqual(C.activeDeck(read).side, [now]);
 });
 
 test("decks are added, copied, renamed and deleted, and one always duels", () => {

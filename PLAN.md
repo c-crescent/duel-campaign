@@ -16,7 +16,7 @@ Scope decided by the owner on 29 December 2026: a few playable decks (the old Yu
 - Measured: with both sides played by the CPU, Yugi beats Kaiba 222 to 178 over 400 duels, so the match is close to even.
 
 ## The whole card pool (released in 0.3)
-All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,217 from era 2 and 1,678 from era 3 (Dark Highlander included). The road map below first added cards era by era with their opponents; the owner asked for every card at once. The campaign holds all three eras, so what is left of 0.4 to 0.6 is real play and balance.
+All 4,515 cards are in data.json and can be duelled with: 1,628 from era 1, 1,218 from era 2 and 1,669 from era 3 (Dark Highlander included). The road map below first added cards era by era with their opponents; the owner asked for every card at once. The campaign holds all three eras, so what is left of 0.4 to 0.6 is real play and balance.
 
 - Versions: the 2005 version for era 1 cards, the pre-errata version for later cards where EDOPro has one, otherwise the current one.
 - Rules: a duel with any era 2 or 3 card uses MODE_MR1, otherwise MODE_GOAT.
@@ -50,6 +50,7 @@ All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,21
 - The computer's cards face it (30 December 2026): on the board, in its piles and in its hand they are turned 180 degrees, not mirrored. ATK, DEF and counters stay upright. A direct attack is animated towards the defender's hand, not their life points.
 - A choice between attack and defense is shown as the card itself (30 December 2026): upright for attack, sideways for defense, on its back when face-down. That covers the position question, Summon and Set for a monster, and switching position.
 - Animations (29 December 2026): draw, Set, Normal Summon, Special Summon, Spell, Trap, destroyed, banished, returned to hand or deck, flipped face-up, changed position.
+- Lost life points (the owner, 30 December 2026): the minus amount shows at the target, a hand or a monster, and together with the destroyed animation when a monster is destroyed. Claude's choices: the target is the damaged player's monster in the battle or the one being destroyed, otherwise their hand (direct attacks, effects and costs). Gained life points still show at the life total.
 - Menus and theme (29 December 2026): sleek and minimal, after the owner's reference picture (slate, pale steel, a teal accent, cut corners). The main menu is Campaign, Free Duel and Settings. Campaign and Free Duel use the same layout, named by the title in the strip across the top, with Back at the right end of the same strip (the owner moved both there from the bottom, 30 December 2026); Campaign holds Duel, Deck Construction, Shop and Collection. A menu's screens slide in from the left and the menu stays on the right. Only lists scroll.
 
 - Portrait phones are not supported (the owner, 30 December 2026). An upright window narrower than 600px asks to be turned; the layout with the menu at the bottom is gone. A phone is played on its side.
@@ -58,6 +59,7 @@ All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,21
 
 ## Working assumptions (made by Claude; the owner can change any of them)
 - "Three eras" means Duel Monsters, GX and 5D's. A card belongs to the era of its first booster, or of its first TCG product if it was never in a booster. GX starts at The Lost Millennium, 5D's at the 2008 starter deck.
+- Every set number is dated in releases.csv, from Yugipedia, and `npm test` fails when a card's era disagrees with those dates (30 December 2026). A series that ran for years, such as the Shonen Jump Championship prize cards or the magazine promos, is dated number by number: dating them by their first card had put 41 cards in the wrong era, Dark End Dragon (2009) in Duel Monsters among them.
 - "Available" means the player can get it in the campaign and duel with it. A reprint or alternate artwork is not a separate card. Tokens don't count.
 - The 15 World Championship prize cards count, including those that win a whole match. A duel here is a single game, so those effects need a house rule.
 - GX and 5D's use MODE_MR1, the rules from 2008 to early 2011. One rules mode and one set of card versions then covers both eras.
@@ -70,6 +72,7 @@ All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,21
 - Right click (the owner, 30 December 2026): the browser's own menu is off, except in text fields so text can still be pasted, and the right button is a game control. In Deck Construction it adds a copy from the storage (to the Side Deck while that tab is open) or takes one out of the deck; between the games of a match it moves a card between deck and Side Deck; in a duel it backs out, as Escape does (Claude's choice); with nothing to back out of, it answers "Don't respond" or skips the pauses until the player is next asked something (the owner picked both, 30 December 2026). A question under half a second old isn't declined, so clicking to skip can't pass it by. A long press on a touch screen does nothing yet.
 - Deck construction (29 December 2026): the whole window, with Main, Side and Extra Deck tabs and the storage with filters and sorts. The deck gets more room than the storage, and copy counts are badges at the bottom left of a card (the owner, 30 December 2026). Side by side, the deck view is exactly as wide as its columns of cards (at most 10) and the storage takes the rest. A card list elsewhere keeps no room for card details: a mouse previews a card, and choosing it opens a panel.
 - Reading cards (the owner, 30 December 2026): a mouse resting on a card shows all of it, everywhere a card is drawn. Claude's choices: not where its text is already on show (the read box, the card panel, the duel's card column on a wide screen), and a touch screen keeps its taps. Each ban list can be looked through from the ban list choice in Deck Construction (View) and from the checkpoint's heading on the opponent screen.
+- Card details (the owner, 30 December 2026): a colour for each fact, picked from four mockups. Level, attribute and card kind are coloured boxes, ATK is warm and DEF cool, and a changed stat is green or red. The card's text is not coloured by condition or cost. Claude's choice: notes in brackets are faded.
 - Card type counts (the owner, 30 December 2026): one line under the deck's tabs, on phones too, with the tab's total and then its counts. Main counts Monsters, Spells and Traps; Extra counts Fusion and Synchro; Side counts all five. It replaces the line that gave the deck's size limits.
 - Side Deck (29 December 2026, a working assumption): up to 15 cards that count towards copy limits and stay out of duels, because a duel here is a single game. Best-of-three matches come with 0.4 (see 0.4 plan).
 - The game is called "Last Draw" (the owner, 30 December 2026). The repository and its address keep their names. The title is one line inside the striped strip at the top.
@@ -84,9 +87,9 @@ All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,21
 ## Scope
 | Era | Boosters | Booster cards | Other cards | Total | Engine rules |
 |---|---|---|---|---|---|
-| 1. Duel Monsters | 14: LOB MRD MRL PSV LON LOD PGD MFC DCR IOC AST SOD RDS FET | 1,415 | 205 | 1,620 | MODE_GOAT |
-| 2. GX | 13: TLM CRV EEN SOI EOJ POTD CDIP STON FOTB TAEV GLAS PTDN LODT | 958 | 259 | 1,217 | MODE_MR1 |
-| 3. 5D's | 12: TDGS CSOC CRMS RGBT ANPR SOVR ABPF TSHD DREV STBL STOR EXVC | 1,205 | 472 | 1,677 | MODE_MR1 |
+| 1. Duel Monsters | 14: LOB MRD MRL PSV LON LOD PGD MFC DCR IOC AST SOD RDS FET | 1,415 | 213 | 1,628 | MODE_GOAT |
+| 2. GX | 13: TLM CRV EEN SOI EOJ POTD CDIP STON FOTB TAEV GLAS PTDN LODT | 958 | 260 | 1,218 | MODE_MR1 |
+| 3. 5D's | 12: TDGS CSOC CRMS RGBT ANPR SOVR ABPF TSHD DREV STBL STOR EXVC | 1,205 | 463 | 1,668 | MODE_MR1 |
 | **All** | **39** | **3,578** | **936** | **4,514** | |
 
 Dark Highlander itself is card 4,515, the final reward. The pool holds 136 Fusion, 29 Ritual and 142 Synchro Monsters, and nothing newer.
@@ -95,19 +98,19 @@ Where the 936 cards outside boosters come from, by first TCG product:
 
 | Source | Era 1 | Era 2 | Era 3 | How the player gets them (proposed) |
 |---|---|---|---|---|
-| Starter and Structure Decks | 63 | 51 | 70 | Buy the deck |
-| Duel Terminal and Hidden Arsenal | 0 | 0 | 278 | Hidden Arsenal packs |
-| Tournament, Champion and Turbo Packs | 68 | 50 | 17 | Tournament packs, won from opponents |
-| Duelist, Premium, Gold and other special packs | 22 | 110 | 48 | One special pack per era |
-| Promos: games, magazines, films, manga, tins | 50 | 39 | 55 | First-win and milestone rewards |
-| World Championship prize cards | 2 | 9 | 4 | Era finals |
+| Starter and Structure Decks | 64 | 50 | 70 | Buy the deck |
+| Duel Terminal and Hidden Arsenal | 0 | 1 | 277 | Hidden Arsenal packs |
+| Tournament, Champion and Turbo Packs | 69 | 49 | 17 | Tournament packs, won from opponents |
+| Duelist, Premium, Gold and other special packs | 32 | 106 | 42 | One special pack per era |
+| Promos: games, magazines, films, manga, tins | 46 | 47 | 51 | First-win and milestone rewards |
+| World Championship prize cards | 2 | 7 | 6 | Era finals |
 
 How the list was made: every product on TCGplayer (through tcgcsv.com) released before 5 July 2011, matched by name to EDOPro's card database, with old names mapped to current ones. Yugipedia gave the YF01 date and the dates of the late promos. Every name on EDOPro's 2005 Goat list is in it.
 
 Edges of the list:
 - Meklord Emperor Wisel (Shonen Jump, August 2011 issue) is out. The issue's sale date is unknown and may fall just before YF01.
 - Alector, Sovereign of Birds (Yu-Gi-Oh! R vol. 5) is in, although Yugipedia gives no date for it.
-- `first_source` in card-pool.csv is approximate, because some TCGplayer dates are wrong. Check it before relying on it for one card.
+- `first_source` in card-pool.csv is approximate, because some TCGplayer dates are wrong. Check it before relying on it for one card. Dates come from releases.csv instead.
 
 ## Road map
 Each version is playable. Card counts are cumulative. 0.3 shipped the cards and opponents of 0.4 to 0.6 early, so what is left of them is real play and balance.
@@ -117,8 +120,8 @@ Each version is playable. Card counts are cumulative. 0.3 shipped the cards and 
 | **0.1** Two decks | Yugi or Kaiba against the CPU | 87 | Released 29 December 2026 |
 | **0.2** Six decks | The other era 1 starter decks: Joey, Pegasus, Yugi Evolution, Kaiba Evolution. A CPU that uses its cards on the right side | 196 | Released 29 December 2026 |
 | **0.3** The campaign | Opponent ladder, DP, shop, packs, collection, deck editor, saved progress. LOB to PSV, 8 opponents | 4,515 | Released 30 December 2026, with all three eras and 40 opponents |
-| **0.4** Duel Monsters complete | Three checkpoints, each ending in a best-of-three boss with a tournament deck. See 0.4 plan | 1,620 | The three bosses can be beaten in matches, and the chapter has been played through |
-| **0.5** GX | 13 boosters, GX products, 15 opponents | 2,837 | Every era 2 card can be obtained. The CPU plays archetype decks |
+| **0.4** Duel Monsters complete | Three checkpoints, each ending in a best-of-three boss with a tournament deck. See 0.4 plan | 1,628 | The three bosses can be beaten in matches, and the chapter has been played through |
+| **0.5** GX | 13 boosters, GX products, 15 opponents | 2,846 | Every era 2 card can be obtained. The CPU plays archetype decks |
 | **0.6** 5D's | 12 boosters, Hidden Arsenal, 15 opponents | 4,514 | Every card in card-pool.csv can be obtained. The CPU uses Synchro Monsters |
 | **1.0** Finished game | Dark Highlander as the final reward, balance across all eras, public release | 4,515 | A full playthrough on desktop and on a phone held sideways, with the grind target met |
 
@@ -178,7 +181,7 @@ In 1,200 more duels, when both sides had a monster to choose, the CPU used Castl
 ## 0.4 plan
 
 ### Already in (shipped with 0.3)
-- All 1,620 Duel Monsters cards can be obtained, through the 14 boosters, the special pack and rewards.
+- All 1,628 Duel Monsters cards can be obtained, through the 14 boosters, the special pack and rewards.
 - 15 Duel Monsters opponents, five to a checkpoint (20 until the owner's answer of 30 December 2026).
 - The CPU can Fusion Summon and Ritual Summon.
 
@@ -370,8 +373,8 @@ Each can be a separate chat in this project. Start it with: "Read PLAN.md and RE
 ## Risks and open questions
 - **Ladder order:** opponents are ordered by how often each beats the others with the CPU playing both sides (Duel Monsters: see 0.4 plan), 26% to 80% in GX and 32% to 77% in 5D's. That says nothing about how hard they are against a player's deck.
 - **Rewards (29 December 2026, a working assumption):** set for the target of about 300 wins to own every card: first wins pay 400 to 6,000 DP, repeat wins 150 to 1,125, a loss 100. `npm test` plays the economy through without duels, counting every duel as won, and gets there in 304 wins (it fails outside 250 to 400). Half of all cards arrive in about the first 30 wins and 90% in about 180.
-- **Cards outside boosters (29 December 2026, a working assumption):** of the Duel Monsters cards, 151 are in no booster or starter deck the game sells. Every win gives one tournament card (68). A first win over an opponent gives 3 promo cards (50), and beating The Founder gives the rest and the 2 prize cards. A special pack of 3 cards you lack, for 100 DP after 4 opponents, holds the 31 reprint-set and deck cards. This replaces buying whole decks and tournament packs from the table above. None of these can be bought singly. GX and 5D's work the same way: each opponent hands out their own era's cards, each era has its own special pack (176 and 401 cards), and its last opponent gives its prize cards. Dark Highlander comes from the last opponent of all. The result screen calls these cards random unowned ones and badges each with the cheapest rarity it was printed in; a card with none on record (four GX prize cards and Slifer) is badged Secret Rare.
-- **GX and 5D's in the campaign (29 December 2026, a working assumption):** an era opens when every opponent before it is beaten. Its boosters open two or three at a time, as in Duel Monsters. There are no GX or 5D's starter decks to choose; a player carries their deck on. The 40 decks were written by hand and have not been played by a person. Filling the 5D's special pack alone takes about 13,400 DP.
+- **Cards outside boosters (29 December 2026, a working assumption):** of the Duel Monsters cards, 159 are in no booster or starter deck the game sells. Every win gives one tournament card (69). A first win over an opponent gives 4 promo cards (46), and beating The Founder gives the rest and the 2 prize cards. A special pack of 3 cards you lack, for 100 DP after 4 opponents, holds the 42 reprint-set and deck cards. This replaces buying whole decks and tournament packs from the table above. None of these can be bought singly. GX and 5D's work the same way: each opponent hands out their own era's cards, each era has its own special pack (172 and 394 cards), and its last opponent gives its prize cards. Dark Highlander comes from the last opponent of all. The result screen calls these cards random unowned ones and badges each with the cheapest rarity it was printed in; a card with none on record (a few prize cards and Slifer) is badged Secret Rare.
+- **GX and 5D's in the campaign (29 December 2026, a working assumption):** an era opens when every opponent before it is beaten. Its boosters open two or three at a time, as in Duel Monsters. There are no GX or 5D's starter decks to choose; a player carries their deck on. The 40 decks were written by hand and have not been played by a person. Filling the 5D's special pack alone takes about 13,200 DP.
 - **Difficulty:** a simulated player with simple deck building, played by the CPU, got through 20 to 36 of the 40 opponents there then were in 500 duels and won fewer than 1 in 10. A person builds and plays better than that, so how hard the ladder is can only be settled by real play.
 - **CPU quality:** hundreds of era 2 and 3 cards only work in combos. The CPU is the part of the road map most likely to take longer than planned.
 - **Difficulty curve:** it now comes from the deck lists alone. The first opponents beat an unchanged starter about 40% of the time (measured with the CPU); real play decides whether that is right.
