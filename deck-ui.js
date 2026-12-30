@@ -8,7 +8,6 @@ const DECK_SHARE = 0.62, DECK_COLUMNS = 10; // of the width beside the chosen ca
 function fitColumns(builder, list) {
   builder.style.removeProperty("--deck");
   const [box, deck] = builder.children, row = getComputedStyle(builder), cards = getComputedStyle(list);
-  if (deck.offsetTop > box.offsetTop) return; // a narrow window stacks them
   const card = parseFloat(cards.getPropertyValue("--w")), gap = parseFloat(cards.columnGap);
   const around = list.offsetWidth - list.clientWidth + parseFloat(cards.paddingLeft) + parseFloat(cards.paddingRight);
   const share = (builder.clientWidth - box.offsetWidth - 2 * parseFloat(row.columnGap)) * DECK_SHARE;

@@ -1,6 +1,7 @@
 // Entry point: the main menu, free duels and settings. The duel itself is in duel-ui.js.
 import { newSave, randomDeck } from "./campaign.js";
-import { NAME, button, cardFace, cardPreview, deckName, dialog, dropdown, h, isMonster } from "./card-ui.js";
+import { NAME, button, cardFace, cardPreview, confirmDialog, deckFacts, deckName, dialog, dropdown, h, isMonster } from "./card-ui.js";
+import { holdBack } from "./back.js";
 import { campaign } from "./campaign-ui.js";
 import { playDuel } from "./duel-ui.js";
 import { createMenu } from "./menu-ui.js";
@@ -15,8 +16,7 @@ const SITE = "https://c-crescent.github.io/duel-campaign/";
 const CPU_SKILL = 1;
 const decks = data.starters.map((set) => {
   const deck = newSave(data, set).deck, cards = [...deck.main, ...deck.extra].map((id) => data.cards[id]);
-  const count = (bit) => cards.filter((c) => c.type & bit).length;
-  return { set, name: set.replace("Starter Deck: ", ""), deck, cards, monsters: count(1), spells: count(2), traps: count(4), strength: data.strengths[set],
+  return { set, name: set.replace("Starter Deck: ", ""), deck, cards, facts: deckFacts(data, deck), strength: data.strengths[set],
     stars: cards.filter(isMonster).sort((a, b) => b.atk - a.atk || b.def - a.def).slice(0, 3) };
 });
 if (!decks[settings.deck]) settings.deck = 0;
@@ -57,8 +57,8 @@ const duelOptions = () => [option("fast", "Fast duels", "Shorter pauses when car
   option("askAlways", "Ask at every chance to respond", "Normally you're only asked when something happens that your cards answer."),
   option("confirmTargets", "Confirm chosen cards", "Turn off to have a target taken as soon as you pick it.")];
 const settingsPanel = () => ({ key: "settings", title: "Settings", close: () => home(),
-  body: h("div.list.settings", { "data-list": "settings" }, h("h2", {}, "Duels"), ...duelOptions(),
-    h("h2", {}, "Campaign save"), ...campaignMenu.saveControls(() => home(settingsPanel()))) });
+  body: h("div.list.settings", { "data-list": "settings" }, h("div", {}, h("h2", {}, "Duels"), ...duelOptions()),
+    h("div", {}, h("h2", {}, "Campaign save"), ...campaignMenu.saveControls(() => home(settingsPanel())))) });
 
 // Free duel: the starter decks, or two random decks from one era.
 function free(tab = null) {
@@ -72,7 +72,7 @@ function starterPanel() {
     return h("li", {}, h("section.choice", { class: mine ? "mine" : "" },
       h("div.thumb", { "aria-hidden": "true" }, cardFace(deck.stars[0])),
       h("div.words", {}, deckName(deck.name, () => showCards(deck)),
-        h("p", {}, `${deck.monsters} monsters, ${deck.spells} Spells and ${deck.traps} Traps, led by ${deck.stars[0].name}.`),
+        h("p", {}, deck.facts),
         h("p", {}, "Strength: ", h("b", {}, deck.strength))),
       h("button.act.main.choose", { type: "button", id: `deck-${i}`, "aria-pressed": String(mine), "aria-label": mine ? undefined : `Choose ${deck.name}`, onclick: () => { if (settings.rival === i) settings.rival = settings.deck; settings.deck = i; remember(); free("starters"); document.getElementById(`deck-${i}`).focus(); } }, mine ? "Your deck" : "Choose")));
   };
@@ -98,9 +98,8 @@ const recordButton = (record) => (record ? button("Save duel record", () => down
 function menu({ log, surrender, record }) {
   const d = dialog(surrender ? "Menu" : "Settings", ...duelOptions(),
     log?.length ? h("details", {}, h("summary", {}, "Duel log"), h("ol.log", { tabindex: 0 }, log.map((l) => h("li", {}, l)))) : null,
-    h("div.buttons", {}, button(surrender ? "Back to the duel" : "Close", () => d.close(), "main"), recordButton(record), surrender ? button("Give up", (e) => {
-      if (e.currentTarget.dataset.sure) { d.close(); surrender(); } else { e.currentTarget.dataset.sure = 1; e.currentTarget.textContent = "Give up this duel?"; }
-    }) : null));
+    h("div.buttons", {}, button(surrender ? "Back to the duel" : "Close", () => d.close(), "main"), recordButton(record), surrender ? button("Give up", () =>
+      confirmDialog({ title: "Give up this duel?", text: "It ends here, with no result.", yes: "Give up", no: "Keep duelling", cls: "danger", act: () => { d.close(); surrender(); } })) : null));
 }
 
 // Plays one duel and says how it ended, in words.
@@ -130,10 +129,21 @@ async function duel(you = decks[settings.deck], cpu = decks[settings.rival]) {
   if (r.result === "quit") return again();
   const star = (r.result === "loss" ? cpu : you).stars[0];
   document.title = NAME;
+  const change = button("Change decks", again);
+  change.dataset.back = "";
   root.replaceChildren(h("main.result", {}, h("div.outcome", {}, h("div.thumb", { "aria-hidden": "true" }, cardFace(star)),
-      h("div", {}, h("h1", {}, r.title), h("p", {}, r.how), h("div.buttons", {}, button(r.result === "blocked" ? "Try again" : "Duel again", () => duel(you, cpu), "main big"), button("Change decks", again), r.recordButton)))));
+      h("div", {}, h("h1", {}, r.title), h("p", {}, r.how), h("div.buttons", {}, button(r.result === "blocked" ? "Try again" : "Duel again", () => duel(you, cpu), "main big"), change, r.recordButton)))));
   root.querySelector(".act").focus();
 }
 
 const campaignMenu = campaign({ data, root, show, leave: () => home(), showCards: (set) => showCards(decks.find((d) => d.set === set)), duel: play });
+// Back closes what is on top: a dialog, then a duel's menu, a result or a panel. On the main menu it leaves.
+holdBack(() => {
+  const top = [...document.querySelectorAll("dialog[open]")].at(-1), out = root.querySelector("[data-back]");
+  if (top) top.close();
+  else if (root.querySelector("main.duel")) root.querySelector("#menu").click();
+  else if (out) out.click();
+  else return show.back();
+  return true;
+});
 home();
