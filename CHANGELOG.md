@@ -16,6 +16,7 @@ The campaign and every card: start with a starter deck, beat forty opponents, op
 - In duels, a question whether to respond is a popup in the middle of the board, which you can put away to look around. The cards that can respond are highlighted yellow. Nothing is written under your hand: questions and lists of cards open over the board, and the line for a choice made on the table sits over the computer's hand. Each phase is announced there as it begins. A setting turns off the Confirm on chosen targets.
 - The computer's cards on the board and in its hand are upside down, facing it as across a table.
 - A direct attack flies at the defender's hand, not at their life points.
+- Each starter deck has one **Choose** button, with a magnifying glass beside its name that opens its card list.
 - A starter deck's card list previews a card under the mouse and opens it in a panel when chosen.
 - Rewards are set so that a player owns every card after about 300 wins.
 - Last Turn can't be used during a Battle Phase, where it froze the duel.
