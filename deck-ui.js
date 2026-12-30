@@ -17,6 +17,9 @@ function fitColumns(builder, list) {
 }
 
 const PILES = [["main", "Main", C.DECK_MAX], ["side", "Side", C.SIDE_MAX], ["extra", "Extra", C.EXTRA_MAX]];
+// The super types each pile can hold, as the editor counts them.
+const MAIN_TYPES = [["monster", "Monsters"], ["spell", "Spells"], ["trap", "Traps"]], EXTRA_TYPES = [["fusion", "Fusion"], ["synchro", "Synchro"]];
+const PILE_TYPES = { main: MAIN_TYPES, side: [...MAIN_TYPES, ...EXTRA_TYPES], extra: EXTRA_TYPES };
 
 // A choice between the player's decks.
 export const deckChoice = (save, id, onpick) => dropdown({ id, label: "Your deck", value: save.active,
@@ -127,8 +130,11 @@ export function deckEditor(ui) {
     const refocus = () => document.querySelector(".builder .read-card button:enabled")?.focus({ preventScroll: true });
 
     // ---- The deck ------------------------------------------------------------------------------
-    const size = { main: `${deck.main.length} cards (${C.DECK_MIN} to ${C.DECK_MAX})`, side: `${deck.side.length} of ${C.SIDE_MAX} cards. They come in between the games of a boss match.`, extra: `${deck.extra.length} of ${C.EXTRA_MAX} Fusion and Synchro Monsters` };
     const tabs = tabBar("Your deck", PILES.map(([key, name]) => [key, `${name} ${deck[key].length}`]), tab, (key) => { tab = key; redraw(chosen, `tab-${key}`); });
+    const counts = C.typeCounts(data, deck[tab]);
+    const types = h("ul.types", { id: "deck-types", "aria-label": `Cards in your ${tab} deck by type` },
+      [["total", "Total", deck[tab].length], ...PILE_TYPES[tab].map(([key, name]) => [key, name, counts[key]])]
+        .map(([key, name, n]) => h("li", { "data-type": key }, `${name} `, h("b", {}, n))));
     const inDeck = h("ul.cards.list", { id: "in-deck", "data-list": `deck-${tab}`, "aria-label": `Cards in your ${tab} deck` },
       counted(deck[tab]).map(([id, n]) => ui.tile(id, n, () => { chosen = id; show(id); }, "", C.limitOn(data, list, id), () => quick(id, () => takeOut(id)))));
 
@@ -165,7 +171,7 @@ export function deckEditor(ui) {
       ui.warning(),
       h("div.ban-row", {}, banList, problems.length ? h("ul.warn", { role: "alert" }, problems.map((p) => h("li", {}, p))) : null),
       h("div.builder", {}, box,
-        h("div.pile-of", {}, tabs, h("p.quiet.count", { id: "deck-count" }, size[tab]),
+        h("div.pile-of", {}, tabs, types,
           deck[tab].length ? null : h("p.quiet", {}, "No cards here yet. Choose one in the storage to add it."), inDeck),
         h("div.pile-of", {}, h("div.head-row", {}, h("h2", {}, "Storage"), found),
           h("div.search-row", {}, h("input", { type: "search", id: "find", "aria-label": "Find a card by name or text", placeholder: "Search", value: filters.search, oninput: (e) => set("search", e.target.value) }), toggle),
