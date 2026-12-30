@@ -272,20 +272,20 @@ export function campaign(shell) {
   const best = (a, b) => Object.keys(C.TIERS).indexOf(b.tier) - Object.keys(C.TIERS).indexOf(a.tier) || b.isNew - a.isNew || order(a.id, b.id);
   function shop(pulls = null, opened = null, packs = 0) {
     const box = h("section.read-card", { "aria-live": "polite" });
-    const offer = (art, name, about, label, enabled, act) => h("li", {}, art, h("h2", {}, name), h("p", {}, about),
+    const offer = (art, name, about, label, enabled, act, count = "") => h("li", {}, art, h("h2", {}, name), h("p", {}, about), h("p", { class: "count-of", title: "Cards you have" }, count),
       h("div.buttons", {}, h("button.act.main", { type: "button", disabled: !enabled, onclick: act }, label)));
     // A deck costs much more than a pack and has no quantity to ask for, so it is confirmed.
     const buyDeck = (set) => confirmDialog({ title: `Buy the ${nameOfStarter(set)} deck?`, text: `All 50 cards for ${dpText(C.STARTER_PRICE)}. You have ${dpText(save.dp)}.`,
       yes: `Buy for ${dpText(C.STARTER_PRICE)}`, act: () => { if (C.buyStarter(data, save, set)) { remember(); shop(); } } });
     const boosters = (era) => data.packs.filter((pack) => pack.era === era).map((pack) => {
       const unlocked = C.packOpen(data, save, pack), { have, total } = C.progress(data, save, pack.set);
-      return offer(productArt(data, pack.set, coverOf(pack.set), "pack"), pack.set, unlocked ? `${C.PACK_SIZE} cards for ${dpText(C.PACK_PRICE)}. You have ${have} of its ${total}.` : `Sold once you have beaten ${pack.after} opponents.`,
-        unlocked ? "Buy" : "Locked", C.packsAffordable(data, save, pack) > 0, () => buy(pack));
+      return offer(productArt(data, pack.set, coverOf(pack.set), "pack"), pack.set, unlocked ? `${C.PACK_SIZE} cards for ${dpText(C.PACK_PRICE)}` : `Sold once you have beaten ${pack.after} opponents.`,
+        unlocked ? "Buy" : "Locked", C.packsAffordable(data, save, pack) > 0, () => buy(pack), unlocked ? `${have}/${total}` : "");
     });
     const specialOffer = (era) => {
       const unlocked = C.specialOpen(data, save, era), left = leftIn(era), after = data.opponents.filter((o) => o.era < era).length + C.SPECIAL_AFTER;
-      return offer(productArt(data, special(era).set, data.extras[era].special[0], "pack"), special(era).set, unlocked ? `${C.SPECIAL_SIZE} cards you don't have, from reprint sets and decks, for ${dpText(C.PACK_PRICE)}. ${left} left.` : `Sold once you have beaten ${after} opponents.`,
-        !unlocked ? "Locked" : left ? "Buy" : "You have them all", C.packsAffordable(data, save, special(era)) > 0, () => buy(special(era)));
+      return offer(productArt(data, special(era).set, data.extras[era].special[0], "pack"), special(era).set, unlocked ? `${C.SPECIAL_SIZE} cards you don't have, from reprint sets and decks, for ${dpText(C.PACK_PRICE)}.` : `Sold once you have beaten ${after} opponents.`,
+        !unlocked ? "Locked" : left ? "Buy" : "You have them all", C.packsAffordable(data, save, special(era)) > 0, () => buy(special(era)), unlocked ? `${left} left` : "");
     };
     // Start on the newest era that is open. Starter decks have a tab of their own while any are left to buy.
     const decks = data.starters.filter((s) => !save.starters.includes(s));
@@ -294,7 +294,7 @@ export function campaign(shell) {
       offer(productArt(data, set, coverOf(set), "box"), nameOfStarter(set), "All 50 cards of the deck.", `Buy for ${dpText(C.STARTER_PRICE)}`, save.dp >= C.STARTER_PRICE, () => buyDeck(set)))
       : C.eraOpen(data, save, era) ? [...boosters(era), specialOffer(era)] : null;
     const offers = [eraTabs("shop", tab, () => shop(), decks.length ? [["decks", "Starter decks"]] : []),
-      shelf ? h("ul.list.offers", { "data-list": `shop-${tab}` }, shelf) : h("p.quiet", {}, `Beat ${before(era).at(-1).name} to open these packs.`)];
+      shelf ? h("ul.list.offers.shelves", { "data-list": `shop-${tab}` }, shelf) : h("p.quiet", {}, `Beat ${before(era).at(-1).name} to open these packs.`)];
     // The cards from a pack take the place of the shelves until they are put away.
     page("shop", "Shop",
       pulls ? h("section.pulls", { "aria-label": "Cards from your pack" }, h("h2", {}, `From ${packs > 1 ? `${packs} packs of ` : ""}${opened.set}`),
