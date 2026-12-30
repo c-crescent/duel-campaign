@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
 import { loadRecord, replayDuel } from "./engine.js";
+import { newSave } from "./campaign.js";
 
 const data = JSON.parse(readFileSync("data.json", "utf8"));
 const local = process.env.CHROME_PATH ?? (existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : null);
@@ -191,6 +192,8 @@ for (const [era, button] of ["Duel Monsters", "GX", "5D's"].entries())
 test("the top button of each menu is in the same place", { timeout: 60000 }, async () => {
   for (const viewport of [{ width: 1280, height: 800 }, { width: 667, height: 375 }, { width: 844, height: 390 }]) {
     const { page, errors } = await open({ viewport });
+    // A button measured before our font is in is as wide as the stand-in font makes it.
+    await page.evaluate(() => Promise.all([...document.fonts].map((f) => f.load())));
     const top = async () => { const { x, y, height } = await page.locator(".menu .item").first().boundingBox(); return [x, y, height].map(Math.round); };
     const main = await top();
     // The title sits at the same spot too, in the strip across the top, and so does Back.
@@ -573,3 +576,54 @@ test("on a sideways phone the buttons that matter are on screen without scrollin
     assert.deepEqual(errors, []);
   }
 });
+
+// A campaign with everyone before The Headmaster beaten, and a Side Deck.
+function beforeTheHeadmaster() {
+  const save = newSave(data, data.starters[0]), boss = data.opponents.find((o) => o.id === "headmaster");
+  for (const o of data.opponents) if (o.tier < boss.tier) save.wins[o.id] = 1;
+  const side = save.deck.main.slice(0, 2); // two of the deck's own cards, with spare copies to side in
+  for (const card of side) save.owned[card]++;
+  save.deck.side = side;
+  return save;
+}
+for (const [name, options] of [["computer", { viewport: { width: 1280, height: 800 } }], ["phone", { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }]])
+  test(`a boss match on a ${name}: games, side decking, who goes first, and one reward`, { timeout: 240000 }, async () => {
+    const { page, errors } = await open(options);
+    await page.evaluate((save) => localStorage.setItem("ygo-campaign-save", JSON.stringify(save)), beforeTheHeadmaster());
+    await press(page, "Campaign", "Duel");
+    await page.getByRole("button", { name: "Duel The Headmaster" }).click();
+    let games = 0, sided = false;
+    while (!await page.locator("main.over").count()) {
+      let done = false;
+      for (let i = 1; !done && i < 4000; i++) { done = await page.evaluate(click, i * 7919 + games) || await page.locator("main.camp").count() > 0; await page.waitForTimeout(5); }
+      assert.ok(done, "a game of the match didn't finish");
+      games++;
+      if (await page.locator("main.over").count()) break;
+      assert.ok(games < 5, "the match didn't finish");
+      const go = page.locator(".between footer .act.main");
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth || document.documentElement.scrollHeight > innerHeight), false, "the page scrolls");
+      const box = await go.boundingBox();
+      assert.ok(box.y + box.height <= options.viewport.height, "the next game's button is on screen");
+      if (!sided) {
+        // One card out: no game until another comes in.
+        await page.locator('[data-list="siding-deck"] .card').first().click();
+        await page.locator("#swap").click();
+        assert.equal(await go.isDisabled(), true);
+        assert.match(await page.locator('.between [role="status"]').innerText(), /put 1 card back into your Main Deck/);
+        await page.locator('[data-list="siding-side"] .card').first().click();
+        await page.locator("#swap").click();
+        assert.equal(await go.isDisabled(), false);
+        sided = true;
+      }
+      await go.click();
+      await page.locator("main.duel").waitFor();
+      assert.match(await page.locator(".duel h1").innerText(), new RegExp(`Game ${games + 1}`, "i"));
+    }
+    assert.ok(games >= 2, "a match takes two games at least");
+    assert.match(await page.locator("h1").innerText(), /(win|lose) the match/i);
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("ygo-campaign-save")));
+    const before = beforeTheHeadmaster();
+    assert.equal((saved.wins.headmaster ?? 0) + saved.losses, 1, "the match is recorded once, not each game");
+    assert.deepEqual(saved.deck, before.deck, "siding lasts only for the match");
+    assert.deepEqual(errors, []);
+  });

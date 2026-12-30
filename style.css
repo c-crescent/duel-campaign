@@ -229,6 +229,18 @@ input[type=search]::-webkit-search-cancel-button { appearance: none; width: 14px
 .over .outcome > div:last-child > * { flex: none; }
 .over .outcome section { align-self: stretch; display: grid; justify-items: center; grid-template-columns: minmax(0, 1fr); }
 
+/* Between the games of a match: the score, side decking, and who goes first. */
+.opponent .match { color: var(--amber); font-weight: 700; }
+.between { height: 100dvh; display: flex; flex-direction: column; gap: 10px; padding: 12px max(2vw, 10px); overflow: hidden; }
+.between > header, .between > footer { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 20px; }
+.between h1 { font-size: clamp(22px, min(4vw, 6dvh), 42px); }
+.between > footer p { font-weight: 700; }
+.siding { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / clamp(170px, 20%, 290px) minmax(0, 2fr) minmax(0, 1fr); gap: 12px; }
+.siding .cards.list { gap: 6px; }
+.siding h2 { font-size: 16px; padding-bottom: 6px; border-bottom: 2px solid var(--line); }
+.siding > .pile-of:last-child h2 { border-color: var(--amber); }
+.siding-none { flex: 1; }
+
 /* Dialogs */
 dialog { width: min(480px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 20px; border: 1px solid var(--line); border-top: 3px solid var(--pale); border-radius: 0; background: var(--shadow); color: var(--ink); flex-direction: column; gap: 14px; }
 dialog[open] { display: flex; } dialog.wide { width: min(900px, calc(100vw - 24px)); height: calc(100dvh - 24px); }
@@ -411,6 +423,9 @@ dialog .log { max-height: 34dvh; }
   .read-card .picture { display: none; } .read-card h3 { order: -2; font-size: 15px; } .read-card .buttons { order: -1; } .read-card .words p { font-size: 13px; line-height: 1.2; } .read-card .words { gap: 4px; } .read-card #buy { min-height: 34px; padding: 4px 8px; font-size: 14px; }
   .over .outcome { padding-block: 8px; } .over .outcome h1 { font-size: 34px; } .over .outcome > div:last-child { gap: 8px; } .over .outcome .cards.won { --w: 44px; grid-template-columns: repeat(auto-fit, 44px); min-height: 0; padding: 2px; } .over .cards.won .note { display: none; }
   .opponent, .choice { padding-block: 6px; } .choice .thumb { --w: 40px; }
+  .between { gap: 4px; padding-block: 6px; } .between h1 { font-size: 18px; } .between header p, .between > footer p { font-size: 13px; line-height: 1.2; }
+  .between footer .act { min-height: 34px; padding-block: 2px; font-size: 14px; } .siding h2 { font-size: 13px; padding-bottom: 2px; }
+  .siding .cards.list { --w: 48px; grid-template-columns: repeat(auto-fill, 48px); }
   .bar { padding-top: 6px; } .bar :is(.dropdown, .act) { min-height: 36px; padding-block: 2px; font-size: 15px; }
 }
 /* In a short window the storage's filters stay folded behind a button and open over the cards. */

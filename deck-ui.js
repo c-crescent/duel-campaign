@@ -49,7 +49,7 @@ export function deckEditor(ui) {
     const refocus = () => document.querySelector(".builder .read-card button:enabled")?.focus({ preventScroll: true });
 
     // ---- The deck ------------------------------------------------------------------------------
-    const size = { main: `${deck.main.length} cards (${C.DECK_MIN} to ${C.DECK_MAX})`, side: `${deck.side.length} of ${C.SIDE_MAX} cards. Side Deck cards sit out of duels.`, extra: `${deck.extra.length} of ${C.EXTRA_MAX} Fusion and Synchro Monsters` };
+    const size = { main: `${deck.main.length} cards (${C.DECK_MIN} to ${C.DECK_MAX})`, side: `${deck.side.length} of ${C.SIDE_MAX} cards. They come in between the games of a boss match.`, extra: `${deck.extra.length} of ${C.EXTRA_MAX} Fusion and Synchro Monsters` };
     const tabs = tabBar("Your deck", PILES.map(([key, name]) => [key, `${name} ${deck[key].length}`]), tab, (key) => { tab = key; redraw(chosen, `tab-${key}`); });
     const inDeck = h("ul.cards.list", { id: "in-deck", "data-list": `deck-${tab}`, "aria-label": `Cards in your ${tab} deck` },
       counted(deck[tab]).map(([id, n]) => ui.tile(id, n, () => { chosen = id; show(id); })));

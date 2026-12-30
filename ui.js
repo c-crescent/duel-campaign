@@ -95,18 +95,18 @@ function downloadRecord(record) {
 }
 const recordButton = (record) => (record ? button("Save duel record", () => downloadRecord(record)) : null);
 
-function menu({ log, surrender, record }) {
+function menu({ log, surrender, match, record }) {
   const d = dialog(surrender ? "Menu" : "Settings", ...duelOptions(),
     log?.length ? h("details", {}, h("summary", {}, "Duel log"), h("ol.log", { tabindex: 0 }, log.map((l) => h("li", {}, l)))) : null,
     h("div.buttons", {}, button(surrender ? "Back to the duel" : "Close", () => d.close(), "main"), recordButton(record), surrender ? button("Give up", () =>
-      confirmDialog({ title: "Give up this duel?", text: "It ends here, with no result.", yes: "Give up", no: "Keep duelling", cls: "danger", act: () => { d.close(); surrender(); } })) : null));
+      confirmDialog({ title: match ? "Give up this match?" : "Give up this duel?", text: match ? "The match ends here, with no result, and its score is lost." : "It ends here, with no result.", yes: "Give up", no: "Keep duelling", cls: "danger", act: () => { d.close(); surrender(); } })) : null));
 }
 
 // Plays one duel and says how it ended, in words.
-async function play(you, cpu) {
+async function play(you, cpu, { first, match } = {}) {
   let r;
   try {
-    r = await playDuel({ root, data, settings, openMenu: menu, you, cpu });
+    r = await playDuel({ root, data, settings, openMenu: menu, you, cpu, first, match });
   } catch (e) { console.error(e); r = { result: "error", detail: e.message }; }
   document.querySelector("dialog[open]")?.close();
   if (r.result === "quit") return r;

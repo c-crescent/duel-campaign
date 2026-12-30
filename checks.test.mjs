@@ -392,6 +392,30 @@ test("a save survives a round trip, and damaged ones are refused", () => {
     assert.throws(() => C.parseSave(data, text));
 });
 
+test("a match is won with two games, and a drawn or broken game counts for neither", () => {
+  const m = C.newMatch(3);
+  assert.deepEqual([C.recordGame(m, "loss").winner, C.whoChooses(m)], [null, "you"]);
+  assert.deepEqual([C.recordGame(m, "draw").wins, C.whoChooses(m)], [[0, 1], undefined]);
+  assert.deepEqual([C.recordGame(m, "stuck").wins, m.winner], [[0, 1], null]);
+  assert.deepEqual([C.recordGame(m, "win").winner, C.whoChooses(m), m.game], [null, false, 5]);
+  assert.equal(C.recordGame(m, "win").winner, "win");
+  assert.equal(C.recordGame(C.newMatch(3), "loss", true).winner, "loss", "a card that wins the match does so at once");
+});
+
+test("side decking moves cards to and from the Side Deck, and a boss's swap leaves its deck's sizes alone", () => {
+  const fusion = id("Flame Swordsman"), deck = { main: [id("Mystical Elf"), id("Raigeki")], extra: [fusion], side: [id("Dark Hole")] };
+  const out = C.moveSide(data, deck, "extra", fusion);
+  assert.deepEqual([out.extra, out.side, C.sideBalance(deck, out)], [[], [id("Dark Hole"), fusion], { main: 0, extra: -1 }]);
+  assert.deepEqual(C.moveSide(data, out, "side", fusion).extra, [fusion], "a Fusion Monster goes back to the Extra Deck");
+  assert.equal(deck.side.length, 1, "the deck it came from is left alone");
+  for (const o of data.opponents.filter((x) => x.swap)) {
+    const sided = C.swapSide(data, { ...o.deck, side: o.side }, o.swap);
+    assert.deepEqual(C.sideBalance(o.deck, sided), { main: 0, extra: 0 }, o.name);
+    assert.notDeepEqual(sided.main, o.deck.main, o.name);
+  }
+  for (const name of ["The Headmaster", "The Night Printer"]) assert.equal(data.opponents.find((o) => o.name === name).bestOf, 3, name);
+});
+
 test("storage holds the copies outside the deck, filtered and sorted; the Side Deck counts towards the limit", () => {
   const { KINDS, NO_FILTERS, inDeck, newSave, parseSave, storage } = C;
   const s = newSave(data, data.starters[0]), [id] = s.deck.main;
