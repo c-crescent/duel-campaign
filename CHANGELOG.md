@@ -1,6 +1,7 @@
 # Changelog
 
 ## Not yet released
+- Opponents are laid out in a row for each checkpoint, with its boss last.
 - Duel Monsters has three checkpoints (2002, 2003, 2004 to 2005), each ending in a boss who plays a tournament deck of that time, best of three.
 - Every opponent plays at full skill; the decks alone set how hard they are.
 - The computer plays better. It picks which monster to attack with which, goes for a winning attack, sizes up Dark Hole and its like by the monsters on each side, keeps its better cards when it has to give one up, and uses Rush Recklessly to save its own attack.

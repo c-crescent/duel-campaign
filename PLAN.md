@@ -73,6 +73,7 @@ All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,21
 - Buying packs (30 December 2026): the shop's button says Buy and asks how many, 1 by default, up to what the player can pay for. Pack results show each card once, with copies badged bottom left, its rarity as a badge bottom right, and a light sparkle on new cards, with no text under the cards.
 - Boss matches (built for 0.4): a boss with `bestOf: 3` is beaten over a match, and the Side Deck is used between its games. A drawn or broken game counts for neither side. Chance decides the first game; after that the loser chooses, and the CPU always chooses to go first. DP and rewards are paid once, for the match. A card that wins the Match ends it. Giving up or leaving ends the match with no result, and a match isn't kept over a reload. The CPU makes its boss's hand-written swap from game 2 on. Free duels stay single games.
 - The shop and the opponent list have a tab for each era (29 December 2026). Tabs stay put; only the list under them scrolls.
+- Each era is to have 15 opponents, five to a checkpoint (the owner, 30 December 2026). The opponent list shows a row of five tiles for each checkpoint, boss last. All 15 fit a 1280 by 800 window; a shorter one scrolls and opens at the next opponent to beat. An opponent's `checkpoint` names its row; without one, a row ends at each boss.
 
 ## Scope
 | Era | Boosters | Booster cards | Other cards | Total | Engine rules |
