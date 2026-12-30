@@ -7,9 +7,12 @@ const T = { MONSTER: 1, SPELL: 2, TRAP: 4, EFFECT: 0x20, RITUAL: 0x80, QUICK: 0x
 const AGAINST = new Set(["removal", "hinder", "crossout", "toDefense", "toAttack", "backrow", "removeTrap", "exterminate"]);
 const HARMFUL = /destroy|banish|control|target\(s\)|to the GY|return to the hand|change its battle/i;
 
+// What holding a Spell or Trap is worth, on the same scale as a monster's ATK, for choosing what to give up or fetch.
+const KEEP = { draw: 3000, sweep: 2700, removal: 2300, revive: 2200, storm: 2000, fusion: 1800, negate: 1700, ritual: 1700, backrow: 1600, hinder: 1500, shield: 1300, boost: 1200, field: 1200, minor: 600, never: 100 };
+
 const PATIENCE = 120; // questions in one turn before the CPU stops starting anything new
 
-export function makeBot(data, skill, rand) {
+export function makeBot(data, rand) {
   const card = (c) => (c?.code ? data.cards[c.code] : null);
   const roll = (n) => Math.floor(rand() * n);
   const best = (list, score) => list.reduce((a, b) => (score(b) > score(a) ? b : a));
@@ -17,11 +20,17 @@ export function makeBot(data, skill, rand) {
   const inAttack = (c) => (c.position & Pos.ATTACK) !== 0;
   // Cards are declared by their original passcode.
   const anyName = (m) => { const all = declarable(data, m.opcodes), c = all[roll(all.length)]; return c.alias || c.id; };
-  let turn = -1, used = {}, attacker = null, asked = 0;
+  let turn = -1, used = {}, attacker = null, target = null, asked = 0;
 
   // What a monster threatens us with / how hard it is to beat.
   const wall = (c) => (c.hidden ? 1400 : inAttack(c) ? c.atk : c.def);
   const worth = (c) => { const d = card(c); return !d ? 1000 : d.type & T.MONSTER ? Math.max(c.atk ?? d.atk, 0) + (d.type & T.EFFECT ? 300 : 0) : 1500; };
+
+  // What a card of our own is worth to keep.
+  const keep = (d) => !d ? 1000 : d.type & T.MONSTER ? d.atk + (d.type & T.FLIP ? 900 : d.type & T.EFFECT ? 300 : 0) - (d.level >= 5 ? 500 : 0) : KEEP[d.role] ?? 1500;
+  // The most their face-up monsters can hit us with. A Set monster has not shown that it can.
+  const power = (theirs) => Math.max(0, ...theirs.filter((c) => !isFaceDown(c.position)).map((c) => c.atk));
+  const total = (list) => list.reduce((a, c) => a + worth(c), 0);
 
   const faceUp = (list) => list.filter((c) => c && !isFaceDown(c.position));
   const suits = (d, c) => !d.fits || Boolean(d.fits.race & card(c).race || d.fits.attribute & card(c).attribute);
@@ -39,12 +48,12 @@ export function makeBot(data, skill, rand) {
       case "backrow": return back.length ? 80 : 0;
       case "removeTrap": return faceUp(back).some((x) => card(x).type & T.TRAP) ? 80 : 0;
       case "exterminate": return back.some((x) => x.hidden) ? 80 : 0;
-      case "sweep": return theirs.length > mine.length ? 80 : 0;
+      case "sweep": return total(theirs) > total(mine) ? 80 : 0;
       case "soulExchange": return theirs.length && hand.some((x) => x.type & T.MONSTER && x.level >= 5) ? 78 : 0;
       case "removal": return theirs.length ? 75 : 0;
       case "crossout": return theirs.some((x) => x.hidden) ? 75 : 0;
       case "hinder": return (d.type & T.EQUIP ? faceUp(theirs).some((x) => suits(d, x)) : theirs.length) ? 74 : 0;
-      case "revive": return 72;
+      case "revive": return [...v.me.grave ?? [], ...v.opp.grave ?? []].some((x) => x && card(x).type & T.MONSTER && card(x).atk >= Math.min(1400, power(theirs) + 1)) ? 72 : 0;
       // Tributes cost cards, so the new monster has to be better than what we have, or take one of theirs.
       case "ritual": return hand.some((x) => x.type & T.MONSTER && x.type & T.RITUAL && (x.atk > myBest || !x.atk && theirs.length)) ? 70 : 0;
       case "fusion": return 60;
@@ -76,7 +85,7 @@ export function makeBot(data, skill, rand) {
 
   function idle(m, v) {
     const mine = alive(v.me.monsters), theirs = alive(v.opp.monsters);
-    const threat = Math.max(0, ...theirs.map(wall));
+    const threat = power(theirs), beatable = (atk) => theirs.some((t) => atk > wall(t));
     const back = alive(v.opp.spells).length, myBack = alive(v.me.spells).length;
     const options = [];
     const add = (action, index, score) => { if (score > 0) options.push({ action, index, score }); };
@@ -88,7 +97,7 @@ export function makeBot(data, skill, rand) {
       if (tributes) {
         const cost = mine.map((x) => x.atk ?? 0).sort((a, b) => a - b).slice(0, tributes).reduce((a, b) => Math.max(a, b), 0);
         if (d.atk > cost + 200 && (d.atk > threat || cost < threat)) add(Idle.SELECT_SUMMON, i, 60 + d.atk / 100);
-      } else if (!(d.type & T.FLIP) && d.atk >= 1000 && (d.atk > threat || !theirs.length)) add(Idle.SELECT_SUMMON, i, 45 + d.atk / 100);
+      } else if (!(d.type & T.FLIP) && d.atk >= 1000 && (d.atk >= threat || !theirs.length)) add(Idle.SELECT_SUMMON, i, 45 + d.atk / 100);
       else if (!(d.type & T.FLIP)) add(Idle.SELECT_SUMMON, i, 3);
     });
     m.monster_sets.forEach((c, i) => {
@@ -109,19 +118,18 @@ export function makeBot(data, skill, rand) {
     m.pos_changes.forEach((c, i) => {
       const me = v.me.monsters[c.sequence], d = card(me);
       if (!d) return;
-      if (inAttack(me)) { if (me.atk < threat && me.def > me.atk) add(Idle.SELECT_POS_CHANGE, i, 20); }
+      if (inAttack(me)) { if (me.atk < threat && !beatable(me.atk)) add(Idle.SELECT_POS_CHANGE, i, 20); }
       else if (d.type & T.FLIP && isFaceDown(me.position)) add(Idle.SELECT_POS_CHANGE, i, 44);
-      else if (d.atk > threat && d.atk >= 1000) add(Idle.SELECT_POS_CHANGE, i, 43);
+      else if (d.atk >= 1000 && (d.atk > threat || beatable(d.atk) && d.atk >= d.def)) add(Idle.SELECT_POS_CHANGE, i, 43);
     });
     if (myBack < 4) m.spell_sets.forEach((c, i) => {
       const d = card(c); // a Quick-Play Spell only works in their turn if it was Set
-      if (d.type & T.TRAP ? d.role !== "never" : d.type & T.QUICK && d.role === "boost") add(Idle.SELECT_SPELL_SET, i, 30);
+      if (d.type & T.TRAP ? d.role !== "never" : d.type & T.QUICK && ["boost", "hinder", "shield", "toDefense"].includes(d.role)) add(Idle.SELECT_SPELL_SET, i, 30);
     });
 
     let pick = null;
     if (options.length) {
       pick = best(options, (o) => o.score);
-      if (rand() > 0.65 + 0.35 * skill) pick = rand() < 0.5 ? options[roll(options.length)] : null; // a careless move
     }
     if (pick) {
       if (pick.action === Idle.SELECT_ACTIVATE) { const c = m.activates[pick.index].code; used[c] = (used[c] ?? 0) + 1; }
@@ -132,16 +140,28 @@ export function makeBot(data, skill, rand) {
     return { type: R.SELECT_IDLECMD, action: Idle.TO_EP, index: null };
   }
 
+  // How good it is for this attacker to go after that monster. 0 or less is not worth it.
+  function prize(me, t, ahead) {
+    if (t.hidden) return me.atk >= 1400 ? 1000 - me.atk / 10 : 0; // the smallest that is likely to get through
+    const guard = wall(t), spare = me.atk - guard;
+    if (spare > 0) return worth(t) + (inAttack(t) ? 500 : 0) - me.atk / 10; // the smallest monster that wins
+    // Both are destroyed: worth it when theirs is the better monster, or when it leaves us with more of them.
+    return spare === 0 && inAttack(t) ? worth(t) - worth(me) + (ahead ? 100 : 0) : 0;
+  }
+
   function battle(m, v) {
     const theirs = alive(v.opp.monsters);
-    const plans = m.attacks.map((c, index) => {
-      const atk = v.me.monsters[c.sequence]?.atk ?? 0;
-      const beats = theirs.some((t) => atk > wall(t));
-      return { index, atk, seq: c.sequence, ok: atk > 0 && (!theirs.length || c.can_direct || beats) };
-    }).filter((p) => p.ok || rand() > 0.9 + 0.1 * skill);
+    const plans = [];
+    m.attacks.forEach((c, index) => {
+      const me = v.me.monsters[c.sequence], atk = me?.atk ?? 0;
+      if (atk <= 0) return;
+      // Winning outright comes before everything. Otherwise clear their monsters first, then hit them.
+      if (!theirs.length || c.can_direct) plans.push({ index, atk, target: null, score: atk >= v.opp.lp ? 1e6 : atk });
+      for (const t of theirs) { const score = prize(me, t, alive(v.me.monsters).length > theirs.length); if (score > 0) plans.push({ index, atk, target: t, score: 10000 + score }); }
+    });
     if (plans.length) {
-      const p = best(plans, (x) => -x.atk); // smallest monster that gets the job done
-      attacker = p.atk;
+      const p = best(plans, (x) => x.score);
+      attacker = p.atk; target = p.target;
       return { type: R.SELECT_BATTLECMD, action: Battle.SELECT_BATTLE, index: p.index };
     }
     return endBattle(m);
@@ -157,19 +177,23 @@ export function makeBot(data, skill, rand) {
   function chain(m, v) {
     const pass = { type: R.SELECT_CHAIN, index: null };
     if (!m.selects.length) return pass;
+    const mine = alive(v.me.monsters), theirs = alive(v.opp.monsters), back = alive(v.opp.spells);
+    const battlePhase = v.phase >= 8 && v.phase <= 128, ours = v.turnPlayer === v.player;
     const good = m.selects.map((c, index) => ({ c, index, d: card(c) })).filter(({ c, d }) => {
       if (!d || m.forced) return true;
       if (d.type & T.MONSTER) return d.role !== "finisher";             // our own trigger effects
-      if (v.lastActor !== 1 - v.player) return false;                    // don't answer ourselves
-      const fight = v.turnPlayer !== v.player && v.phase >= 8 && v.phase <= 128;
       if (d.role === "never" || d.role === "finisher") return false;
+      // Our own attack is about to fail, and a stronger monster would carry it.
+      if (ours && battlePhase && d.role === "boost" && target && !target.hidden) return attacker <= wall(target) && attacker + 700 > wall(target) && (used[c.code] ?? 0) < 1;
+      if (v.lastActor !== 1 - v.player) return false;                    // don't answer ourselves
+      const fight = !ours && battlePhase;
       if (d.role === "shield") return fight;
       if (d.role === "boost") return fight && faceUp(v.me.monsters).length > 0;
-      if (d.role === "backrow") return alive(v.opp.spells).length > 0;
-      if (d.role === "sweep") return alive(v.opp.monsters).length > alive(v.me.monsters).length;
+      if (d.role === "backrow") return back.length > 0;
+      if (d.role === "sweep") return total(theirs) > total(mine);
       return (used[c.code] ?? 0) < 2;
     });
-    if (!good.length || (!m.forced && rand() > 0.6 + 0.4 * skill)) return m.forced ? { ...pass, index: 0 } : pass;
+    if (!good.length) return m.forced ? { ...pass, index: 0 } : pass;
     const g = good[roll(good.length)];
     used[g.c.code] = (used[g.c.code] ?? 0) + 1;
     return { type: R.SELECT_CHAIN, index: g.index };
@@ -185,12 +209,16 @@ export function makeBot(data, skill, rand) {
     const score = (c) => {
       const n = now(c), mine = c.controller === v.player, w = worth(n);
       const source = card({ code: v.source }), onField = c.location & (Loc.MZONE | Loc.SZONE);
-      if (/attack target/i.test(hint)) return attacker > wall(n) ? 5000 + (inAttack(n) ? attacker - wall(n) : 100) : -wall(n);
-      if (/discard|Tribute|Material/i.test(hint)) return mine ? -w : 5000 + w; // Soul Exchange tributes theirs
+      if (/attack target/i.test(hint)) {
+        if (target && c.controller === target.controller && c.sequence === target.sequence) return 20000;
+        return attacker > wall(n) ? 5000 + (inAttack(n) ? attacker - wall(n) : 100) : -wall(n);
+      }
+      if (/discard|Tribute|Material/i.test(hint)) return mine ? -(onField ? w : keep(card(n))) : 5000 + w; // Soul Exchange tributes theirs
       // The engine's question often doesn't say whether the effect is good or bad for the target, but the card's role does.
       if (source && onField && helps(source, v)) return mine ? 5000 + w : -w;
       if (source && onField && hurts(source, v)) return mine ? -w : 5000 + w;
-      if (/Special Summon|add to your hand|equip/i.test(hint)) return mine ? w + 1 : w;
+      if (/add to your hand/i.test(hint)) return keep(card(n)) + (mine ? 1 : 0);
+      if (/Special Summon|equip/i.test(hint)) return mine ? w + 1 : w;
       if (HARMFUL.test(hint) || onField) return mine ? -w : 5000 + w;
       return w;
     };

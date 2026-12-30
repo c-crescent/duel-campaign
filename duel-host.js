@@ -20,7 +20,7 @@ let url, blocked = false;
 
 // `ask(m, context)` returns the player's answer. `onStuck(true)` means the engine has gone quiet, `onStuck(false)` that it is back.
 // `run()` resolves to the engine's result, or to null after `end()`.
-export function hostDuel({ data, decks, human, skill, ask, onEvents, onStuck }) {
+export function hostDuel({ data, decks, human, ask, onEvents, onStuck }) {
   let worker, record = null, busy = 0, stuck = false, heard = false, timer, finish, fail;
   const over = new Promise((resolve, reject) => { finish = resolve; fail = reject; });
   over.catch(() => {}); // run() reports it
@@ -50,7 +50,7 @@ export function hostDuel({ data, decks, human, skill, ask, onEvents, onStuck }) 
     catch (e) { if (blocked) return broke(e.message); blocked = true; return start(); }
     worker.onmessage = receive;
     worker.onerror = (e) => { if (heard) return broke(e.message); worker.terminate(); blocked = true; start(); };
-    send({ type: "start", data, decks, human, skill });
+    send({ type: "start", data, decks, human });
   };
   timer = setInterval(() => { if (busy !== null && performance.now() - busy > QUIET) setStuck(true); }, 1000);
   start();

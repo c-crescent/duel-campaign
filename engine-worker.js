@@ -5,10 +5,10 @@ import { makeBot } from "./bot.js";
 let answered; // settles when the page replies
 const wait = (message) => new Promise((resolve) => { answered = resolve; postMessage(message); });
 
-async function start({ data, decks, human, skill }) {
+async function start({ data, decks, human }) {
   const ask = [], cpu = 1 - human;
   ask[human] = (m, { hint, retries, view }) => wait({ type: "ask", m, hint, retries, view });
-  ask[cpu] = makeBot(data, skill, Math.random);
+  ask[cpu] = makeBot(data, Math.random);
   const duel = await createDuel({ data, decks, ask,
     onEvents: (events, view) => wait({ type: "events", events, view: view(human) }),
     // Sent before the engine acts on it, so the page has the whole record even if the engine never returns.

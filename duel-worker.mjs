@@ -9,11 +9,11 @@ const all = Object.keys(data.cards).map(Number).filter((id) => !(data.cards[id].
 const extras = all.filter((id) => C.isExtra(data, id)), mains = all.filter((id) => !C.isExtra(data, id));
 
 async function play({ starter, opponent, rival, i, era, decks: given }) {
-  let decks, skills = [1, 1], seed = i, mySide = 0;
+  let decks, seed = i, mySide = 0;
   if (starter) {
-    const o = rival ? { deck: C.newSave(data, rival).deck, skill: 1 } : data.opponents.find((x) => x.id === opponent), mine = C.newSave(data, starter).deck;
+    const o = rival ? { deck: C.newSave(data, rival).deck } : data.opponents.find((x) => x.id === opponent), mine = C.newSave(data, starter).deck;
     mySide = i % 2 ? 0 : 1; seed = 1000 + i;
-    decks = mySide ? [o.deck, mine] : [mine, o.deck]; skills = mySide ? [o.skill, 1] : [1, o.skill];
+    decks = mySide ? [o.deck, mine] : [mine, o.deck];
   } else if (given) {
     decks = given; seed = era * 1000 + i;
   } else {
@@ -22,7 +22,7 @@ async function play({ starter, opponent, rival, i, era, decks: given }) {
     decks = [deck(), deck()];
   }
   const rand = rng(seed * 7 + 1), problems = [], played = new Set();
-  const ask = skills.map((k) => makeBot(data, k, rand)).map((bot) => (m, ctx) => {
+  const ask = [makeBot(data, rand), makeBot(data, rand)].map((bot) => (m, ctx) => {
     if (ctx.retries === 1) problems.push(`rejected answer, prompt type ${m.type}`);
     return bot(m, ctx);
   });

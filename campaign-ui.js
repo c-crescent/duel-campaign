@@ -123,7 +123,7 @@ export function campaign(shell) {
   // The Side Deck sits out until a match's second game. Siding lasts for the match, never changing the saved deck.
   const yourDeck = () => ({ main: save.deck.main, extra: save.deck.extra, side: save.deck.side });
   const playGame = (o, deck, options) => shell.duel({ name: "You", deck: { main: deck.main, extra: deck.extra }, stars: stars(deck) },
-    { name: o.name, deck: o.cpuDeck ?? o.deck, skill: o.skill, stars: stars(o.deck) }, options);
+    { name: o.name, deck: o.cpuDeck ?? o.deck, stars: stars(o.deck) }, options);
 
   async function fight(o) {
     if (o.bestOf) return nextGame(o, C.newMatch(o.bestOf), yourDeck());
