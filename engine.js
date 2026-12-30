@@ -180,6 +180,9 @@ export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = 
         if (!rejected) hint = "";
       }
       return result(null);
+    } catch (e) {
+      corePromise = null; // a crash leaves the engine's memory damaged, so the next duel starts a fresh one
+      throw e;
     } finally {
       core.destroyDuel(handle);
     }
