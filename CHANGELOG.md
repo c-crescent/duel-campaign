@@ -2,6 +2,7 @@
 
 ## Not yet released
 - The phase buttons stay full width on the computer's turn.
+- A rare crash is fixed. Double Spell can't copy another Double Spell, and Trap of Darkness can't copy Fake Feather.
 - The title and **Back** are in a strip across the top of every menu.
 - A phone is now played on its side. A phone held upright is asked to turn.
 - On a sideways phone your hand stays on screen in a duel, and tapping a card opens its details in a panel.
