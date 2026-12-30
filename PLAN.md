@@ -53,7 +53,7 @@ All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,21
 - Menus (29 December 2026): Free Duel holds Starter Decks and Random Decks. Settings holds the duel options and the campaign save file. Every menu's top button sits in the same place.
 - Deck construction (29 December 2026): the whole window, with Main, Side and Extra Deck tabs and the storage with filters and sorts. A card list elsewhere keeps no room for card details: a mouse previews a card, and choosing it opens a panel.
 - Side Deck (29 December 2026, a working assumption): up to 15 cards that count towards copy limits and stay out of duels, because a duel here is a single game. Best-of-three matches are to be added later (the owner, 29 December 2026).
-- The game is shown as "Last Draw" (30 December 2026, a working assumption until the owner picks a name). The repository and its address keep their names. The title is one line inside the striped band at the bottom.
+- The game is called "Last Draw" (the owner, 30 December 2026). The repository and its address keep their names. The title is one line inside the striped band at the bottom.
 - Dropdowns and checkboxes are drawn by the game, never the browser's own. Deck construction's buttons are -1, +1 (deck) and +1 (Side Deck, amber), in that order (30 December 2026).
 - The shop and the opponent list have a tab for each era (29 December 2026). Tabs stay put; only the list under them scrolls. On a narrow window the menu moves to the bottom, and the panel takes the space above it.
 
