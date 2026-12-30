@@ -144,30 +144,30 @@ export const opponents = [
   // Duel Monsters, checkpoint 3
   { id: "ilse", name: "Doctor Ilse", place: "The observatory", era: 1, checkpoint: 3, tier: 7, first: 2000, repeat: 500,
     line: "I have seen how this ends. It is quite small from up here.",
-    deck: `3 Mystic Tomato|2 Newdoria|1 Sangan|2 Don Zaloog|1 Dark Necrofear|2 Kycoo the Ghost Destroyer|3 Gemini Elf|1 Jinzo|2 Summoned Skull|2 Spirit Reaper|1 Dark Ruler Ha Des
-      |2 Nobleman of Crossout|1 Delinquent Duo|1 Snatch Steal|1 Pot of Greed|1 Graceful Charity|2 Smashing Ground|2 Bottomless Trap Hole|1 Mirror Force|1 Ring of Destruction
-      |2 Sakuretsu Armor|1 Torrential Tribute|1 Dust Tornado|3 Fissure|1 Mystical Space Typhoon` },
+    deck: `3 Mystic Tomato|2 Newdoria|2 Don Zaloog|1 Dark Necrofear|2 Kycoo the Ghost Destroyer|3 Gemini Elf|1 Jinzo|2 Summoned Skull|2 Spirit Reaper|1 Dark Ruler Ha Des
+      |2 Nobleman of Crossout|1 Snatch Steal|1 Pot of Greed|2 Smashing Ground|2 Bottomless Trap Hole|1 Ring of Destruction|3 Sakuretsu Armor|1 Torrential Tribute|1 Dust Tornado
+      |3 Fissure|1 Mystical Space Typhoon|1 Archfiend Soldier|2 Book of Moon` },
   { id: "rook", name: "Rook", place: "The night foundry", era: 1, checkpoint: 3, tier: 7, first: 2200, repeat: 525,
     line: "Nothing in my furnace stays gone.",
-    deck: `3 Pyramid Turtle|2 Vampire Lord|2 Ryu Kokki|2 Spirit Reaper|2 Regenerating Mummy|3 Dragon Zombie|3 Armored Zombie|1 Despair from the Dark|1 Sangan
-      |1 Breaker the Magical Warrior|2 Book of Life|2 Call of the Mummy|1 Pot of Greed|1 Graceful Charity|1 Premature Burial|1 Heavy Storm|1 Mystical Space Typhoon
-      |2 Smashing Ground|2 Book of Moon|1 Mirror Force|1 Call of the Haunted|2 Sakuretsu Armor|1 Torrential Tribute|1 Dust Tornado|1 Fissure` },
+    deck: `3 Pyramid Turtle|1 Vampire Lord|2 Ryu Kokki|2 Spirit Reaper|2 Regenerating Mummy|3 Dragon Zombie|3 Armored Zombie|1 Despair from the Dark|1 Breaker the Magical Warrior
+      |2 Book of Life|2 Call of the Mummy|1 Pot of Greed|1 Premature Burial|1 Heavy Storm|1 Mystical Space Typhoon|2 Smashing Ground|2 Book of Moon|1 Call of the Haunted
+      |3 Sakuretsu Armor|1 Torrential Tribute|1 Dust Tornado|2 Fissure|2 Gemini Elf` },
   { id: "juggler", name: "The Juggler", place: "The closed fairground", era: 1, checkpoint: 3, tier: 8, first: 2200, repeat: 525,
     line: "Three in the air. Catch whichever burns least.",
-    deck: `3 Des Koala|3 Stealth Bird|2 Lava Golem|2 Princess of Tsurugi|3 Giant Germ|2 Spirit Reaper|2 Nimble Momonga|1 Sangan|1 Magician of Faith|2 Wave-Motion Cannon
-      |2 Level Limit - Area B|1 Messenger of Peace|2 Ookazi|1 Swords of Revealing Light|1 Pot of Greed|3 Secret Barrel|3 Just Desserts|1 Gravity Bind|1 Ring of Destruction
-      |2 Ojama Trio|1 Magic Cylinder|1 Fissure` },
+    deck: `3 Des Koala|3 Stealth Bird|2 Lava Golem|2 Princess of Tsurugi|3 Giant Germ|2 Spirit Reaper|2 Nimble Momonga|1 Magician of Faith|2 Wave-Motion Cannon|2 Level Limit - Area B
+      |1 Messenger of Peace|2 Ookazi|1 Swords of Revealing Light|1 Pot of Greed|3 Secret Barrel|3 Just Desserts|1 Gravity Bind|1 Ring of Destruction|2 Ojama Trio|1 Magic Cylinder
+      |1 Fissure|1 Gemini Elf` },
   { id: "curator", name: "The Curator", place: "The museum, after hours", era: 1, checkpoint: 3, tier: 8, first: 2750, repeat: 600,
     line: "Every card in this building was won. Yours will look well by the window.",
-    deck: `3 La Jinn the Mystical Genie of the Lamp|2 Gearfried the Iron Knight|2 Goblin Attack Force|2 Summoned Skull|1 Jinzo|1 Sangan|3 Mystic Tomato|2 Magician of Faith
-      |1 Man-Eater Bug|1 Wall of Illusion|1 Pot of Greed|1 Snatch Steal|1 Premature Burial|1 Mystical Space Typhoon|1 Heavy Storm|1 Delinquent Duo|2 Nobleman of Crossout
-      |1 Axe of Despair|1 Swords of Revealing Light|1 Mirror Force|1 Call of the Haunted|1 Magic Jammer|2 Trap Hole|2 Dust Tornado|1 Gemini Elf|3 Fissure|1 Book of Moon` },
+    deck: `3 La Jinn the Mystical Genie of the Lamp|2 Gearfried the Iron Knight|2 Goblin Attack Force|2 Summoned Skull|1 Jinzo|3 Mystic Tomato|2 Magician of Faith|1 Man-Eater Bug
+      |1 Wall of Illusion|1 Pot of Greed|1 Snatch Steal|1 Premature Burial|1 Mystical Space Typhoon|1 Heavy Storm|2 Nobleman of Crossout|1 Axe of Despair
+      |1 Swords of Revealing Light|1 Call of the Haunted|1 Magic Jammer|2 Trap Hole|2 Dust Tornado|2 Gemini Elf|3 Fissure|2 Book of Moon|1 Sakuretsu Armor` },
   { id: "founder", name: "The Founder", place: "The museum's locked wing", era: 1, checkpoint: 3, tier: 9,
     end: "That is where it began. It did not end there. Go and see what came next.", bestOf: 3, first: 4000, repeat: 750,
     line: "I printed the first card in this city. Show me what became of it.",
     deck: `1 Black Luster Soldier - Envoy of the Beginning|2 Blade Knight|1 Breaker the Magical Warrior|3 D.D. Assailant|3 D.D. Warrior Lady|1 Fiber Jar|2 Kycoo the Ghost Destroyer
       |1 Magical Scientist|1 Sinister Serpent|1 Tribe-Infecting Virus|1 Emergency Provisions|3 Enemy Controller|1 Heavy Storm|1 Mirage of Nightmare|1 Mystical Space Typhoon
-      |1 Painful Choice|1 Pot of Greed|1 Premature Burial|2 Reinforcement of the Army|3 Scapegoat|2 Smashing Ground|1 Snatch Steal|1 Mirror Force|1 Ring of Destruction
+      |1 Painful Choice|1 Pot of Greed|1 Premature Burial|2 Reinforcement of the Army|3 Scapegoat|2 Smashing Ground|1 Snatch Steal|1 Bottomless Trap Hole|1 Ring of Destruction
       |3 Sakuretsu Armor|1 Torrential Tribute`,
     side: "1 Jinzo|1 Cipher Soldier|1 Confiscation|2 Giant Trunade|2 Nobleman of Crossout|1 The Forceful Sentry|1 Ceasefire|3 Dust Tornado|2 Hallowed Life Barrier|1 Pikeru's Circle of Enchantment",
     swap: { out: "1 Emergency Provisions|1 Magical Scientist|1 Mirage of Nightmare", in: "1 Jinzo|2 Nobleman of Crossout" } },
@@ -359,11 +359,12 @@ export const opponents = [
   { id: "printer", name: "The Night Printer", place: "Under the city, where the presses run", bestOf: 3, era: 3, checkpoint: 3, tier: 27, first: 6000, repeat: 1125,
     end: "That one was never for sale. Now the collection is whole.",
     line: "One card is still on the press. Earn it.",
-    deck: `1 Enishi, Shien's Chancellor|2 Grandmaster of the Six Samurai|1 Hand of the Six Samurai|3 Kagemusha of the Six Samurai|3 Legendary Six Samurai - Kageki|3 Legendary Six Samurai - Kizan
-      |1 Book of Moon|1 Dark Hole|1 Gateway of the Six|1 Giant Trunade|1 Monster Reborn|2 Mystical Space Typhoon|1 Reinforcement of the Army|3 Shien's Smoke Signal|3 Six Samurai United|3 Upstart Goblin
-      |3 Double-Edged Sword Technique|1 Mirror Force|2 Musakani Magatama|1 Royal Oppression|1 Solemn Judgment|2 Solemn Warning`,
-    extra: `1 Chimeratech Fortress Dragon|1 Ally of Justice Catastor|1 Ancient Fairy Dragon|1 Black Rose Dragon|1 Brionac, Dragon of the Ice Barrier|1 Colossal Fighter
-      |1 Gaia Knight, the Force of Earth|2 Legendary Six Samurai - Shi En|1 Magical Android|1 Mist Wurm|1 Naturia Barkion|1 Scrap Archfiend|1 Scrap Dragon|1 Stardust Dragon`,
-    side: `2 Cyber Dragon|2 D.D. Crow|1 Gorz the Emissary of Darkness|2 Nobleman of Crossout|2 Smashing Ground|2 Bottomless Trap Hole|2 Dimensional Prison|2 Dust Tornado`,
-    swap: { out: `3 Upstart Goblin|1 Royal Oppression`, in: `2 Bottomless Trap Hole|2 Smashing Ground` } },
+    deck: `3 Gravekeeper's Spy|3 Gravekeeper's Descendant|3 Gravekeeper's Recruiter|1 Gravekeeper's Assailant|3 Gravekeeper's Commandant
+      |3 Pot of Duality|2 Gravekeeper's Stele|2 Necrovalley|2 Royal Tribute|2 Mystical Space Typhoon|1 Book of Moon|1 Dark Hole
+      |2 Dimensional Prison|2 Bottomless Trap Hole|2 Solemn Warning|1 Trap Dustshoot|1 Mind Crush|1 Royal Oppression|1 Solemn Judgment|1 Mirror Force
+      |1 Torrential Tribute|1 Compulsory Evacuation Device|1 Seven Tools of the Bandit`,
+    extra: `3 Chimeratech Fortress Dragon|2 Stardust Dragon|1 Scrap Dragon|1 Colossal Fighter|1 Black Rose Dragon|1 Brionac, Dragon of the Ice Barrier
+      |1 Ally of Justice Catastor|1 Vortex the Whirlwind|1 Magical Android|1 Karakuri Steel Shogun mdl 00X "Bureido"`,
+    side: `2 Chain Disappearance|2 Effect Veiler|2 Rivalry of Warlords|2 Gozen Match|2 Cipher Soldier|2 Cyber Dragon|2 Thunder King Rai-Oh|1 Fossil Dyna Pachycephalo`,
+    swap: { out: `2 Royal Tribute|1 Seven Tools of the Bandit`, in: `2 Cyber Dragon|1 Effect Veiler` } },
 ];

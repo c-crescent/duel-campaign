@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
 import { loadRecord, replayDuel } from "./engine.js";
-import { listBreaks, listOf, newSave } from "./campaign.js";
+import { newSave, listBreaks, listOf } from "./campaign.js";
 
 const data = JSON.parse(readFileSync("data.json", "utf8"));
 const local = process.env.CHROME_PATH ?? (existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : null);
@@ -583,12 +583,9 @@ test("on a sideways phone the buttons that matter are on screen without scrollin
 function beforeTheHeadmaster() {
   const save = newSave(data, data.starters[0]), boss = data.opponents.find((o) => o.id === "headmaster");
   for (const o of data.opponents) if (o.tier < boss.tier) save.wins[o.id] = 1;
-  // The starter deck has cards the boss's checkpoint's ban list forbids: swap them for ones it allows.
-  const fill = Object.values(data.cards).find((c) => c.name === "Gemini Elf").id;
-  let filled = 0;
-  for (const { id, remove } of listBreaks(data, listOf(data, boss), save.deck)) for (let i = 0; i < remove; i++) { save.deck.main.splice(save.deck.main.indexOf(id), 1); filled++; }
-  save.deck.main.push(...Array(filled).fill(fill));
-  save.owned[fill] = filled;
+  // The starter's cards that The Headmaster's ban list forbids come out, or there is no duel.
+  const banned = new Set(listBreaks(data, listOf(data, boss), save.deck).map((b) => b.id));
+  save.deck.main = save.deck.main.filter((id) => !banned.has(id));
   const side = save.deck.main.slice(0, 2); // two of the deck's own cards, with spare copies to side in
   for (const card of side) save.owned[card]++;
   save.deck.side = side;

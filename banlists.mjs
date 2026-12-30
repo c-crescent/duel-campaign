@@ -1,6 +1,6 @@
 // The TCG Forbidden and Limited list of each checkpoint, "era-checkpoint": the list in force when its boss deck was
 // played. A duel uses the opponent's. Names are separated by |. build-data.mjs turns them into data.lists, and stops
-// at a name that isn't in the game. Typed in from the Yugipedia page of each list; 1-3 is read from EDOPro's Goat list.
+// at a name that isn't in the game. Typed in from the Yugipedia page of each list.
 const wiki = (page) => `https://yugipedia.com/wiki/${page}`;
 const EXODIA = "Exodia the Forbidden One|Left Arm of the Forbidden One|Left Leg of the Forbidden One|Right Arm of the Forbidden One|Right Leg of the Forbidden One";
 
@@ -15,7 +15,13 @@ export const banLists = {
       |Card Destruction|Change of Heart|Confiscation|Dark Hole|Delinquent Duo|Harpie's Feather Duster|Heavy Storm|Limiter Removal|Mage Power|Monster Reborn|Painful Choice|Pot of Greed|Premature Burial|Raigeki|Snatch Steal|Swords of Revealing Light|The Forceful Sentry|United We Stand|Upstart Goblin
       |Call of the Haunted|Ceasefire|Imperial Order|Magic Cylinder|Mirror Force`,
     semi: "Marauding Captain|Morphing Jar #2|Creature Swap|Graceful Charity|Nobleman of Crossout|Reinforcement of the Army|Backup Soldier|Last Turn" },
-  "1-3": { name: "April 2005", source: "https://github.com/ProjectIgnis/LFLists/blob/master/GOAT.lflist.conf" },
+  "1-3": { name: "October 2004", source: wiki("October_2004_Lists"),
+    forbidden: `Chaos Emperor Dragon - Envoy of the End|Sangan|Witch of the Black Forest|Yata-Garasu|Dark Hole|Delinquent Duo|Graceful Charity|Harpie's Feather Duster|Monster Reborn|Raigeki|United We Stand
+      |Imperial Order|Mirror Force`,
+    limited: `Black Luster Soldier - Envoy of the Beginning|Breaker the Magical Warrior|Cyber Jar|Dark Magician of Chaos|Exiled Force|${EXODIA}|Fiber Jar|Injection Fairy Lily|Jinzo|Magical Scientist|Morphing Jar|Protector of the Sanctuary|Reflect Bounder|Sinister Serpent|Tribe-Infecting Virus|Twin-Headed Behemoth|Vampire Lord
+      |Butterfly Dagger - Elma|Card Destruction|Change of Heart|Confiscation|Heavy Storm|Mage Power|Mystical Space Typhoon|Mirage of Nightmare|Painful Choice|Pot of Greed|Premature Burial|Snatch Steal|Swords of Revealing Light|The Forceful Sentry|Upstart Goblin
+      |Call of the Haunted|Ceasefire|Magic Cylinder|Reckless Greed|Ring of Destruction|Torrential Tribute`,
+    semi: "Manticore of Darkness|Marauding Captain|Morphing Jar #2|Creature Swap|Nobleman of Crossout|Reinforcement of the Army|Last Turn" },
   "2-1": { name: "April 2006", source: wiki("April_2006_Lists"),
     forbidden: `Black Luster Soldier - Envoy of the Beginning|Chaos Emperor Dragon - Envoy of the End|Cyber Jar|Fiber Jar|Magical Scientist|Makyura the Destructor|Sinister Serpent|Tribe-Infecting Virus|Witch of the Black Forest|Yata-Garasu
       |Butterfly Dagger - Elma|Change of Heart|Dark Hole|Delinquent Duo|Harpie's Feather Duster|Mirage of Nightmare|Monster Reborn|Painful Choice|Pot of Greed|Raigeki|The Forceful Sentry

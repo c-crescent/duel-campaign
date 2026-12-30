@@ -28,12 +28,11 @@ for (const file of ["cards.cdb", "cards-unofficial.cdb", "goat-entries.cdb"]) {
 }
 
 // The Goat list is a whitelist: it names the exact card versions used in the format.
-const goat = new Map(), goatLimits = new Map();
-for (const [, id, n] of readFileSync(".sources/lf/GOAT.lflist.conf", "utf8").matchAll(/^(\d+) (-?\d+)/gm)) {
+const goat = new Map();
+for (const [, id] of readFileSync(".sources/lf/GOAT.lflist.conf", "utf8").matchAll(/^(\d+) -?\d+/gm)) {
   const card = db.get(+id);
   if (!card || goat.has(card.name)) continue;
   goat.set(card.name, +id);
-  if (+n < 3) goatLimits.set(card.name, Math.max(0, +n));
 }
 // Where a card's text or rules changed later, EDOPro often has the earlier version too.
 const early = new Map([...db.values()].filter((c) => c.pre && c.alias).map((c) => [c.alias, c.id]));
@@ -79,8 +78,6 @@ const lists = Object.entries(banLists).map(([key, { name, source, ...groups }]) 
   };
   for (const [n, group] of ["forbidden", "limited", "semi"].entries())
     for (const card of (groups[group] ?? "").split("|").map((x) => x.trim()).filter(Boolean)) set(card, n);
-  // The April 2005 list is EDOPro's, which also names cards that came later.
-  if (key === "1-3") for (const [card, n] of goatLimits) if (byName.has(card)) set(card, n);
   return { era, checkpoint, name, source, limits };
 });
 // A card's own limit is the most any checkpoint allows: how many copies are worth keeping.

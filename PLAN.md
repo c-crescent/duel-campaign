@@ -20,7 +20,7 @@ All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,21
 
 - Versions: the 2005 version for era 1 cards, the pre-errata version for later cards where EDOPro has one, otherwise the current one.
 - Rules: a duel with any era 2 or 3 card uses MODE_MR1, otherwise MODE_GOAT.
-- Limits: era 1 cards follow the April 2005 list. Later cards allow 3 copies; no list is applied to them yet.
+- Limits: a duel follows the ban list of the opponent's checkpoint (see Ban lists). A card's own limit in data.json is the most any of those lists allows. Free Duel applies no list.
 - Free Duel also offers a random deck from any era for both sides.
 - Every card is in data.sets under each pre-YF01 product card-pool.csv names, with its rarity. Cards with no rarity on record count as commons, and the World Championship prize cards as Secret Rares.
 - The CPU's roles for the new Spells and Traps come from their scripts and card text. They are not checked card by card, so expect some poor plays.
@@ -30,7 +30,7 @@ All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,21
 - Single-player only. Open source is fine. No plans to charge.
 - The boss at the end of an era is beaten in a best-of-three match (30 December 2026).
 - Duel Monsters has checkpoints, each ending in a mini-boss who is beaten best-of-three and plays a tournament deck of that time (30 December 2026).
-- Bosses play their tournament decks as recorded, even over the April 2005 limits. Ban lists are to be enforced later (30 December 2026).
+- Bosses play their tournament decks as recorded, even over copy limits. Ban lists bind the player and every other opponent, not the bosses' recorded decks (30 December 2026).
 - The CPU's strength comes from the deck lists, not from how it plays. Every opponent is at least competent (30 December 2026).
 - 0.4 also rebuilds the other 17 Duel Monsters decks, makes the CPU smarter and fixes the engine crash. The reward target stays at about 300 wins to own every card (30 December 2026).
 - GX and 5D's get three checkpoints each, as Duel Monsters has, with the six boss decks of the 0.5 and 0.6 plan (30 December 2026).
@@ -63,7 +63,7 @@ All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,21
 - Dark Highlander is the final reward of the game.
 - Opponents are original characters, not characters from the show.
 - Ultimate and Gold Rares count as Ultra Rares, and Ghost Rares as Secret Rares. A pack from a set without the rarity it rolled gives the next one down.
-- Deck limits in era 1: EDOPro's April 2005 Goat list, but cards forbidden there are allowed at 1 copy.
+- Ban lists are the TCG lists in force when each checkpoint's boss deck was played (banlists.mjs). Free Duel applies none. Duel Monsters' third checkpoint uses October 2004, in force when its boss deck was played in February 2005, although its boosters run to March 2005.
 - Images are linked from YGOResources (small, blank text box), so the interface must show card text itself.
 - Menus (29 December 2026): Free Duel holds Starter Decks and Random Decks. Settings holds the duel options and the campaign save file. Every menu's top button sits in the same place.
 - Deck construction (29 December 2026): the whole window, with Main, Side and Extra Deck tabs and the storage with filters and sorts. The deck gets more room than the storage, and copy counts are badges at the bottom left of a card (the owner, 30 December 2026). Side by side, the deck view is exactly as wide as its columns of cards (at most 10) and the storage takes the rest. A card list elsewhere keeps no room for card details: a mouse previews a card, and choosing it opens a panel.
@@ -73,6 +73,7 @@ All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,21
 - Buying packs (30 December 2026): the shop's button says Buy and asks how many, 1 by default, up to what the player can pay for. Pack results show each card once, with copies badged bottom left, its rarity as a badge bottom right, and a light sparkle on new cards, with no text under the cards.
 - Boss matches (built for 0.4): a boss with `bestOf: 3` is beaten over a match, and the Side Deck is used between its games. A drawn or broken game counts for neither side. Chance decides the first game; after that the loser chooses, and the CPU always chooses to go first. DP and rewards are paid once, for the match. A card that wins the Match ends it. Giving up or leaving ends the match with no result, and a match isn't kept over a reload. The CPU makes its boss's hand-written swap from game 2 on. Free duels stay single games.
 - The shop and the opponent list have a tab for each era (29 December 2026). Tabs stay put; only the list under them scrolls.
+- Each era is to have 15 opponents, five to a checkpoint (the owner, 30 December 2026). The opponent list shows a row of five tiles for each checkpoint, boss last. All 15 fit a 1280 by 800 window; a shorter one scrolls and opens at the next opponent to beat. An opponent's `checkpoint` names its row; without one, a row ends at each boss.
 
 ## Scope
 | Era | Boosters | Booster cards | Other cards | Total | Engine rules |
@@ -199,7 +200,7 @@ The Side Decks and swaps for the 2002 boss, and the swaps for the other two, are
 
 A win against a 2002 local list says more about its time than its strength. Another candidate is a list that [won a 24-player shop tournament in November 2002](https://www.pojo.com/yu-gi-oh/KillerDecks/2002/November2002/dg-25/Yu-Gi-Oh%20Tournament%20Report..htm), which plays Black Luster Soldier's Ritual but is loosely written.
 
-- **Limits:** the game uses the April 2005 list, which these decks predate. The 2003 deck has 3 Mystical Space Typhoon and the 2005 deck 3 D.D. Warrior Lady, both limited to 1 here. Bosses play their decks as recorded and the player keeps the April 2005 list, for now. Later: a ban list for each checkpoint.
+- **Limits:** these decks predate the April 2005 list the game first used. Each checkpoint now has its own list (see Ban lists), under which the 2002 and 2003 decks are legal. The third checkpoint uses October 2004, under which every card recorded in the 2005 deck is legal. Mirror Force, which we added as the 40th card, is not.
 - **Size:** the build accepts exactly 40 cards. Bosses need 40 to 60.
 - **The CPU:** it may not pilot these well. Magical Scientist, Painful Choice and Yata-Garasu depend on planning. Each list is measured with the CPU playing it before the ladder order and rewards are set.
 
@@ -281,8 +282,18 @@ The 2010 World Champion's deck is left out: it was a Frog deck that wins on its 
 
 The lists still have to be checked card by card when they go in. Each is measured with the CPU playing it, because the CPU doesn't plan past the current turn and may play the two combo decks (2010 and 2011) badly. A boss that plays weaker than the opponents before it gets another list of its time.
 
-### Ban lists (decided)
-A list for each checkpoint, including the three of Duel Monsters (the 2002 and 2003 lists, and April 2005 as now). A duel uses the list of the opponent's checkpoint, for both sides. The game names the cards to take out before it starts. Free Duel stays as it is. The lists have to be typed in from Yugipedia, one file each.
+### Ban lists (decided, built)
+| Checkpoint | Duel Monsters | GX | 5D's |
+|---|---|---|---|
+| 1 | December 2002 | April 2006 | March 2009 |
+| 2 | July 2003 | June 2007 | March 2010 |
+| 3 | October 2004 | May 2008 | March 2011 |
+
+- A duel uses the list of the opponent's checkpoint, for both sides. The opponent screen names it for each checkpoint and says which cards to take out. Deck construction checks the deck against the next duel's list, or any other reached. The Side Deck counts.
+- `npm run data` stops if a deck that isn't a boss's breaks its list. Bosses play their recorded decks.
+- The lists are in banlists.mjs, each with its Yugipedia page.
+- Starter decks are legal at the start and lose cards later (Dark Hole, Change of Heart and Monster Reborn among them).
+- Free Duel applies no list (proposed).
 
 ### Opponents
 15 an era, 5 a checkpoint. The fifth of a checkpoint is its boss. GX and 5D's get 5 new ones each; The Headmaster and The Night Printer stay the era bosses with new decks. Other decks use only cards out by their checkpoint, and every one is competent.
