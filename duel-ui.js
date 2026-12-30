@@ -35,6 +35,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
 
   const compact = matchMedia("(max-width: 899px), (max-height: 500px)"); // no room for card details: a tap opens them
   let view = null, prompt = null, selected = null, openPile = null, quitting = false, stuck = false, winReason = null, matchKill = false, skipWait = null;
+  let hurry = false; // the player is skipping ahead, until the game next needs them
   const log = [], seen = new Map(); // `seen`: cards in the opponent's hand that an effect has shown us
 
   const board = h("div.board"), hand = h("div.hand"), rivalHand = h("div.rival-hand"), info = h("section.info", { "aria-label": "Card details" });
@@ -377,6 +378,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
       const refused = ctx.retries ? "That choice isn't allowed. Try another. " : "";
       prompt = question(m, ctx, reply);
       if (!prompt) return resolve(automatic(m));
+      hurry = false; prompt.asked = performance.now();
       dropGhost();
       if (prompt.popup) { closeMenu(); selected = openPile = null; } // nothing chosen earlier may lie over the popup
       const message = prompt.message;
@@ -440,7 +442,8 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
         const buttons = [{ label: m.forced ? "Choose a card" : "Respond", main: m.forced, act: () => respond(cards) }];
         if (!m.forced) buttons.push({ label: "Don't respond", main: true, act: () => reply({ type: R.SELECT_CHAIN, index: null }) });
         const question = () => (m.forced ? "Choose which effect goes first." : `${lastEvent ? `${lastEvent}. ` : ""}Do you want to respond?`);
-        return { actions, buttons, popup: true, cards: [], lit: new Set(cards.map(cardKey)), message: () => (prompt.choosing ? "Choose a highlighted card." : question()) };
+        const pass = m.forced ? null : buttons[1].act;
+        return { actions, buttons, pass, popup: true, cards: [], lit: new Set(cards.map(cardKey)), message: () => (prompt.choosing ? "Choose a highlighted card." : question()) };
       }
       case M.SELECT_CARD: {
         const barred = plan?.attack && plan.target ? "That monster can't be attacked now. " : ""; // dropped onto it, but an effect protects it
@@ -503,7 +506,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
   let lastEvent = "", source = ""; // `source`: the card whose effect is being used
   const say = (line, cls = "") => { log.push(line); lastEvent = line; history.append(h("li", { class: cls }, line)); history.scrollTop = history.scrollHeight; };
   const wait = (ms) => new Promise((done) => {
-    const t = setTimeout(done, ms * (settings.fast ? 0.35 : 1));
+    const t = setTimeout(done, hurry ? Math.min(ms, 80) : ms * (settings.fast ? 0.35 : 1));
     skipWait = () => { clearTimeout(t); done(); };
   });
   async function announce(line, code, ms) {
@@ -518,7 +521,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     banner.style.setProperty("--ms", `${ms}ms`);
     banner.replaceChildren(h("span.box", {}, h("b", {}, title), h("small", {}, small)));
     banner.hidden = false;
-    await new Promise((done) => { const t = setTimeout(done, ms); skipWait = () => { clearTimeout(t); done(); }; });
+    await new Promise((done) => { const t = setTimeout(done, hurry ? 80 : ms); skipWait = () => { clearTimeout(t); done(); }; });
     banner.hidden = true;
   }
   let turnMine = false, shownPhase = 0;
@@ -536,6 +539,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
   // Someone shows cards: put them on the table until the player has read them.
   const reveal = (cards, line) => new Promise((resolve) => {
     const strip = cards.map((c, i) => ({ ...c, sequence: 100 + i, position: Pos.FACEUP_ATTACK }));
+    hurry = false;
     prompt = { strip, message: () => line, buttons: [{ label: "Continue", main: true, act: () => { prompt = null; draw(); resolve(); } }] };
     draw();
   });
@@ -625,11 +629,21 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
   const duel = hostDuel({ data, decks, human: me, ask, onEvents, onStuck: (value) => { stuck = value; if (value) drawPrompts(); else draw(); } });
   // Escape and the right button back out of what the player has begun: a drag, a chosen card, an open pile.
   const backOut = () => {
-    if (!document.querySelector("dialog[open]") && (drag?.moving || selected || openPile || compact.matches && !info.classList.contains("empty"))) { cancelDrag(); unselect(); }
+    if (!(drag?.moving || selected || openPile || compact.matches && !info.classList.contains("empty"))) return false;
+    cancelDrag(); unselect();
+    return true;
   };
-  const keys = (e) => { if (e.key === "Escape") backOut(); };
+  const keys = (e) => { if (e.key === "Escape" && !document.querySelector("dialog[open]")) backOut(); };
+  // With nothing to back out of, the right button says "Don't respond", or hurries along what is playing. A question
+  // that has only just appeared isn't declined, so that clicking to hurry can't pass it by.
+  const rightButton = () => {
+    if (document.querySelector("dialog[open]") || backOut()) return;
+    if (!prompt) { hurry = true; skipWait?.(); }
+    else if (prompt.choosing || prompt.hidden) peek(false);
+    else if (prompt.pass && performance.now() - prompt.asked > 500) prompt.pass();
+  };
   const on = (type, f, options = {}) => window.addEventListener(type, f, { signal: listening.signal, ...options });
-  on("keydown", keys); on("contextmenu", rightClick(backOut)); on("pointerdown", press); on("pointermove", move); on("pointerup", release); on("pointercancel", () => cancelDrag()); on("blur", () => cancelDrag()); on("resize", placeNear);
+  on("keydown", keys); on("contextmenu", rightClick(rightButton)); on("pointerdown", press); on("pointermove", move); on("pointerup", release); on("pointercancel", () => cancelDrag()); on("blur", () => cancelDrag()); on("resize", placeNear);
   on("beforeunload", (e) => { e.preventDefault(); e.returnValue = ""; }); // a duel in progress is lost if the page goes on("scroll", placeNear, { capture: true });
   on("click", (e) => { if (swallow) { swallow = false; e.stopPropagation(); e.preventDefault(); } }, { capture: true });
   try {

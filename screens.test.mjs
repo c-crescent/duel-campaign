@@ -333,6 +333,16 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     await page.locator(".near").getByRole("button", { name: /^Activate/ }).first().waitFor();
     await press(page, "Show the question");
     assert.equal(await box.count(), 1, "the choice can still be taken back");
+    if (!options.hasTouch) { // the right button: back to the question, then "Don't respond"
+      const log = () => page.locator(".story .log li").count(), before = await log();
+      await respond.click();
+      await page.locator(".phases p").click({ button: "right" }); // lets go of the chosen card, if there is one
+      if (!await box.count()) await page.locator(".phases p").click({ button: "right" });
+      assert.equal(await box.count(), 1, "back to the question");
+      await page.waitForTimeout(600);
+      await page.locator(".phases p").click({ button: "right" });
+      await page.waitForFunction((n) => !document.querySelector(".ask .box") || document.querySelectorAll(".story .log li").length > n, before);
+    }
     assert.deepEqual(errors, []);
   });
 
