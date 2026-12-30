@@ -30,6 +30,8 @@ All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,21
 - Single-player only. Open source is fine. No plans to charge.
 - The boss at the end of an era is beaten in a best-of-three match (30 December 2026).
 - Duel Monsters has checkpoints, each ending in a mini-boss who is beaten best-of-three and plays a tournament deck of that time (30 December 2026).
+- Bosses play their tournament decks as recorded, even over the April 2005 limits. Ban lists are to be enforced later (30 December 2026).
+- 0.4 also rebuilds the other 17 Duel Monsters decks, makes the CPU smarter and fixes the engine crash. The reward target stays at about 300 wins to own every card (30 December 2026).
 - Semi-adventure structure: starter decks, packs, CPU ladder, collection.
 - Three eras, ending with 5D's at YF01 (Dark Highlander, 5D's manga vol. 1, North America, 5 July 2011).
 - Every unique card released in the TCG before YF01 must be available in the game, not only booster cards (29 December 2026). card-pool.csv is the checklist.
@@ -177,7 +179,7 @@ In 1,200 more duels, when both sides had a monster to choose, the CPU used Castl
 
 A boss opens once the other opponents of its checkpoint are beaten, and the next checkpoint opens once the boss is (proposed). Invasion of Chaos moves from 12 opponents beaten to 14, so it arrives with checkpoint 3 (proposed).
 
-### Boss decks (proposed)
+### Boss decks (decided)
 All cards in these three lists are in the game.
 
 | Boss | Deck | Cards | Source and how far to trust it |
@@ -188,7 +190,7 @@ All cards in these three lists are in the game.
 
 A win against a 2002 local list says more about its time than its strength. Another candidate is a list that [won a 24-player shop tournament in November 2002](https://www.pojo.com/yu-gi-oh/KillerDecks/2002/November2002/dg-25/Yu-Gi-Oh%20Tournament%20Report..htm), which plays Black Luster Soldier's Ritual but is loosely written.
 
-- **Limits:** the game uses the April 2005 list, which these decks predate. The 2003 deck has 3 Mystical Space Typhoon and the 2005 deck 3 D.D. Warrior Lady, both limited to 1 here. Proposal: bosses play their decks as recorded, and the player keeps the April 2005 list.
+- **Limits:** the game uses the April 2005 list, which these decks predate. The 2003 deck has 3 Mystical Space Typhoon and the 2005 deck 3 D.D. Warrior Lady, both limited to 1 here. Bosses play their decks as recorded and the player keeps the April 2005 list, for now. Later: a ban list for each checkpoint.
 - **Size:** the build accepts exactly 40 cards. Bosses need 40 to 60.
 - **The CPU:** it may not pilot these well. Magical Scientist, Painful Choice and Yata-Garasu depend on planning. Each list is measured with the CPU playing it before the ladder order and rewards are set.
 
@@ -203,11 +205,11 @@ To build:
 
 The GX and 5D's era bosses (The Headmaster and The Night Printer) get matches too. Their Side Decks are written by hand.
 
-### Other work (proposed)
+### Other work (decided)
 - Rebuild the other 17 decks so that each uses only cards out at its checkpoint. Some early ones use Fusion or Ritual Monsters, which no Duel Monsters opponent has today.
 - A smarter CPU (deeper strategy was moved to 0.4).
 - Find the cause of the crash seen in 1 of 20,000 random duels.
-- A playthrough by the owner, then tune difficulty and rewards. The reward target of about 300 wins to own every card is still unconfirmed.
+- A playthrough by the owner, then tune difficulty and rewards, keeping about 300 wins to own every card.
 
 Left for later: more animations (attack, Tribute, discard).
 
@@ -271,7 +273,7 @@ Each can be a separate chat in this project. Start it with: "Read PLAN.md and RE
 
 ## Risks and open questions
 - **Ladder order:** within each chapter, opponents are ordered by how often each beats the others with the CPU playing both sides: 2% (Pim) to about 80% in Duel Monsters, 26% to 80% in GX and 32% to 77% in 5D's. That says nothing about how hard they are against a player's deck.
-- **Rewards (29 December 2026, a working assumption):** set for the proposed target of about 300 wins to own every card: first wins pay 400 to 6,000 DP, repeat wins 150 to 1,125, a loss 100. `npm test` plays the economy through without duels, counting every duel as won, and gets there in 304 wins (it fails outside 250 to 400). Half of all cards arrive in about the first 30 wins and 90% in about 180.
+- **Rewards (29 December 2026, a working assumption):** set for the target of about 300 wins to own every card: first wins pay 400 to 6,000 DP, repeat wins 150 to 1,125, a loss 100. `npm test` plays the economy through without duels, counting every duel as won, and gets there in 304 wins (it fails outside 250 to 400). Half of all cards arrive in about the first 30 wins and 90% in about 180.
 - **Cards outside boosters (29 December 2026, a working assumption):** of the Duel Monsters cards, 151 are in no booster or starter deck the game sells. Every win gives one tournament card (68). A first win over an opponent gives 3 promo cards (50), and beating The Founder gives the rest and the 2 prize cards. A special pack of 3 cards you lack, for 100 DP after 4 opponents, holds the 31 reprint-set and deck cards. This replaces buying whole decks and tournament packs from the table above. None of these can be bought singly. GX and 5D's work the same way: each opponent hands out their own era's cards, each era has its own special pack (176 and 401 cards), and its last opponent gives its prize cards. Dark Highlander comes from the last opponent of all.
 - **GX and 5D's in the campaign (29 December 2026, a working assumption):** an era opens when every opponent before it is beaten. Its boosters open two or three at a time, as in Duel Monsters. There are no GX or 5D's starter decks to choose; a player carries their deck on. The 40 decks were written by hand and have not been played by a person. Filling the 5D's special pack alone takes about 13,400 DP.
 - **Difficulty:** a simulated player with simple deck building, played by the CPU, got through 20 to 36 of the 40 opponents in 500 duels and won fewer than 1 in 10. A person builds and plays better than that, so how hard the ladder is can only be settled by real play.
@@ -280,4 +282,4 @@ Each can be a separate chat in this project. Start it with: "Read PLAN.md and RE
 - **Card wording by era:** default scripts use modern errata. Only some cards have period versions (about 190 Goat, 69 Pre-Errata overall), so eras 2 and 3 will not be perfectly period-accurate.
 - **Rights:** the project is unofficial and uses Konami's names, art and text. Free and open source does not remove that risk.
 - **Hosting:** GitHub Pages at https://c-crescent.github.io/duel-campaign/. `.github/workflows/pages.yml` tests, builds and publishes every push to `main`. The site is public. data.json is committed, so builds don't download card sources and card versions stay fixed until someone runs `npm run data`.
-- **Owner to decide:** the grind target (proposed: about 300 wins, which the rewards are now set for). The other assumptions above stand unless the owner changes them.
+- The grind target is about 300 wins (30 December 2026). The other assumptions above stand unless the owner changes them.
