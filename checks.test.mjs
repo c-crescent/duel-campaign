@@ -265,7 +265,9 @@ test("every starter and opponent deck is legal", () => {
   for (const starter of data.starters) { const s = C.newSave(data, starter); assert.deepEqual(C.deckProblems(data, s), []); }
   for (const o of data.opponents) {
     const owned = {}; for (const c of [...o.deck.main, ...o.deck.extra]) owned[c] = 3;
-    assert.deepEqual(C.deckProblems(data, { owned }, o.deck), [], o.name);
+    // A boss plays a tournament deck as recorded, over the April 2005 limits (build-data.mjs holds it to 3 copies).
+    const problems = C.deckProblems(data, { owned }, o.deck).filter((p) => !o.bestOf || !/limit is/.test(p));
+    assert.deepEqual(problems, [], o.name);
   }
 });
 
@@ -361,6 +363,20 @@ test("every card can be had in the campaign, each era from its own opponents", (
   assert.equal(C.progress(data, s).total, 1620 + 1217 + 1678);
 });
 
+test("each Duel Monsters checkpoint ends in a boss, and earlier decks use only cards out by then", () => {
+  const era = data.opponents.filter((o) => o.era === 1), bosses = era.filter((o) => o.bestOf);
+  assert.deepEqual(bosses.map((o) => era.indexOf(o) + 1), [8, 14, 20]);
+  for (const boss of bosses) assert.equal(era.filter((o) => o.tier === boss.tier).length, 1, `${boss.name} opens alone`);
+  // The boosters and starter decks of 2002, then those of 2003. From 2004 every Duel Monsters card is allowed.
+  const codes = (list) => data.packs.filter((p) => list.includes(p.code)).map((p) => p.set);
+  const first = [...codes(["LOB", "MRD", "MRL", "PSV"]), "Starter Deck: Yugi", "Starter Deck: Kaiba"];
+  const second = [...first, ...codes(["LON", "LOD", "PGD", "MFC", "DCR"]), "Starter Deck: Joey", "Starter Deck: Pegasus"];
+  for (const [sets, from, to] of [[first, 0, 7], [second, 8, 13]]) {
+    const out = new Set(sets.flatMap((set) => data.sets[set].map((c) => c.id)));
+    for (const o of era.slice(from, to)) assert.deepEqual(o.deck.main.filter((c) => !out.has(c)).map((c) => data.cards[c].name), [], o.name);
+  }
+});
+
 test("deck problems name what is wrong", () => {
   const s = rich(), [first] = s.deck.main;
   assert.match(C.deckProblems(data, s, { main: s.deck.main.slice(0, 39), extra: [] })[0], /Add 1 more card /);
@@ -384,6 +400,30 @@ test("a save survives a round trip, and damaged ones are refused", () => {
   const damage = (f) => { const x = structuredClone(s); f(x); return JSON.stringify(x); };
   for (const text of ["null", "{}", "not json", damage((x) => { x.version = 2; }), damage((x) => { x.dp = "lots"; }), damage((x) => { delete x.deck; }), damage((x) => { x.owned[1] = 1; }), damage((x) => { x.deck.main.push(1); })])
     assert.throws(() => C.parseSave(data, text));
+});
+
+test("a match is won with two games, and a drawn or broken game counts for neither", () => {
+  const m = C.newMatch(3);
+  assert.deepEqual([C.recordGame(m, "loss").winner, C.whoChooses(m)], [null, "you"]);
+  assert.deepEqual([C.recordGame(m, "draw").wins, C.whoChooses(m)], [[0, 1], undefined]);
+  assert.deepEqual([C.recordGame(m, "stuck").wins, m.winner], [[0, 1], null]);
+  assert.deepEqual([C.recordGame(m, "win").winner, C.whoChooses(m), m.game], [null, false, 5]);
+  assert.equal(C.recordGame(m, "win").winner, "win");
+  assert.equal(C.recordGame(C.newMatch(3), "loss", true).winner, "loss", "a card that wins the match does so at once");
+});
+
+test("side decking moves cards to and from the Side Deck, and a boss's swap leaves its deck's sizes alone", () => {
+  const fusion = id("Flame Swordsman"), deck = { main: [id("Mystical Elf"), id("Raigeki")], extra: [fusion], side: [id("Dark Hole")] };
+  const out = C.moveSide(data, deck, "extra", fusion);
+  assert.deepEqual([out.extra, out.side, C.sideBalance(deck, out)], [[], [id("Dark Hole"), fusion], { main: 0, extra: -1 }]);
+  assert.deepEqual(C.moveSide(data, out, "side", fusion).extra, [fusion], "a Fusion Monster goes back to the Extra Deck");
+  assert.equal(deck.side.length, 1, "the deck it came from is left alone");
+  for (const o of data.opponents.filter((x) => x.swap)) {
+    const sided = C.swapSide(data, { ...o.deck, side: o.side }, o.swap);
+    assert.deepEqual(C.sideBalance(o.deck, sided), { main: 0, extra: 0 }, o.name);
+    assert.notDeepEqual(sided.main, o.deck.main, o.name);
+  }
+  for (const name of ["The Headmaster", "The Night Printer"]) assert.equal(data.opponents.find((o) => o.name === name).bestOf, 3, name);
 });
 
 test("storage holds the copies outside the deck, filtered and sorted; the Side Deck counts towards the limit", () => {

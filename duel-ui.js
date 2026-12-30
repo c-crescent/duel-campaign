@@ -18,8 +18,10 @@ const sum = (list) => list.reduce((a, b) => a + b, 0);
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 // Resolves to { result: "win" | "loss" | "draw" | "quit" | "stuck" | "blocked" | "error", turns, lp, reason, stopped, record, detail }.
-export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
-  const me = Math.random() < 0.5 ? 0 : 1;       // the engine always lets player 0 go first
+// `first` says whether the player goes first, and is left out to let chance decide. `match` is the score of a
+// match, as it stands before this game.
+export async function playDuel({ root, data, you, cpu, settings, openMenu, first, match }) {
+  const me = (first ?? Math.random() < 0.5) ? 0 : 1; // the engine always lets player 0 go first
   const nameOf = (c) => (c?.code ? data.cards[c.code]?.name ?? "a card" : "a face-down card");
   const who = (p) => (p === me ? "You" : cpu.name);
   const verb = (p, you_, they) => (p === me ? `You ${you_}` : `${cpu.name} ${they}`);
@@ -31,7 +33,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
   };
 
   const compact = matchMedia("(max-width: 899px), (max-height: 500px)"); // no room for card details: a tap opens them
-  let view = null, prompt = null, selected = null, openPile = null, quitting = false, stuck = false, winReason = null, skipWait = null;
+  let view = null, prompt = null, selected = null, openPile = null, quitting = false, stuck = false, winReason = null, matchKill = false, skipWait = null;
   const log = [], seen = new Map(); // `seen`: cards in the opponent's hand that an effect has shown us
 
   const board = h("div.board"), hand = h("div.hand"), rivalHand = h("div.rival-hand"), info = h("section.info", { "aria-label": "Card details" });
@@ -45,7 +47,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
   const near = h("div.near.drop-menu", { role: "group", "aria-label": "Choices for this card" }); // buttons that belong to one card, shown beside it
   const screen = h("main.duel", {},
     info,
-    h("div.table", {}, h("header.top", {}, h("h1", {}, `${you.name} against ${cpu.name}`), h("button.plain", { type: "button", id: "menu", onclick: () => openMenu({ log, surrender, record: duel.record }) }, "Menu")),
+    h("div.table", {}, h("header.top", {}, h("h1", {}, `${you.name} against ${cpu.name}${match ? `. Game ${match.game}, ${match.wins[0]} to ${match.wins[1]}` : ""}`), h("button.plain", { type: "button", id: "menu", onclick: () => openMenu({ log, surrender, match, record: duel.record }) }, "Menu")),
       h("div.arena", {}, seats[0], rivalHand, callout, bar, board, seats[1], phases, popup, banner), status), hand, h("aside.story", {}, h("h2.log-title", {}, "Duel log"), history), near, stage.layer);
   root.replaceChildren(screen);
 
@@ -591,6 +593,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
           await reveal(shown, `${shown[0].controller === me ? "Your" : `${cpu.name}'s`} ${plural(shown.length, "card")} revealed`); break;
         }
         case M.WIN: winReason = m.reason; break;
+        case M.MATCH_KILL: matchKill = true; break;
       }
     }
   }
@@ -615,7 +618,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
     if (!r) return { result: left, turns: view?.turn ?? 0, record: duel.record };
     if (r.problems.length) console.warn("Engine reported:", r.problems);
     const result = r.winner === me ? "win" : r.winner === 1 - me ? "loss" : r.winner === null ? "error" : "draw";
-    return { result, turns: r.turns, lp: [r.lp[me], r.lp[1 - me]], reason: winReason, stopped: r.stopped, record: duel.record };
+    return { result, turns: r.turns, lp: [r.lp[me], r.lp[1 - me]], reason: winReason, matchKill, stopped: r.stopped, record: duel.record };
   } catch (e) {
     console.error(e);
     return { result: e.blocked ? "blocked" : "error", detail: e.message, record: duel.record };

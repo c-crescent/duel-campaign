@@ -31,6 +31,7 @@ All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,21
 - The boss at the end of an era is beaten in a best-of-three match (30 December 2026).
 - Duel Monsters has checkpoints, each ending in a mini-boss who is beaten best-of-three and plays a tournament deck of that time (30 December 2026).
 - Bosses play their tournament decks as recorded, even over the April 2005 limits. Ban lists are to be enforced later (30 December 2026).
+- The CPU's strength comes from the deck lists, not from how it plays. Every opponent is at least competent (30 December 2026).
 - 0.4 also rebuilds the other 17 Duel Monsters decks, makes the CPU smarter and fixes the engine crash. The reward target stays at about 300 wins to own every card (30 December 2026).
 - Semi-adventure structure: starter decks, packs, CPU ladder, collection.
 - Three eras, ending with 5D's at YF01 (Dark Highlander, 5D's manga vol. 1, North America, 5 July 2011).
@@ -67,6 +68,7 @@ All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,21
 - The game is called "Last Draw" (the owner, 30 December 2026). The repository and its address keep their names. The title is one line inside the striped strip at the top.
 - Dropdowns and checkboxes are drawn by the game, never the browser's own. Deck construction's buttons are -1, +1 (deck) and +1 (Side Deck, amber), in that order (30 December 2026).
 - Buying packs (30 December 2026): the shop's button says Buy and asks how many, 1 by default, up to what the player can pay for. Pack results show each card once, with copies badged bottom left, its rarity as a badge bottom right, and a light sparkle on new cards, with no text under the cards.
+- Boss matches (built for 0.4): a boss with `bestOf: 3` is beaten over a match, and the Side Deck is used between its games. A drawn or broken game counts for neither side. Chance decides the first game; after that the loser chooses, and the CPU always chooses to go first. DP and rewards are paid once, for the match. A card that wins the Match ends it. Giving up or leaving ends the match with no result, and a match isn't kept over a reload. The CPU makes its boss's hand-written swap from game 2 on. Free duels stay single games.
 - The shop and the opponent list have a tab for each era (29 December 2026). Tabs stay put; only the list under them scrolls.
 
 ## Scope
@@ -177,7 +179,9 @@ In 1,200 more duels, when both sides had a monster to choose, the CPU used Castl
 | 2. 2003 | LON LOD PGD MFC DCR | 9 to 14 | 14, now Madame Oriel |
 | 3. 2004 to March 2005 | IOC AST SOD RDS FET | 15 to 20 | 20, The Founder, who is also the era boss |
 
-A boss opens once the other opponents of its checkpoint are beaten, and the next checkpoint opens once the boss is (proposed). Invasion of Chaos moves from 12 opponents beaten to 14, so it arrives with checkpoint 3 (proposed).
+A boss opens once the other opponents of its checkpoint are beaten, and the next checkpoint opens once the boss is. Invasion of Chaos opens after 14 opponents, so it arrives with checkpoint 3.
+
+Before checkpoint 2 ends, a deck that is not a boss's uses only cards from the boosters and starter decks out by its checkpoint (checked by `npm test`). Ash and Ember, Vesper and Professor Cog use Fusion Summons, and Captain Brine a Ritual.
 
 ### Boss decks (decided)
 All cards in these three lists are in the game.
@@ -187,6 +191,8 @@ All cards in these three lists are in the game.
 | 2002 | Beatdown and flip monsters by "Azn2002", 3rd of about 30, unsanctioned shop tournament, Kirkland, Washington, 14 December 2002 | 45, no Side Deck | [Pojo tournament report](https://www.pojo.com/yu-gi-oh/KillerDecks/2002/Dec2002/yugi-kdr-16/Tournament%20Report%20Dec.%2014%202002%20Kirkland%20Sportscards.htm). The weakest source: no list from a large TCG event of 2002 was found |
 | 2003 | Ng Yu Leung, winner of the World Championship, New York, 10 August 2003 | 41 + 15 | [Konami's card database](https://www.db.yugioh-card.com/yugiohdb/member_deck.action?cgid=f0c55c298e3a0a11f765b703bd233848&dno=8&request_locale=en). Official. Played before Magician's Force and Dark Crisis came out |
 | 2005 | Patrick Smith, winner of Shonen Jump Championship Columbus, February 2005, 723 players | 39 + 15 | [Yugioh Top Decks](https://yugiohtopdecks.com/deck/3160). A fan archive, and it records one card short. Add Mirror Force to make 40 (our choice) |
+
+The Side Decks and swaps for the 2002 boss, and the swaps for the other two, are our own.
 
 A win against a 2002 local list says more about its time than its strength. Another candidate is a list that [won a 24-player shop tournament in November 2002](https://www.pojo.com/yu-gi-oh/KillerDecks/2002/November2002/dg-25/Yu-Gi-Oh%20Tournament%20Report..htm), which plays Black Luster Soldier's Ritual but is loosely written.
 
@@ -212,6 +218,16 @@ The GX and 5D's era bosses (The Headmaster and The Night Printer) get matches to
 - A playthrough by the owner, then tune difficulty and rewards, keeping about 300 wins to own every card.
 
 Left for later: more animations (attack, Tribute, discard).
+
+### Measured, 30 December 2026
+Every opponent at full skill, with the CPU of 0.3 on both sides. "Starters" is how often the opponent beats an unchanged starter deck (300 duels each); a person should do better than the CPU does.
+
+| Opponent | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 (boss) | 9 to 13 | 14 (boss) | 15 to 19 | 20 (boss) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Beats starters | 40% | 40% | 50% | 71% | 67% | 73% | 70% | 87% | 89 to 94% | 90% | 93 to 97% | 86% |
+| Beats the other 19 | 9% | 13% | 18% | 30% | 32% | 33% | 31% | 47% | 51 to 68% | 64% | 68 to 82% | 54% |
+
+The Founder's real deck is weaker in the CPU's hands than some decks before it (The Juggler wins 82% against the others). Measure again with the smarter CPU. Its Magical Scientist can't work, because the record lists no Fusion Deck.
 
 ### Order
 1. Matches and side decking.
@@ -272,13 +288,13 @@ Each can be a separate chat in this project. Start it with: "Read PLAN.md and RE
 4. Log decisions and status changes here.
 
 ## Risks and open questions
-- **Ladder order:** within each chapter, opponents are ordered by how often each beats the others with the CPU playing both sides: 2% (Pim) to about 80% in Duel Monsters, 26% to 80% in GX and 32% to 77% in 5D's. That says nothing about how hard they are against a player's deck.
+- **Ladder order:** opponents are ordered by how often each beats the others with the CPU playing both sides (Duel Monsters: see 0.4 plan), 26% to 80% in GX and 32% to 77% in 5D's. That says nothing about how hard they are against a player's deck.
 - **Rewards (29 December 2026, a working assumption):** set for the target of about 300 wins to own every card: first wins pay 400 to 6,000 DP, repeat wins 150 to 1,125, a loss 100. `npm test` plays the economy through without duels, counting every duel as won, and gets there in 304 wins (it fails outside 250 to 400). Half of all cards arrive in about the first 30 wins and 90% in about 180.
 - **Cards outside boosters (29 December 2026, a working assumption):** of the Duel Monsters cards, 151 are in no booster or starter deck the game sells. Every win gives one tournament card (68). A first win over an opponent gives 3 promo cards (50), and beating The Founder gives the rest and the 2 prize cards. A special pack of 3 cards you lack, for 100 DP after 4 opponents, holds the 31 reprint-set and deck cards. This replaces buying whole decks and tournament packs from the table above. None of these can be bought singly. GX and 5D's work the same way: each opponent hands out their own era's cards, each era has its own special pack (176 and 401 cards), and its last opponent gives its prize cards. Dark Highlander comes from the last opponent of all.
 - **GX and 5D's in the campaign (29 December 2026, a working assumption):** an era opens when every opponent before it is beaten. Its boosters open two or three at a time, as in Duel Monsters. There are no GX or 5D's starter decks to choose; a player carries their deck on. The 40 decks were written by hand and have not been played by a person. Filling the 5D's special pack alone takes about 13,400 DP.
 - **Difficulty:** a simulated player with simple deck building, played by the CPU, got through 20 to 36 of the 40 opponents in 500 duels and won fewer than 1 in 10. A person builds and plays better than that, so how hard the ladder is can only be settled by real play.
 - **CPU quality:** hundreds of era 2 and 3 cards only work in combos. The CPU is the part of the road map most likely to take longer than planned.
-- **Difficulty jump:** a bot with an unmodified starter beats opponents 1 and 2 about 82% and 50% of the time, then 14 to 20% for 3 and 4. Upgrades should help, but this is unmeasured.
+- **Difficulty curve:** it now comes from the deck lists alone. The first opponents beat an unchanged starter about 40% of the time (measured with the CPU); real play decides whether that is right.
 - **Card wording by era:** default scripts use modern errata. Only some cards have period versions (about 190 Goat, 69 Pre-Errata overall), so eras 2 and 3 will not be perfectly period-accurate.
 - **Rights:** the project is unofficial and uses Konami's names, art and text. Free and open source does not remove that risk.
 - **Hosting:** GitHub Pages at https://c-crescent.github.io/duel-campaign/. `.github/workflows/pages.yml` tests, builds and publishes every push to `main`. The site is public. data.json is committed, so builds don't download card sources and card versions stay fixed until someone runs `npm run data`.

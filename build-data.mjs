@@ -114,7 +114,18 @@ const outOpponents = opponents.map((o) => {
   if (main.length < 40 || main.length > (o.bestOf ? 60 : 40)) throw new Error(`${o.name}: ${main.length} cards, expected 40`);
   if (extra.length > 15) throw new Error(`${o.name}: ${extra.length} Extra Deck cards`);
   if (main.some((id) => cards[id].type & 0x2040) || extra.some((id) => !(cards[id].type & 0x2040))) throw new Error(`${o.name}: a card is in the wrong deck`);
-  return { ...o, era: o.tier >= 16 ? 3 : o.tier >= 11 ? 2 : 1, extra: undefined, deck: { main, extra } };
+  // A boss is beaten over a match, and may hold a Side Deck with a swap to make after the first game.
+  if (o.bestOf !== undefined && o.bestOf !== 3) throw new Error(`${o.name}: bestOf is ${o.bestOf}, expected 3 or nothing`);
+  if ((o.side || o.swap) && !o.bestOf) throw new Error(`${o.name}: only a match has a Side Deck`);
+  const side = read(o.side), swap = o.swap && { out: read(o.swap.out), in: read(o.swap.in) };
+  if (side.length > 15) throw new Error(`${o.name}: ${side.length} Side Deck cards`);
+  if (swap) {
+    const has = (list, taken) => taken.every((id) => taken.filter((x) => x === id).length <= list.filter((x) => x === id).length);
+    const extras = (list) => list.filter((id) => cards[id].type & 0x2040).length;
+    if (!has([...main, ...extra], swap.out) || !has(side, swap.in)) throw new Error(`${o.name}: the swap takes cards that aren't there`);
+    if (swap.out.length !== swap.in.length || extras(swap.out) !== extras(swap.in)) throw new Error(`${o.name}: the swap isn't one for one`);
+  }
+  return { ...o, era: o.tier >= 16 ? 3 : o.tier >= 11 ? 2 : 1, extra: undefined, side: o.side && side, swap, deck: { main, extra } };
 });
 for (const f of readdirSync(".sources/scripts")) if (f.endsWith(".lua")) scripts[f] = readFileSync(`.sources/scripts/${f}`, "utf8");
 // Download the scripts of the cards in the game, and no others. Period versions are preferred over current ones.
