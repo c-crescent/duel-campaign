@@ -74,6 +74,15 @@ export function randomDeck(data, era, rand) {
   return { main, extra };
 }
 export const isExtra = (data, id) => (data.cards[id].type & (0x40 | 0x2000)) !== 0; // Fusion and Synchro Monsters
+// How many cards of each super type a list holds. A Fusion or Synchro Monster counts as that, not as a Monster.
+export function typeCounts(data, ids) {
+  const counts = { monster: 0, spell: 0, trap: 0, fusion: 0, synchro: 0 };
+  for (const id of ids) {
+    const type = data.cards[id].type;
+    counts[type & 2 ? "spell" : type & 4 ? "trap" : type & 0x40 ? "fusion" : type & 0x2000 ? "synchro" : "monster"]++;
+  }
+  return counts;
+}
 export const beaten = (data, s) => data.opponents.filter((o) => s.wins[o.id]).length;
 // The ladder can change between versions, so a save may hold wins over later opponents and none over some before them.
 // What it had reached stays open: every tier up to the furthest one beaten, and everything up to a beaten boss counts
