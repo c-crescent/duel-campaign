@@ -166,9 +166,32 @@ input[type=search]::-webkit-search-cancel-button { appearance: none; width: 14px
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; } .filters input { flex: 1; }
 .cards.list { display: grid; grid-template-columns: repeat(auto-fill, 84px); grid-auto-rows: max-content; align-content: start; justify-content: start; padding: 4px; }
 .cards li { display: grid; justify-items: center; align-content: start; gap: 3px; }
-.note { font-size: 13px; line-height: 1.1; text-align: center; color: var(--soft); } .cards li.new .note { color: var(--go); font-weight: 700; }
+.note { font-size: 13px; line-height: 1.1; text-align: center; color: var(--soft); }
 .cards li.missing .face { filter: grayscale(1) brightness(.5); }
 .copies { position: absolute; left: 3px; bottom: 3px; min-width: 20px; padding: 0 5px; border: 1px solid var(--pale); border-radius: 10px; background: var(--shadow); color: var(--ink); font: 700 13px/18px var(--display); text-align: center; pointer-events: none; }
+/* Rarity, bottom right: a stamp that gets brighter the rarer the card. */
+.rarity { position: absolute; right: 3px; bottom: 3px; padding: 1px; background: #0b0d10; clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 50%, calc(100% - 6px) 100%, 6px 100%, 0 50%); pointer-events: none; }
+.rarity b { display: block; min-width: 24px; padding: 0 6px; clip-path: inherit; font: 700 11px/18px var(--display); text-align: center; color: var(--shadow); background: var(--shine); }
+.rarity.common { --shine: #8b949d; }
+.rarity.rare { --shine: linear-gradient(160deg, #fff, #9fb8c8 55%, #e4eef3); }
+.rarity.super { --shine: linear-gradient(160deg, #c9fff0, #16d3a0 60%, #8ff0d5); }
+.rarity.ultra { --shine: linear-gradient(160deg, #fff3c2, #f0b44c 55%, #ffe08a); }
+.rarity.secret { --shine: linear-gradient(120deg, #ff9ecb, #ffe38a 30%, #93f5c9 55%, #8fd0ff 75%, #d3a6ff); }
+/* A card the player didn't have twinkles. */
+.sparkle { position: absolute; inset: 0; pointer-events: none; }
+.sparkle i { position: absolute; width: 14px; height: 14px; background: #fff; filter: drop-shadow(0 0 3px #fff6b0); clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%); animation: twinkle 2.4s ease-in-out var(--late, 0s) infinite both; }
+.sparkle i:nth-child(1) { left: 6%; top: 8%; }
+.sparkle i:nth-child(2) { right: 4%; top: 38%; width: 11px; height: 11px; --late: .8s; }
+.sparkle i:nth-child(3) { left: 16%; top: 62%; width: 9px; height: 9px; --late: 1.6s; }
+/* Neighbouring cards twinkle at different moments. */
+.cards li:nth-child(3n + 2) .sparkle { translate: 0 6%; } .cards li:nth-child(3n + 2) .sparkle i { animation-delay: calc(var(--late, 0s) - 1.1s); }
+.cards li:nth-child(3n) .sparkle { translate: 0 -3%; } .cards li:nth-child(3n) .sparkle i { animation-delay: calc(var(--late, 0s) - 1.7s); }
+@keyframes twinkle { 0%, 60%, 100% { opacity: 0; scale: .3; } 30% { opacity: 1; scale: 1; } }
+.quantity { display: flex; flex-direction: column; gap: 10px; }
+.quantity input { appearance: textfield; min-height: 44px; width: 100%; padding: 6px 12px; border: 1px solid var(--line); border-radius: 0; background: var(--felt); color: var(--ink); font-size: 20px; }
+.quantity input::-webkit-inner-spin-button { appearance: none; }
+.quantity input:focus-visible { outline: none; border-color: var(--go); }
+.quantity input:invalid { border-color: var(--warn); }
 .browse { overflow: hidden; display: grid; grid-template: minmax(0, 1fr) / clamp(160px, 24%, 280px) minmax(0, 1fr); gap: 12px; }
 .read-card { --w: clamp(72px, 16dvh, 130px); display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; padding: 10px; background: var(--felt); }
 .read-card .picture { align-self: center; flex: none; }
@@ -400,4 +423,4 @@ dialog .log { max-height: 34dvh; }
   .tabs button, .head-row { min-height: 30px; font-size: 13px; } .search-row :is(input, .act) { min-height: 34px; padding-block: 2px; }
   .builder .count, .builder .read-card .picture { display: none; } .more.open { --under: 72px; }
 }
-@media (prefers-reduced-motion: reduce) { .lp em, .panel.enter, .card-panel, .banner { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .lp em, .panel.enter, .card-panel, .banner { animation: none; } .sparkle i { animation: none; } }

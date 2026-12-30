@@ -68,6 +68,29 @@ export function openPack(data, s, pack, rand) {
     return { id: c.id, tier: tierOf(c.rarity), isNew };
   });
 }
+// How many of a pack the player can buy now. A special pack also runs out of cards.
+export function packsAffordable(data, s, pack) {
+  const n = Math.floor(s.dp / PACK_PRICE);
+  if (pack.code) return packOpen(data, s, pack) ? n : 0;
+  const left = data.extras[pack.era].special.filter((id) => !s.owned[id]).length;
+  return specialOpen(data, s, pack.era) ? Math.min(n, Math.ceil(left / SPECIAL_SIZE)) : 0;
+}
+// Opens several packs at once. Each card comes back once, with how many copies of it turned up.
+// Special pack cards have no rarity. Returns null, and buys nothing, if the player can't have that many.
+export function buyPacks(data, s, pack, count, rand) {
+  if (!Number.isInteger(count) || count < 1 || count > packsAffordable(data, s, pack)) return null;
+  const got = new Map();
+  for (let i = 0; i < count; i++) {
+    const pulls = pack.code ? openPack(data, s, pack, rand) : openSpecial(data, s, pack.era, rand).map((id) => ({ id, tier: null, isNew: true }));
+    for (const p of pulls) {
+      // The same card can have two rarities in a set; the higher one is shown.
+      const seen = got.get(p.id), rank = (t) => Object.keys(TIERS).indexOf(t);
+      if (!seen) got.set(p.id, { ...p, copies: 1 });
+      else { seen.copies++; if (rank(p.tier) > rank(seen.tier)) seen.tier = p.tier; }
+    }
+  }
+  return [...got.values()];
+}
 // Picks cards from a list, ones the player lacks first, and adds them to the collection.
 function grant(s, list, n, rand) {
   const fresh = list.filter((id) => !s.owned[id]), pulls = [];

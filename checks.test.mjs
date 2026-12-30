@@ -291,6 +291,32 @@ test("a pack that is locked or too expensive changes nothing", () => {
   }
 });
 
+test("packs bought together show each card once, and never more than the player can pay for", () => {
+  const pack = data.packs[0], s = C.newSave(data, data.starters[0]), r = rng(3);
+  s.dp = 2550;
+  assert.equal(C.packsAffordable(data, s, pack), 25);
+  for (const n of [0, 26, 1.5, NaN]) assert.equal(C.buyPacks(data, s, pack, n, r), null);
+  assert.equal(s.dp, 2550);
+  const owned = { ...s.owned }, got = C.buyPacks(data, s, pack, 25, r);
+  assert.equal(s.dp, 50);
+  assert.equal(new Set(got.map((p) => p.id)).size, got.length);
+  assert.equal(got.reduce((n, p) => n + p.copies, 0), 25 * C.PACK_SIZE);
+  for (const p of got) {
+    assert.equal(s.owned[p.id], (owned[p.id] ?? 0) + p.copies);
+    assert.equal(p.isNew, !owned[p.id]);
+  }
+});
+
+test("special packs can be bought only while they have cards left", () => {
+  const s = rich(), r = rng(4);
+  for (const o of data.opponents) s.wins[o.id] = 1;
+  const pack = { set: "Special", era: 1 }, list = data.extras[1].special, most = Math.ceil(list.length / C.SPECIAL_SIZE);
+  assert.equal(C.packsAffordable(data, s, pack), most);
+  assert.equal(C.buyPacks(data, s, pack, most, r).length, list.length);
+  assert.equal(C.packsAffordable(data, s, pack), 0);
+  assert.equal(C.buyPacks(data, s, pack, 1, r), null);
+});
+
 test("later rarities and sets without every rarity work", () => {
   assert.deepEqual(["Ultimate Rare", "Ghost Rare", "Gold Rare", "Secret Rare", "Super Rare", "Rare", "Common", "Short Print"].map(C.tierOf),
     ["ultra", "secret", "ultra", "secret", "super", "rare", "common", "common"]);
