@@ -77,10 +77,11 @@ let corePromise;
 export const rulesFor = (data, decks) => (decks.some((d) => [...d.main, ...d.extra].some((id) => data.cards[id].era > 1)) ? "MODE_MR1" : "MODE_GOAT");
 
 // `rules`: MODE_GOAT (2005), MODE_MR1 (2008, adds Synchros) or MODE_MR2 (2011). Left out, the decks decide.
+// `setup` puts cards on the table before the first turn, for tests: { team, code, location, sequence, position }.
 // The result's `winner` is 0, 1, 2 for a draw, or null if the duel broke off. `stopped` names the limit that ended it.
-export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = Date.now(), rules = rulesFor(data, decks), limits = LIMITS }) {
+export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = Date.now(), rules = rulesFor(data, decks), limits = LIMITS, setup = [] }) {
   const core = await (corePromise ??= createCore({ sync: true }));
-  const rand = rng(seed), problems = [], record = { seed, rules, limits, decks, answers: [] };
+  const rand = rng(seed), problems = [], record = { seed, rules, limits, decks, setup, answers: [] };
   const team = { startingLP: 8000, startingDrawCount: 5, drawCountPerTurn: 1 };
   const handle = core.createDuel({
     flags: OcgDuelMode[rules], team1: team, team2: team,
@@ -102,6 +103,7 @@ export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = 
     shuffle(deck.main, rand).forEach((c) => put(c, Loc.DECK)); // the engine does not shuffle opening decks
     deck.extra.forEach((c) => put(c, Loc.EXTRA));
   });
+  for (const c of setup) core.duelNewCard(handle, { duelist: 0, controller: c.team, ...c });
 
   const state = { lp: [8000, 8000], turn: 0, turnPlayer: 0, phase: 0, lastActor: -1, source: 0 }, chain = []; // source: the card whose effect is being used, if any
   let stopped = false;

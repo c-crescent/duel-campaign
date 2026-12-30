@@ -263,6 +263,17 @@ Most of the gain is in choosing attacks. Tried and dropped, because they made no
 - **The engine itself can hang (contained):** in 1 of about 3,500 duels under MODE_MR1 the engine never returned from a battle where Great Dezard was on the field. The cause isn't known yet, and it hasn't happened with the 527 cards now in the game. The engine runs in a Web Worker, so the page keeps working: after 5 seconds of silence it offers to end the duel, and the duel record can still be saved.
 - **Size:** all 4,514 cards make 8.5 MB of data, 1.4 MB compressed. Loading per era isn't needed.
 
+### Every card's effect, 30 December 2026
+`coverage.mjs` plays duels and notes which of each card's script functions run. It counts 4,040 cards with effects: every Spell, Trap and Effect Monster.
+
+- **Random decks (4,250 duels):** 2,023 cards had an activated or triggered effect resolve. Counting passive effects that applied, 2,375 of the 4,040 ran.
+- **Duels set up around each remaining card** (about 40,000 more): 4,027 of 4,040 ran, 3,516 of them with an activation.
+- **Not reached (13):** Ambulanceroid, Covering Fire, Demise of the Land, Lich Lord, Magidog, Mega Ton Magical Cannon, Nubian Guard, Perfectly Ultimate Great Moth, Photon Generator Unit, Pride of the Weak, Rainbow Gravity, Return Zombie, The Law of the Normal. Each needs a rare position, such as ten Spell Counters.
+- **What "ran" means:** the effect was carried out and nothing broke. Nobody checked that it does what its text says.
+- **Fixed:** the CPU froze choosing cards that add up (`findSum`); monsters Special Summoned from the Deck had nowhere to click; cards chosen from the other side's Deck were drawn face-down; some choices had no wording.
+- **Left in EDOPro's scripts.** These log an error and the duel goes on: Kotodama, Bite Shoes flipped with no target, Wicked-Breaking Flamberge - Baou, The Wicked Avatar with Pyro Clock of Destiny, and Fake Feather copying the 2005 Bottomless Trap Hole, which then does nothing. Fixing them means patching build-data.mjs.
+- **Great Dezard** caused no hang in these duels, which doesn't show the cause is gone.
+
 ## 0.5 and 0.6 plan (approved, 30 December 2026)
 GX and 5D's get what Duel Monsters gets in 0.4. The owner approved the boss decks, the ban lists and 15 opponents an era. Their cards, 25 boosters and 10 opponents each are already in the game.
 

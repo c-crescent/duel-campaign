@@ -287,16 +287,31 @@ export function makeBot(data, rand) {
 
 export const bits = (mask) => [...Array(32).keys()].map((i) => 1n << BigInt(i)).filter((b) => BigInt(mask) & b);
 
+// Cards whose values add up, taking the earliest in the list first. There can be dozens to choose from, far too many
+// to try every set of them, so a branch that can't succeed is left and a dead end is remembered.
 export function findSum(m) {
-  const n = m.selects.length;
-  let found = sumIsValid(m, []) ? [] : null;
-  const search = (start, picked) => {
-    if (found || picked.length > Math.max(m.max, 5)) return;
-    if (picked.length && sumIsValid(m, picked)) { found = picked; return; }
-    for (let i = start; i < n; i++) search(i + 1, [...picked, i]);
+  const n = m.selects.length, most = Math.max(m.max, 5), exact = m.select_max === 0;
+  const values = (c) => [c.amount & 0xffff, c.amount >>> 16].filter((v, i) => i === 0 || v);
+  const rest = Array(n + 1).fill(0); // the most that the cards from here on could still add
+  for (let i = n - 1; i >= 0; i--) rest[i] = rest[i + 1] + Math.max(...values(m.selects[i]));
+  // Every [sum, smallest value] the chosen cards can make.
+  const add = (totals, c) => [...new Map(totals.flatMap(([sum, min]) => values(c).map((v) => [`${sum + v},${Math.min(min, v)}`, [sum + v, Math.min(min, v)]]))).values()];
+  const dead = new Set();
+  const search = (start, picked, totals) => {
+    if (picked.length && sumIsValid(m, picked)) return picked;
+    const key = `${start} ${picked.length} ${totals.join(" ")}`;
+    if (picked.length >= most || dead.has(key)) return null;
+    // Too much already, and more cards only add to it; or too little, even with all the others.
+    if (totals.every(([sum, min]) => (exact ? sum >= m.amount : sum - min >= m.amount)) || totals.every(([sum]) => sum + rest[start] < m.amount)) { dead.add(key); return null; }
+    for (let i = start; i < n; i++) {
+      const found = search(i + 1, [...picked, i], add(totals, m.selects[i]));
+      if (found) return found;
+    }
+    dead.add(key);
+    return null;
   };
-  if (!found) search(0, []);
-  return found ?? [];
+  if (sumIsValid(m, [])) return [];
+  return search(0, [], m.selects_must.reduce(add, [[0, Infinity]])) ?? [];
 }
 
 // Decisions with no meaningful choice in this format; used by the CPU and the interface.

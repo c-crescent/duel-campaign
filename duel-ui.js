@@ -13,7 +13,7 @@ const PHASES = [[1, "Draw"], [2, "Standby"], [4, "Main 1"], [BATTLE, "Battle"], 
 const phaseStep = (p) => (p >= 8 && p <= 128 ? BATTLE : p); // the engine splits the Battle Phase into several
 const PHASE_NAMES = { 1: "Draw Phase", 2: "Standby Phase", 4: "Main Phase 1", [BATTLE]: "Battle Phase", [MAIN2]: "Main Phase 2", [END]: "End Phase" };
 const SPELL = 2, TRAP = 4, SYNCHRO = 0x2000, EQUIP = 0x40000, FIELD = 0x80000, ATTACK_DIRECTLY = 31, TOKEN = 0x4000; // card types; the number of the engine's question
-const PILE = { [Loc.GRAVE]: ["grave", "Graveyard", "Grave"], [Loc.REMOVED]: ["banished", "Banished"], [Loc.EXTRA]: ["extra", "Extra Deck"] };
+const PILE = { [Loc.DECK]: ["deck", "Deck"], [Loc.GRAVE]: ["grave", "Graveyard", "Grave"], [Loc.REMOVED]: ["banished", "Banished"], [Loc.EXTRA]: ["extra", "Extra Deck"] };
 const FATES = { destroy: "is destroyed", tribute: "is Tributed", discard: "is discarded", banish: "is banished" }; // what the log says
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -63,7 +63,9 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
   const visible = (c) => {
     const now = lookup(c);
     if (now) return now.hidden && seen.has(cardKey(c)) ? { ...now, code: seen.get(cardKey(c)) } : now;
-    return c.controller === me || c.location === Loc.GRAVE || c.location === Loc.REMOVED ? { ...c, position: Pos.FACEUP_ATTACK } : { ...c, code: 0 };
+    // The engine only offers cards from the other Deck or Extra Deck to an effect that lets this player look at them.
+    const open = c.controller === me || c.location === Loc.GRAVE || c.location === Loc.REMOVED || c.location === Loc.DECK || c.location === Loc.EXTRA;
+    return open ? { ...c, position: Pos.FACEUP_ATTACK } : { ...c, code: 0 };
   };
   const place = (c) => {
     const owner = c.controller === me ? "your" : `${cpu.name}'s`;
@@ -97,8 +99,15 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
   }
   // The computer's side of the board is marked, so its cards are drawn facing it.
   const facing = (controller) => (controller === me ? "" : "theirs");
-  const deckPile = (controller, count) => h("div.pile", { class: facing(controller), "data-pile": `${controller}-${Loc.DECK}`, role: "img", "aria-label": `${controller === me ? "Your" : `${cpu.name}'s`} deck, ${plural(count, "card")}` },
+  // Some monsters can be Special Summoned from the Deck. While one can, your Deck opens like a pile and shows those, one of each.
+  const inDeck = () => [...new Map([...(prompt?.actions ?? [])].map(([key, acts]) => ({ ...keyed(key), code: acts[0].code, position: Pos.FACEUP_ATTACK }))
+    .filter((c) => c.location === Loc.DECK && c.controller === me).map((c) => [c.code, c])).values()];
+  const deckPile = (controller, count) => {
+    const open = controller === me && inDeck().length > 0, label = `${controller === me ? "Your" : `${cpu.name}'s`} deck, ${plural(count, "card")}`;
+    return h(open ? "button.pile" : "div.pile", { class: `${facing(controller)} ${open ? "can" : ""}`, "data-pile": `${controller}-${Loc.DECK}`, "aria-label": open ? `${label}, available` : label,
+      ...(open ? { type: "button", onclick: () => { openPile = openPile?.key === `${controller}-${Loc.DECK}` ? null : { key: `${controller}-${Loc.DECK}`, controller, location: Loc.DECK }; draw(); } } : { role: "img" }) },
     count ? h("span.back") : null, h("span.count", {}, `Deck ${count}`));
+  };
   const zone = (c, controller, location, sequence, label = "") => h("div.zone", { class: `${facing(controller)} ${label ? "field" : ""}`, "data-zone": `${controller}-${location}-${sequence}` }, c ? cardButton(c, { showStats: location === Loc.MZONE }) : label ? h("span.count", {}, label) : null);
 
   function draw() {
@@ -155,7 +164,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
       return;
     }
     const side = openPile && (openPile.controller === me ? view.me : view.opp);
-    const pile = side && side[{ [Loc.GRAVE]: "grave", [Loc.REMOVED]: "banished", [Loc.EXTRA]: "extra" }[openPile.location]].filter(Boolean).reverse();
+    const pile = side && (openPile.location === Loc.DECK ? inDeck() : side[{ [Loc.GRAVE]: "grave", [Loc.REMOVED]: "banished", [Loc.EXTRA]: "extra" }[openPile.location]].filter(Boolean).reverse());
     const laid = pile ?? prompt?.strip, p = prompt?.pick; // cards to show in the popup
     const message = openPile ? `${openPile.controller === me ? "Your" : `${cpu.name}'s`} ${PILE[openPile.location][1]}` : prompt?.message() ?? "";
     status.textContent = message;
@@ -228,7 +237,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
   function tapCard(key) {
     const item = prompt?.pick?.items.find((x) => x.key === key);
     const [controller, location, sequence] = key.split("-").map(Number);
-    showInfo(item?.card ?? prompt?.strip?.find((c) => cardKey(c) === key) ?? visible({ controller, location, sequence }));
+    showInfo(item?.card ?? prompt?.strip?.find((c) => cardKey(c) === key) ?? inDeck().find((c) => cardKey(c) === key) ?? visible({ controller, location, sequence }));
     if (item) {
       const p = prompt.pick;
       if (p.instant) return p.done([key]);
@@ -392,7 +401,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     // `kind` says how a drag can start the action; without one it is only a button.
     const actions = new Map(), act = (c, label, answer, sign, kind = null, more = {}) => {
       const k = cardKey(c);
-      actions.set(k, [...(actions.get(k) ?? []), { label, icon: sign, code: c.code, kind, ...more, act: () => reply(answer), play: (where) => { plan = where && { ...where }; reply(answer); } }]);
+      actions.set(k, [...(actions.get(k) ?? []), { label, icon: sign, code: c.code, kind: c.location === Loc.DECK ? null : kind, ...more, act: () => reply(answer), play: (where) => { plan = where && { ...where }; reply(answer); } }]);
     };
     const activateLabel = (c, all) => { const t = all.filter((x) => cardKey(x) === cardKey(c)).length > 1 ? text(c.description, c) : ""; return t ? `Activate: ${t}` : "Activate"; };
     // Choose cards. Ones on the table are picked there; anything else is laid out above the buttons.
@@ -475,7 +484,9 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
         return { buttons: [{ label: "Yes", main: true, act: () => reply({ type, yes: true }) }, { label: "No", act: () => reply({ type, yes: false }) }], popup: true, cards: m.type === M.SELECT_EFFECTYN ? [visible(m)] : [], lit: new Set(m.type === M.SELECT_EFFECTYN ? [cardKey(m)] : []), message: () => asked };
       }
       case M.SELECT_OPTION:
-        return { buttons: m.options.map((o, index) => ({ label: text(o) || `Option ${index + 1}`, act: () => reply({ type: R.SELECT_OPTION, index }) })), message: () => hinted("Choose one") };
+        // Some older versions of a card have no wording for their choices: name the card, or the plain summon.
+        const unnamed = (o) => (data.cards[Number(BigInt(o) >> 20n)] ? `${data.cards[Number(BigInt(o) >> 20n)].name}'s effect` : BigInt(o) === 1n ? "Normal Summon" : "");
+        return { buttons: m.options.map((o, index) => ({ label: text(o) || unnamed(o) || `Option ${index + 1}`, act: () => reply({ type: R.SELECT_OPTION, index }) })), message: () => hinted("Choose one") };
       case M.SELECT_POSITION: {
         const names = [[Pos.FACEUP_ATTACK, "Attack position"], [Pos.FACEUP_DEFENSE, "Defense position"], [Pos.FACEDOWN_DEFENSE, "Face-down defense"], [Pos.FACEDOWN_ATTACK, "Face-down attack"]];
         return { buttons: names.filter(([p]) => m.positions & p).map(([position, label], i) => ({ label, main: !i, sign: stance(data, m.code, position), act: () => reply({ type: R.SELECT_POSITION, position }) })), message: () => `Choose a position for ${nameOf(m)}` };
