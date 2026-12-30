@@ -40,14 +40,14 @@ export function deckEditor(ui) {
     const size = { main: `${deck.main.length} cards (${C.DECK_MIN} to ${C.DECK_MAX})`, side: `${deck.side.length} of ${C.SIDE_MAX} cards. Side Deck cards sit out of duels.`, extra: `${deck.extra.length} of ${C.EXTRA_MAX} Fusion and Synchro Monsters` };
     const tabs = tabBar("Your deck", PILES.map(([key, name]) => [key, `${name} ${deck[key].length}`]), tab, (key) => { tab = key; redraw(chosen, `tab-${key}`); });
     const inDeck = h("ul.cards.list", { id: "in-deck", "data-list": `deck-${tab}`, "aria-label": `Cards in your ${tab} deck` },
-      counted(deck[tab]).map(([id, n]) => ui.tile(id, `×${n}`, () => { chosen = id; show(id); })));
+      counted(deck[tab]).map(([id, n]) => ui.tile(id, n, () => { chosen = id; show(id); })));
 
     // ---- The storage ---------------------------------------------------------------------------
     const spare = h("ul.cards.list", { id: "spare", "data-list": "spare", "aria-label": "Storage" }), found = h("span.quiet", { "aria-live": "polite" });
     const list = () => {
       const cards = C.storage(data, save, filters);
       found.textContent = `${cards.length} card${cards.length === 1 ? "" : "s"}`;
-      spare.replaceChildren(...cards.map(([id, n]) => ui.tile(id, `×${n}`, () => { chosen = id; show(id); })));
+      spare.replaceChildren(...cards.map(([id, n]) => ui.tile(id, n, () => { chosen = id; show(id); })));
     };
     const set = (key, value) => { filters[key] = value; spare.scrollTop = 0; list(); };
     const select = (key, label, options, value = String) => dropdown({ id: `filter-${key}`, label, options, value: filters[key], onpick: (v) => set(key, value(v)) });

@@ -1,7 +1,7 @@
 # YGO campaign: master plan
 
 Read this first in any chat that works on the game. Update the Status table when a workstream changes.
-Last updated: 29 December 2026.
+Last updated: 30 December 2026.
 
 ## The game
 Single-player, in the browser, free and open source. No online play.
@@ -51,7 +51,7 @@ All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,21
 - Deck limits in era 1: EDOPro's April 2005 Goat list, but cards forbidden there are allowed at 1 copy.
 - Images are linked from YGOResources (small, blank text box), so the interface must show card text itself.
 - Menus (29 December 2026): Free Duel holds Starter Decks and Random Decks. Settings holds the duel options and the campaign save file. Every menu's top button sits in the same place.
-- Deck construction (29 December 2026): the whole window, with Main, Side and Extra Deck tabs and the storage with filters and sorts. A card list elsewhere keeps no room for card details: a mouse previews a card, and choosing it opens a panel.
+- Deck construction (29 December 2026): the whole window, with Main, Side and Extra Deck tabs and the storage with filters and sorts. The deck gets more room than the storage, and copy counts are badges at the bottom left of a card (the owner, 30 December 2026). A card list elsewhere keeps no room for card details: a mouse previews a card, and choosing it opens a panel.
 - Side Deck (29 December 2026, a working assumption): up to 15 cards that count towards copy limits and stay out of duels, because a duel here is a single game. Best-of-three matches are to be added later (the owner, 29 December 2026).
 - The game is called "Last Draw" (the owner, 30 December 2026). The repository and its address keep their names. The title is one line inside the striped band at the bottom.
 - Dropdowns and checkboxes are drawn by the game, never the browser's own. Deck construction's buttons are -1, +1 (deck) and +1 (Side Deck, amber), in that order (30 December 2026).
