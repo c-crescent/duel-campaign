@@ -111,6 +111,10 @@ export function stance(data, code, position) {
 }
 export const positionText = (c) => c.position & Pos.FACEDOWN ? "face-down" : c.position & Pos.ATTACK ? "attack position" : "defense position";
 
+// The right button is a control of the game: the browser's own menu is switched off (ui.js). A long press on a touch
+// screen raises the same event, and does nothing.
+export const rightClick = (act) => (e) => { e.preventDefault(); if (e.pointerType !== "touch") act(); };
+
 export function dialog(title, ...body) {
   const d = h("dialog", { "aria-label": title }, h("h2", {}, title), ...body);
   d.addEventListener("close", () => d.remove());

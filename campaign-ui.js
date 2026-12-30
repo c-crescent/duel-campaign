@@ -1,7 +1,7 @@
 // The campaign's screens: opponents, shop, collection and deck editor. Their rules are in campaign.js.
 import * as C from "./campaign.js";
 import { deckChoice, deckEditor, deckShelf } from "./deck-ui.js";
-import { NAME, button, cardFace, confirmDialog, deckFacts, deckName, dialog, dropdown, h, isMonster, productArt, tabBar, typeLine } from "./card-ui.js";
+import { NAME, button, cardFace, confirmDialog, deckFacts, deckName, dialog, dropdown, h, isMonster, productArt, rightClick, tabBar, typeLine } from "./card-ui.js";
 
 const SAVE_KEY = "ygo-campaign-save", LOST_KEY = "ygo-campaign-save-unreadable";
 
@@ -49,11 +49,11 @@ export function campaign(shell) {
   }
   // A number as the note is how many copies there are: it goes on the card as a badge, to save the line under it.
   // `limit` marks a card that the ban list on show forbids or limits.
-  const tile = (id, note, onclick, cls = "", limit = 3) => {
+  const tile = (id, note, onclick, cls = "", limit = 3, right = null) => {
     const copies = typeof note === "number" ? note : null, said = copies ? `${copies} ${copies === 1 ? "copy" : "copies"}` : note;
     const listed = limit < 3 ? (limit ? `limited to ${limit}` : "forbidden") : null;
     return h("li", { class: cls },
-      h("button.card", { type: "button", "data-card": id, "aria-label": [data.cards[id].name, said || (cls === "missing" && "missing"), listed].filter(Boolean).join(", "), onclick },
+      h("button.card", { type: "button", "data-card": id, "aria-label": [data.cards[id].name, said || (cls === "missing" && "missing"), listed].filter(Boolean).join(", "), onclick, oncontextmenu: right && rightClick(right) },
         cardFace(data.cards[id]), copies ? h("span.copies", {}, `${copies}`) : null,
         listed ? h("span.banned", { title: listed[0].toUpperCase() + listed.slice(1), "aria-hidden": "true" }, limit ? `${limit}` : "✕") : null),
       copies ? null : note ? h("span.note", {}, note) : null);
@@ -221,13 +221,11 @@ export function campaign(shell) {
     const chooser = C.whoChooses(match), { main, extra } = C.sideBalance(before, deck), even = !main && !extra;
     const box = h("section.read-card", { "aria-live": "polite" });
     const redraw = (next, pick, focus) => { between(o, match, next, r, before, pick); (document.querySelector(focus) ?? document.querySelector(".siding .read-card button"))?.focus({ preventScroll: true }); };
-    const show = (pile, id) => read(box, id, h("button.act.main", { type: "button", id: "swap", onclick: () => {
-      const next = C.moveSide(data, deck, pile, id);
-      redraw(next, deck[pile].filter((x) => x === id).length > 1 ? [pile, id] : null, "#swap");
-    } }, pile === "side" ? "Move to deck" : "Move to Side Deck"));
+    const move = (pile, id) => redraw(C.moveSide(data, deck, pile, id), deck[pile].filter((x) => x === id).length > 1 ? [pile, id] : null, "#swap");
+    const show = (pile, id) => read(box, id, h("button.act.main", { type: "button", id: "swap", onclick: () => move(pile, id) }, pile === "side" ? "Move to deck" : "Move to Side Deck"));
     const list = (label, piles, name) => h("ul.cards.list", { "data-list": name, "aria-label": label },
       piles.flatMap((pile) => [...deck[pile].reduce((m, id) => m.set(id, (m.get(id) ?? 0) + 1), new Map())].sort(([a], [b]) => order(a, b))
-        .map(([id, n]) => tile(id, n, () => show(pile, id)))));
+        .map(([id, n]) => tile(id, n, () => show(pile, id), "", 3, () => move(pile, id)))));
     const need = [["Main Deck", main], ["Extra Deck", extra]].filter(([, n]) => n)
       .map(([name, n]) => `${n > 0 ? "take" : "put"} ${Math.abs(n)} card${Math.abs(n) === 1 ? "" : "s"} ${n > 0 ? "out of" : "back into"} your ${name}`).join(", and ");
     const go = (first) => { removeEventListener("beforeunload", guard); nextGame(o, match, deck, first); };
@@ -236,6 +234,7 @@ export function campaign(shell) {
       yes: "Leave", no: "Keep playing", cls: "danger", act: () => { removeEventListener("beforeunload", guard); opponents(); } }));
     leave.dataset.back = "";
     const side = before.side.length > 0;
+    const places = [...root.querySelectorAll(".siding [data-list]")].map((l) => [l.dataset.list, l.scrollTop]);
     root.replaceChildren(h("main.camp.between", {},
       h("header", {}, h("h1", {}, `You ${match.wins[0]}, ${o.name} ${match.wins[1]}`),
         h("p", {}, `${r.title}. `, r.how, ` Game ${match.game} is next.`)),
@@ -249,6 +248,7 @@ export function campaign(shell) {
         h("div.buttons", {}, chooser === "you" ? [start("Go first", true, "main"), start("Go second", false)] : start(`Start game ${match.game}`, chooser, "main"),
           side && (deck.main.join() !== before.main.join() || deck.extra.join() !== before.extra.join()) ? button("Undo changes", () => redraw(before, null, ".between footer .act")) : null,
           r.recordButton, leave))));
+    for (const [key, top] of places) root.querySelector(`[data-list="${key}"]`).scrollTop = top;
     if (side) {
       const [pile, id] = chosen ?? (deck.side.length ? ["side", deck.side[0]] : ["main", deck.main[0]]);
       show(pile, id);
