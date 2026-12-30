@@ -1,7 +1,7 @@
 // Campaign rules: save data, currency, packs, unlocks and deck legality. No interface code.
 export const SPECIAL_SIZE = 3, SPECIAL_AFTER = 4;
 export const PACK_PRICE = 100, PACK_SIZE = 9, START_DP = 300, LOSS_DP = 100, STARTER_PRICE = 800;
-export const DECK_MIN = 40, DECK_MAX = 60, EXTRA_MAX = 15;
+export const DECK_MIN = 40, DECK_MAX = 60, EXTRA_MAX = 15, SIDE_MAX = 15;
 
 // Rarity tiers. `slot` is the chance that a pack's last card is this tier.
 export const TIERS = {
@@ -15,7 +15,7 @@ export const tierOf = (rarity) => /Secret|Ghost/.test(rarity) ? "secret" : /Ultr
   : /Super Rare/.test(rarity) ? "super" : rarity === "Rare" ? "rare" : "common"; // short prints count as commons
 
 export const newSave = (data, starter) => {
-  const s = { version: 1, dp: START_DP, owned: {}, deck: { main: [], extra: [] }, wins: {}, losses: 0, packsOpened: 0, starters: [starter] };
+  const s = { version: 1, dp: START_DP, owned: {}, deck: { main: [], extra: [], side: [] }, wins: {}, losses: 0, packsOpened: 0, starters: [starter] };
   for (const { id } of data.sets[starter]) { s.owned[id] = 1; s.deck[isExtra(data, id) ? "extra" : "main"].push(id); }
   return s;
 };
@@ -120,7 +120,8 @@ export function buyCard(data, s, id) {
   return true;
 }
 export const spare = (data, s, id) => Math.max(0, (s.owned[id] ?? 0) - Math.max(data.cards[id].limit, inDeck(s, id)));
-export const inDeck = (s, id) => [...s.deck.main, ...s.deck.extra].filter((x) => x === id).length;
+// Copies of a card anywhere in the deck. The Side Deck sits out of duels, but its cards count towards the limit.
+export const inDeck = (s, id) => [...s.deck.main, ...s.deck.extra, ...(s.deck.side ?? [])].filter((x) => x === id).length;
 export function sellSpares(data, s, dryRun = false) {
   let count = 0, dp = 0;
   for (const id of Object.keys(s.owned).map(Number)) {
@@ -138,8 +139,10 @@ export function deckProblems(data, s, deck = s.deck) {
   if (n < DECK_MIN) out.push(`Add ${DECK_MIN - n} more card${DECK_MIN - n === 1 ? "" : "s"} (minimum ${DECK_MIN})`);
   if (n > DECK_MAX) out.push(`Remove ${n - DECK_MAX} (maximum ${DECK_MAX})`);
   if (deck.extra.length > EXTRA_MAX) out.push(`Remove ${deck.extra.length - EXTRA_MAX} from the Extra Deck (maximum ${EXTRA_MAX})`);
+  const side = deck.side ?? [];
+  if (side.length > SIDE_MAX) out.push(`Remove ${side.length - SIDE_MAX} from the Side Deck (maximum ${SIDE_MAX})`);
   const count = {};
-  for (const id of [...deck.main, ...deck.extra]) count[id] = (count[id] ?? 0) + 1;
+  for (const id of [...deck.main, ...deck.extra, ...side]) count[id] = (count[id] ?? 0) + 1;
   for (const [id, k] of Object.entries(count)) {
     if (k > data.cards[id].limit) out.push(`${data.cards[id].name}: limit is ${data.cards[id].limit}`);
     if (k > (s.owned[id] ?? 0)) out.push(`${data.cards[id].name}: you own ${s.owned[id] ?? 0}`);
@@ -162,8 +165,41 @@ export function progress(data, s, set) {
 // Rejects damaged or hand-edited files instead of crashing later.
 export function parseSave(data, text) {
   const s = JSON.parse(text);
-  const ok = s?.version === 1 && Number.isFinite(s.dp) && s.owned && Array.isArray(s.deck?.main) && Array.isArray(s.deck?.extra)
-    && s.wins && Array.isArray(s.starters) && [...Object.keys(s.owned), ...s.deck.main, ...s.deck.extra].every((id) => data.cards[id]);
+  if (s?.deck) s.deck.side ??= []; // saves from before the Side Deck
+  const ok = s?.version === 1 && Number.isFinite(s.dp) && s.owned && Array.isArray(s.deck?.main) && Array.isArray(s.deck?.extra) && Array.isArray(s.deck?.side)
+    && s.wins && Array.isArray(s.starters) && [...Object.keys(s.owned), ...s.deck.main, ...s.deck.extra, ...s.deck.side].every((id) => data.cards[id]);
   if (!ok) throw new Error("That file isn't a save from this game.");
   return s;
+}
+
+// ---- Storage: the owned copies that are not in the deck, filtered and sorted --------------------
+const plainSpell = 0x10000 | 0x20000 | 0x40000 | 0x80000 | 0x80;
+const has = (bit) => (type) => (type & bit) !== 0, lacks = (bits) => (type) => (type & bits) === 0;
+// The kinds of each card type: monsters (1), Spells (2) and Traps (4).
+export const KINDS = {
+  1: { Normal: lacks(0x20 | 0x40 | 0x80 | 0x2000), Effect: has(0x20), Fusion: has(0x40), Ritual: has(0x80), Synchro: has(0x2000), Tuner: has(0x1000) },
+  2: { Normal: lacks(plainSpell), "Quick-Play": has(0x10000), Continuous: has(0x20000), Equip: has(0x40000), Field: has(0x80000), Ritual: has(0x80) },
+  4: { Normal: lacks(0x20000 | 0x100000), Continuous: has(0x20000), Counter: has(0x100000) },
+};
+export const SORTS = { type: "Card type", name: "Name", atk: "ATK", def: "DEF", level: "Level", copies: "Copies" };
+export const NO_FILTERS = { search: "", type: 0, kind: "", attribute: 0, race: "", level: 0, sort: "type", reverse: false };
+
+// Returns [id, copies] pairs. `kind` is "<type bit>:<name in KINDS>". Attribute, race and level only match monsters.
+export function storage(data, s, f = NO_FILTERS) {
+  const [bit, kind] = f.kind.split(":"), words = f.search.trim().toLowerCase();
+  const out = Object.keys(s.owned).map(Number).map((id) => [data.cards[id], s.owned[id] - inDeck(s, id)]).filter(([c, n]) => {
+    if (n <= 0 || (f.type && !(c.type & f.type)) || (kind && !(c.type & +bit && KINDS[bit][kind](c.type)))) return false;
+    if ((f.attribute || f.race || f.level) && !(c.type & 1)) return false;
+    return (!f.attribute || (c.attribute & f.attribute) !== 0) && (!f.race || String(c.race) === f.race)
+      && (!f.level || (c.level & 0xff) === f.level) && (c.name.toLowerCase().includes(words) || (words.length > 2 && c.desc.toLowerCase().includes(words)));
+  });
+  const group = (c) => (c.type & 1 ? (isExtra(data, c.id) ? 3 : 0) : c.type & 2 ? 1 : 2), name = (a, b) => a.name.localeCompare(b.name);
+  const by = {
+    type: (a, b) => group(a) - group(b) || b.atk - a.atk || name(a, b), name,
+    atk: (a, b) => b.atk - a.atk || name(a, b), def: (a, b) => b.def - a.def || name(a, b),
+    level: (a, b) => (b.level & 0xff) - (a.level & 0xff) || b.atk - a.atk || name(a, b),
+  }, turn = f.reverse ? -1 : 1, byNumber = ["atk", "def", "level"].includes(f.sort);
+  out.sort(([a, m], [b, n]) => (byNumber && (b.type & 1) - (a.type & 1)) // Spells and Traps have no numbers, so they stay last
+    || turn * (f.sort === "copies" ? n - m || name(a, b) : by[f.sort](a, b)));
+  return out.map(([c, n]) => [c.id, n]);
 }

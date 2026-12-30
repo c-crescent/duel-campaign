@@ -18,7 +18,7 @@
   },
   "devDependencies": {
     "@fontsource/barlow-semi-condensed": "^6.0.1",
-    "@fontsource/bowlby-one": "^6.0.0",
+    "@fontsource/chakra-petch": "^6.0.1",
     "esbuild": "^0.28.0",
     "playwright-core": "^1.66.1",
     "sql.js": "^1.13.0"

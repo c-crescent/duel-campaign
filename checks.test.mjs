@@ -359,3 +359,30 @@ test("a save survives a round trip, and damaged ones are refused", () => {
   for (const text of ["null", "{}", "not json", damage((x) => { x.version = 2; }), damage((x) => { x.dp = "lots"; }), damage((x) => { delete x.deck; }), damage((x) => { x.owned[1] = 1; }), damage((x) => { x.deck.main.push(1); })])
     assert.throws(() => C.parseSave(data, text));
 });
+
+test("storage holds the copies outside the deck, filtered and sorted; the Side Deck counts towards the limit", () => {
+  const { KINDS, NO_FILTERS, inDeck, newSave, parseSave, storage } = C;
+  const s = newSave(data, data.starters[0]), [id] = s.deck.main;
+  assert.deepEqual(storage(data, s), []);
+  s.deck.main.shift(); s.deck.side.push(id);
+  assert.equal(inDeck(s, id), 1);
+  assert.deepEqual(storage(data, s), []);
+  s.deck.side.pop();
+  assert.deepEqual(storage(data, s), [[id, 1]]);
+  s.owned = Object.fromEntries(data.sets[data.packs[0].set].map((c) => [c.id, 2]));
+  s.deck = { main: [], extra: [], side: [] };
+  const cards = (f) => storage(data, s, { ...NO_FILTERS, ...f }).map(([c]) => data.cards[c]);
+  const all = cards({});
+  assert.ok(all.length > 100);
+  for (const [type, kinds] of Object.entries(KINDS)) for (const kind of Object.keys(kinds)) assert.ok(cards({ kind: `${type}:${kind}` }).every((c) => c.type & type), `${kind} ${type}`);
+  assert.ok(cards({ type: 2 }).every((c) => c.type & 2));
+  assert.ok(cards({ level: 4 }).length && cards({ level: 4 }).every((c) => c.type & 1 && (c.level & 0xff) === 4));
+  const atk = cards({ sort: "atk" }), turned = cards({ sort: "atk", reverse: true }), monsters = atk.filter((c) => c.type & 1);
+  assert.deepEqual(monsters.map((c) => c.atk), monsters.map((c) => c.atk).sort((a, b) => b - a));
+  assert.equal(turned[0].atk, Math.min(...monsters.map((c) => c.atk)));
+  assert.ok(!(atk.at(-1).type & 1) && !(turned.at(-1).type & 1), "cards without ATK stay last");
+  assert.deepEqual(cards({ sort: "name" }).map((c) => c.name), all.map((c) => c.name).sort((a, b) => a.localeCompare(b)));
+  assert.equal(cards({ search: "blue-eyes white" })[0].name, "Blue-Eyes White Dragon");
+  const old = parseSave(data, JSON.stringify({ ...newSave(data, data.starters[0]), deck: { main: [], extra: [] } }));
+  assert.deepEqual(old.deck.side, []);
+});

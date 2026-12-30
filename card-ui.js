@@ -15,6 +15,9 @@ export function h(tag, props = {}, ...children) {
   return el;
 }
 
+// The game's name, as the player sees it.
+export const NAME = "Last Draw";
+
 const TYPE = { MONSTER: 1, SPELL: 2, TRAP: 4, EFFECT: 0x20, FUSION: 0x40, RITUAL: 0x80, SYNCHRO: 0x2000, TOKEN: 0x4000 };
 export const isMonster = (d) => (d.type & TYPE.MONSTER) !== 0;
 export const kindOf = (d) => d.type & TYPE.SPELL ? "spell" : d.type & TYPE.TRAP ? "trap" : d.type & TYPE.FUSION ? "fusion"
@@ -106,5 +109,71 @@ export function dialog(title, ...body) {
   document.body.append(d);
   d.showModal();
   return d;
+}
+// Reading cards in a list without keeping room for it: a mouse over a card shows it beside the pointer's card,
+// and choosing one opens a panel with its art and text. `hover` and `panel` go in the same box as the list.
+export function cardPreview(data) {
+  const hover = h("div.peek", { hidden: true, "aria-hidden": "true" }), panel = h("aside.card-panel", { hidden: true, "aria-label": "Card details" });
+  let chosen = null;
+  const details = (c) => [h("div.picture", {}, cardFace(c)), h("div.words", {}, h("h3", {}, c.name),
+    h("p.type", {}, `${typeLine(data, c)}${isMonster(c) ? `. ATK ${stat(c.atk)}, DEF ${stat(c.def)}` : ""}`), h("p.text", {}, c.desc.replace(/\r/g, "")))];
+  const unhover = () => { hover.hidden = true; };
+  const close = () => { panel.hidden = true; chosen?.focus({ preventScroll: true }); };
+  const card = (c) => h("button.card", { type: "button", "aria-label": c.name,
+    onpointerenter: (e) => {
+      if (e.pointerType !== "mouse" || !panel.hidden) return;
+      hover.replaceChildren(...details(c)); hover.hidden = false;
+      // To the right of the card if it fits there, otherwise to its left, and always inside the window.
+      const at = e.currentTarget.getBoundingClientRect(), { offsetWidth: w, offsetHeight: t } = hover;
+      hover.style.left = `${Math.max(8, at.right + 10 + w <= innerWidth ? at.right + 10 : at.left - 10 - w)}px`;
+      hover.style.top = `${Math.max(8, Math.min(at.top, innerHeight - t - 8))}px`;
+    },
+    onpointerleave: unhover,
+    onclick: (e) => {
+      chosen = e.currentTarget; unhover();
+      panel.replaceChildren(button("Close card", close), ...details(c)); panel.hidden = false;
+    } }, cardFace(c));
+  return { card, hover, panel, close, unhover };
+}
+// A row of tabs. `entries` are [key, label]; a tab's id is `tab-<key>`, so focus can be put back after a redraw.
+export const tabBar = (label, entries, current, pick) => h("div.tabs", { role: "tablist", "aria-label": label },
+  entries.map(([key, name]) => h("button", { type: "button", role: "tab", id: `tab-${key}`, "aria-selected": String(current === key), onclick: () => pick(key) }, name)));
+// A choice from a list, drawn by us in place of the browser's own. `options` holds [value, label] pairs and
+// { group, options } headings. The list opens in the top layer, so no panel can clip it.
+export function dropdown({ id, label, value, options, onpick }) {
+  const flat = options.flatMap((o) => o.options ?? [o]);
+  let current = String(value);
+  const shown = h("span", {}, flat.find(([v]) => String(v) === current)?.[1] ?? "");
+  const list = h("div.choices", { id: `${id}-list`, popover: "auto", role: "listbox", "aria-label": label });
+  const toggle = h("button.dropdown", { type: "button", id, popovertarget: `${id}-list`, "aria-haspopup": "listbox", "aria-expanded": "false", "aria-label": `${label}: ${shown.textContent}` }, shown);
+  const close = () => { list.hidePopover(); toggle.focus({ preventScroll: true }); };
+  const choice = ([v, text]) => h("button", { type: "button", role: "option", tabindex: -1, "data-value": v, onclick: () => {
+    current = String(v); shown.textContent = text; toggle.setAttribute("aria-label", `${label}: ${text}`); close(); onpick(current);
+  } }, text);
+  list.append(...options.map((o) => (o.group ? h("div", { role: "group", "aria-label": o.group }, h("p", { "aria-hidden": "true" }, o.group), o.options.map(choice)) : choice(o))));
+  const choices = () => [...list.querySelectorAll("[role=option]")];
+  list.addEventListener("toggle", (e) => {
+    const isOpen = e.newState === "open";
+    toggle.setAttribute("aria-expanded", String(isOpen));
+    if (!isOpen) return;
+    for (const c of choices()) c.setAttribute("aria-selected", String(c.dataset.value === current));
+    // Below the button if the list fits there, otherwise above it, and never off the window.
+    const at = toggle.getBoundingClientRect(), below = innerHeight - at.bottom - 12, above = at.top - 12;
+    list.style.minWidth = `${at.width}px`; list.style.maxHeight = "";
+    const want = Math.min(list.scrollHeight + 2, 360), up = below < want && above > below, height = Math.min(want, up ? above : below);
+    list.style.maxHeight = `${height}px`;
+    list.style.top = `${up ? at.top - height - 4 : at.bottom + 4}px`;
+    list.style.left = `${Math.max(8, Math.min(at.left, innerWidth - list.offsetWidth - 8))}px`;
+    (choices().find((c) => c.dataset.value === current) ?? choices()[0])?.focus();
+  });
+  list.addEventListener("keydown", (e) => {
+    const all = choices(), at = all.indexOf(document.activeElement), letter = e.key.length === 1 && e.key !== " " ? e.key.toLowerCase() : null;
+    const to = e.key === "ArrowDown" ? all[at + 1] : e.key === "ArrowUp" ? all[at - 1] : e.key === "Home" ? all[0] : e.key === "End" ? all.at(-1)
+      : letter ? [...all.slice(at + 1), ...all].find((c) => c.textContent.toLowerCase().startsWith(letter)) : null;
+    if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); e.stopPropagation(); close(); return; } // the panel behind stays open
+    if (to || e.key.startsWith("Arrow")) e.preventDefault();
+    to?.focus();
+  });
+  return h("span.select", {}, toggle, list);
 }
 export const button = (label, onclick, cls = "") => h("button.act", { type: "button", class: cls, onclick }, label);
