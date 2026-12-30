@@ -96,6 +96,12 @@ test("every card in card-pool.csv is in the game, in a set, and in its era", () 
   assert.equal(data.cards[data.reward].name, "Dark Highlander");
 });
 
+test("a deck's cards are counted by super type", () => {
+  const id = (name) => Object.values(data.cards).find((c) => c.name === name).id;
+  const names = ["Dark Magician", "Magician of Black Chaos", "Raigeki", "Mirror Force", "Flame Swordsman", "Stardust Dragon", "Pot of Greed"];
+  assert.deepEqual(C.typeCounts(data, names.map(id)), { monster: 2, spell: 2, trap: 1, fusion: 1, synchro: 1 }); // a Ritual Monster is a Monster
+});
+
 test("GX and 5D's cards bring the rules with Synchro Monsters", () => {
   const dm = forty("Battle Ox"), gx = forty("Elemental HERO Stratos"), ds = { ...dm, extra: [id("Junk Warrior")] };
   assert.equal(rulesFor(data, [dm, dm]), "MODE_GOAT");

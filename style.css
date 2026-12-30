@@ -195,7 +195,8 @@ input[type=search]::-webkit-search-cancel-button { appearance: none; width: 14px
 .step.main { background: var(--pale); color: var(--shadow); } .step.side { background: var(--amber); color: var(--shadow); }
 .step:hover:not(:disabled), .step:focus-visible { filter: brightness(1.15); } .step.side:hover:not(:disabled), .step.side:focus-visible { background: var(--amber); }
 #tab-side[aria-selected=true] { background: var(--amber); }
-.builder .count { font-size: 14px; }
+.types { display: flex; flex: none; flex-wrap: wrap; gap: 2px 14px; margin: 0; padding: 0; list-style: none; font-size: 14px; color: var(--soft); }
+.types b { color: var(--ink); }
 .warn { color: var(--warn); font-weight: 700; } ul.warn { list-style: none; padding: 0; }
 /* The ban list the deck is checked against, with what is wrong beside it. */
 .ban-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
@@ -494,7 +495,7 @@ dialog .log { max-height: 34dvh; }
 }
 @media (max-height: 500px) {
   .tabs button, .head-row { min-height: 30px; font-size: 13px; } .search-row :is(input, .act) { min-height: 34px; padding-block: 2px; padding-inline: 8px; }
-  .builder .count { display: none; } .more.open { --under: 72px; }
+  .types { font-size: 13px; column-gap: 8px; } .more.open { --under: 72px; }
 }
 /* A phone on its side: life points beside the board, the computer's hand cut to a strip, so the board and your hand both fit. */
 @media (max-height: 500px) {
