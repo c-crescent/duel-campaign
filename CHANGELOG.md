@@ -1,6 +1,7 @@
 # Changelog
 
 ## Not yet released
+- The cards won after a duel are announced as random cards you didn't own, and show their rarity.
 - An attacking monster no longer grows to cover the screen on a direct attack, or turns face down when it attacks a face-down card.
 - You can keep up to 20 named decks. **Deck Construction** opens a list of them, where you add, copy, rename and delete decks, give each a ban list, and pick the one you duel with. A saved deck becomes "Deck 1".
 - Sound effects for Summons, Sets, Spells and Traps, attacks, life points, draws and more, and when you open packs. **Sound effects** in the menu turns them off.

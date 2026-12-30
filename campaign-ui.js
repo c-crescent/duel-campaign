@@ -61,12 +61,16 @@ export function campaign(shell) {
   // A card out of a pack says everything on the card itself: copies bottom left, rarity bottom right,
   // and a sparkle if the player didn't have it before.
   const RARITY = { common: "C", rare: "R", super: "SR", ultra: "UR", secret: "ScR" };
+  const badge = (tier) => h("span.rarity", { class: tier, title: C.TIERS[tier].label, "aria-hidden": "true" }, h("b", {}, RARITY[tier]));
+  // A card won in a duel: its rarity on the card, and its name under it.
+  const prize = (id, tier = C.wonTier(data, id)) => h("li", {}, h("span.card", { role: "img", "aria-label": `${data.cards[id].name}, ${C.TIERS[tier].label}` }, cardFace(data.cards[id]), badge(tier)),
+    h("span.note", { "aria-hidden": "true" }, data.cards[id].name));
   const pulled = ({ id, tier, isNew, copies }, onclick) => h("li", { class: isNew ? "new" : "" },
     h("button.card", { type: "button", "data-card": id, onclick,
       "aria-label": [data.cards[id].name, tier && C.TIERS[tier].label, isNew && "new", copies > 1 && `${copies} copies`].filter(Boolean).join(", ") },
       cardFace(data.cards[id]),
       copies > 1 ? h("span.copies", {}, `${copies}`) : null,
-      tier ? h("span.rarity", { class: tier, title: C.TIERS[tier].label, "aria-hidden": "true" }, h("b", {}, RARITY[tier])) : null,
+      tier ? badge(tier) : null,
       isNew ? h("span.sparkle", { "aria-hidden": "true" }, h("i"), h("i"), h("i")) : null));
   const order = (a, b) => {
     const x = data.cards[a], y = data.cards[b], kind = (c) => (c.type & 1 ? (C.isExtra(data, c.id) ? 3 : 0) : c.type & 2 ? 1 : 2);
@@ -205,8 +209,8 @@ export function campaign(shell) {
       reward ? h("p.reward", {}, `You earn ${dpText(reward.dp)}${reward.first ? " for your first win" : ""}. You have ${dpText(save.dp)}.`) : null,
       reward?.first && o.end ? h("p.lead", {}, `“${o.end}”${o === last() ? " You have finished the campaign." : ""}`) : null,
       news.map((n) => h("p", {}, n)),
-      cards.length ? h("section", { "aria-label": "Cards you won" }, h("p", {}, cards.length === 1 ? "You also win a card:" : `You also win ${cards.length} cards:`),
-        h("ul.cards.won.list", {}, cards.map((id) => h("li", {}, cardFace(data.cards[id]), h("span.note", {}, data.cards[id].name))))) : null,
+      cards.length ? h("section", { "aria-label": "Cards you won" }, h("p", {}, cards.length === 1 ? "You also win 1 random unowned card:" : `You also win ${cards.length} random unowned cards:`),
+        h("ul.cards.won.list", {}, cards.map((id) => prize(id)))) : null,
       h("div.buttons", {}, next, button(o.bestOf ? "Play the match again" : "Duel again", () => fight(o)), button("Go to the shop", () => shop()), r.recordButton)))));
     root.querySelector(".act").focus();
   }

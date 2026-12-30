@@ -180,10 +180,13 @@ export function buyStarter(data, s, name) {
 
 // Cheapest tier a card appears in, across the sets open to the player.
 export function cardTier(data, s, id) {
-  const order = Object.keys(TIERS), open = [...s.starters, ...data.packs.filter((p) => packOpen(data, s, p)).map((p) => p.set)];
-  const found = open.flatMap((set) => data.sets[set].filter((c) => c.id === id).map((c) => tierOf(c.rarity)));
-  return found.sort((a, b) => order.indexOf(a) - order.indexOf(b))[0] ?? null;
+  return cheapest(printsIn(data, [...s.starters, ...data.packs.filter((p) => packOpen(data, s, p)).map((p) => p.set)], id));
 }
+const printsIn = (data, sets, id) => sets.flatMap((set) => data.sets[set].filter((c) => c.id === id).map((c) => c.rarity));
+const cheapest = (rarities) => Object.keys(TIERS).find((t) => rarities.some((r) => tierOf(r) === t)) ?? null;
+// The badge for a card won in a duel, which no open set may hold: the cheapest rarity it was ever printed in.
+// "Promo" means the set lists record no rarity, and the few cards with nothing else are its rarest.
+export const wonTier = (data, id) => cheapest(printsIn(data, Object.keys(data.sets), id).filter((r) => r !== "Promo")) ?? "secret";
 export function buyCard(data, s, id) {
   const tier = cardTier(data, s, id);
   if (!tier || s.dp < TIERS[tier].buy) return false;
