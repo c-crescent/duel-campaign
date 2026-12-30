@@ -1,7 +1,7 @@
 // The campaign's screens: opponents, shop, collection and deck editor. Their rules are in campaign.js.
 import * as C from "./campaign.js";
 import { deckEditor } from "./deck-ui.js";
-import { button, cardFace, dialog, h, isMonster, productArt, tabBar, typeLine } from "./card-ui.js";
+import { button, cardFace, dialog, dropdown, h, isMonster, productArt, tabBar, typeLine } from "./card-ui.js";
 
 const SAVE_KEY = "ygo-campaign-save", LOST_KEY = "ygo-campaign-save-unreadable";
 
@@ -118,7 +118,7 @@ export function campaign(shell) {
     const news = [...openPacks().filter((p) => !before.packs.includes(p)).map((p) => `${p} packs are now in the shop.`),
       ...openOpponents().filter((n) => !before.opponents.includes(n)).map((n) => `${n} will duel you now.`)];
     document.title = "Duel campaign";
-    root.replaceChildren(h("main.camp.over", {}, h("header.ribbon", {}, h("b", {}, "Campaign")),
+    root.replaceChildren(h("main.camp.over", {},
       h("div.outcome", {}, h("h1", {}, r.title), h("p.lead", {}, r.how),
       reward ? h("p.reward", {}, `You earn ${dpText(reward.dp)}${reward.first ? " for your first win" : ""}. You have ${dpText(save.dp)}.`) : null,
       reward?.first && o.end ? h("p.lead", {}, `“${o.end}”${o === last() ? " You have finished the campaign." : ""}`) : null,
@@ -189,7 +189,7 @@ export function campaign(shell) {
     page("collection", "Collection",
       h("p.lead", {}, `${have} of ${total} cards. ${here.have} of ${here.total} in this set.`),
       h("div.filters", {},
-        h("label", {}, "Set ", h("select", { id: "set", onchange: (e) => collection(e.target.value) }, shelves().map((s) => h("option", { value: s, selected: s === set }, s)))),
+        dropdown({ id: "set", label: "Set", value: set, options: shelves().map((s) => [s, s]), onpick: (s) => { collection(s); document.getElementById("set").focus({ preventScroll: true }); } }),
         h("button.act", { type: "button", disabled: !sale.count, onclick: () => { C.sellSpares(data, save); remember(); collection(set); } }, sale.count ? `Sell ${sale.count} spare cards for ${dpText(sale.dp)}` : "No spare cards")),
       h("div.browse", {}, box,
         h("ul.cards.list", { "data-list": `set-${set}` }, shelf(set).sort(order).map((id) => tile(id, save.owned[id] ? `×${save.owned[id]}` : "missing", () => show(id), save.owned[id] ? "" : "missing")))));

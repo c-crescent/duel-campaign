@@ -1,7 +1,7 @@
 // Deck construction, over the whole window: the chosen card, the deck under its three tabs, and the storage
 // (the owned cards that are not in the deck). The rules, filters and sorts are in campaign.js.
 import * as C from "./campaign.js";
-import { attributeName, button, h, raceName, tabBar } from "./card-ui.js";
+import { attributeName, button, dropdown, h, raceName, tabBar } from "./card-ui.js";
 
 const PILES = [["main", "Main", C.DECK_MAX], ["side", "Side", C.SIDE_MAX], ["extra", "Extra", C.EXTRA_MAX]];
 
@@ -26,10 +26,12 @@ export function deckEditor(ui) {
       const have = save.owned[id] ?? 0, used = C.inDeck(save, id), limit = data.cards[id].limit, home = homeOf(id);
       const full = (pile) => deck[pile].length >= PILES.find(([key]) => key === pile)[2];
       const spare = used < Math.min(have, limit);
-      const put = (key, label, pile, cls) => h("button.act", { type: "button", id: key, class: cls, disabled: !spare || full(pile), onclick: () => { add(id, pile); editor(id); refocus(); } }, label);
+      // Small buttons: -1, +1 to the deck, and +1 to the Side Deck in its own colour.
+      const step = (key, text, label, cls, disabled, act) => h("button.act.step", { type: "button", id: key, class: cls, disabled, "aria-label": label, title: label, onclick: () => { act(); editor(id); refocus(); } }, text);
       ui.read(box, id, h("p.quiet", {}, `${used} in your deck, ${have} owned, limit ${limit}.`),
-        put("add", "Add to deck", home, "main"), put("add-side", "Add to side", "side", ""),
-        h("button.act", { type: "button", id: "remove", disabled: !used, onclick: () => { takeOut(id); editor(id); refocus(); } }, "Take out"));
+        step("remove", "\u22121", "Take out", "", !used, () => takeOut(id)),
+        step("add", "+1", "Add to deck", "main", !spare || full(home), () => add(id, home)),
+        step("add-side", "+1", "Add to side", "side", !spare || full("side"), () => add(id, "side")));
     };
     // After a change, the keyboard stays with the buttons of the card it changed.
     const refocus = () => document.querySelector(".builder .read-card button:enabled")?.focus({ preventScroll: true });
@@ -48,12 +50,11 @@ export function deckEditor(ui) {
       spare.replaceChildren(...cards.map(([id, n]) => ui.tile(id, `×${n}`, () => { chosen = id; show(id); })));
     };
     const set = (key, value) => { filters[key] = value; spare.scrollTop = 0; list(); };
-    const select = (key, label, options, value = String) => h("select", { id: `filter-${key}`, "aria-label": label, onchange: (e) => set(key, value(e.target.value)) },
-      options.map((o) => (Array.isArray(o) ? h("option", { value: o[0], selected: String(filters[key]) === String(o[0]) }, o[1]) : o)));
+    const select = (key, label, options, value = String) => dropdown({ id: `filter-${key}`, label, options, value: filters[key], onpick: (v) => set(key, value(v)) });
     const owned = Object.keys(save.owned).map((id) => data.cards[id]).filter((c) => c.type & 1);
     const present = (key, name) => [...new Set(owned.map((c) => String(c[key])))].map((v) => [v, name(data, v)]).sort((a, b) => a[1].localeCompare(b[1]));
-    const kinds = [["", "Any kind"], ...[[1, "Monsters"], [2, "Spells"], [4, "Traps"]].map(([bit, name]) => h("optgroup", { label: name },
-      Object.keys(C.KINDS[bit]).map((k) => h("option", { value: `${bit}:${k}`, selected: filters.kind === `${bit}:${k}` }, `${k} ${name.slice(0, -1)}`))))];
+    const kinds = [["", "Any kind"], ...[[1, "Monsters"], [2, "Spells"], [4, "Traps"]].map(([bit, name]) => ({ group: name,
+      options: Object.keys(C.KINDS[bit]).map((k) => [`${bit}:${k}`, `${k} ${name.slice(0, -1)}`]) }))];
     const more = h("div.more", { class: open ? "open" : "" },
       select("type", "Card type", [[0, "All cards"], [1, "Monsters"], [2, "Spells"], [4, "Traps"]], Number),
       select("kind", "Kind", kinds),

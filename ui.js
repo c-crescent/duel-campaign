@@ -1,6 +1,6 @@
 // Entry point: the main menu, free duels and settings. The duel itself is in duel-ui.js.
 import { newSave, randomDeck } from "./campaign.js";
-import { button, cardFace, cardPreview, dialog, h, isMonster } from "./card-ui.js";
+import { button, cardFace, cardPreview, dialog, dropdown, h, isMonster } from "./card-ui.js";
 import { campaign } from "./campaign-ui.js";
 import { playDuel } from "./duel-ui.js";
 import { createMenu } from "./menu-ui.js";
@@ -76,10 +76,10 @@ function starterPanel() {
       h("div.buttons", {}, h("button.act", { type: "button", id: `deck-${i}`, "aria-pressed": String(mine), onclick: () => { if (settings.rival === i) settings.rival = settings.deck; settings.deck = i; remember(); free("starters"); document.getElementById(`deck-${i}`).focus(); } }, mine ? "Your deck" : `Play ${deck.name}`),
         button("See the cards", () => showCards(deck)))));
   };
-  const rival = h("select", { id: "rival", onchange: (e) => { settings.rival = +e.target.value; remember(); } }, decks.map((d, i) => h("option", { value: i, selected: i === settings.rival }, d.name)));
+  const rival = dropdown({ id: "rival", label: "The computer plays", value: settings.rival, options: decks.map((d, i) => [i, d.name]), onpick: (i) => { settings.rival = +i; remember(); } });
   return { key: "starters", title: "Choose your starter deck", close: () => free(), body: [
     h("ul.list.rows", { "data-list": "starters" }, decks.map(row)),
-    h("div.bar", {}, h("label", { for: "rival" }, "The computer plays ", rival), button("Start the duel", () => duel(), "main big"))] };
+    h("div.bar", {}, h("div.rival", {}, h("b", { "aria-hidden": "true" }, "The computer plays"), rival), button("Start the duel", () => duel(), "main big"))] };
 }
 function randomPanel() {
   return { key: "random", title: "Random decks", close: () => free(), body: [
@@ -130,8 +130,7 @@ async function duel(you = decks[settings.deck], cpu = decks[settings.rival]) {
   if (r.result === "quit") return again();
   const star = (r.result === "loss" ? cpu : you).stars[0];
   document.title = "Duel campaign";
-  root.replaceChildren(h("main.result", {}, h("header.ribbon", {}, h("b", {}, "Free Duel")),
-    h("div.outcome", {}, h("div.thumb", { "aria-hidden": "true" }, cardFace(star)),
+  root.replaceChildren(h("main.result", {}, h("div.outcome", {}, h("div.thumb", { "aria-hidden": "true" }, cardFace(star)),
       h("div", {}, h("h1", {}, r.title), h("p", {}, r.how), h("div.buttons", {}, button(r.result === "blocked" ? "Try again" : "Duel again", () => duel(you, cpu), "main big"), button("Change decks", again), r.recordButton)))));
   root.querySelector(".act").focus();
 }

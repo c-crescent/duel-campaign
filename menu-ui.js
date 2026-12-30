@@ -8,7 +8,8 @@ export function createMenu(root) {
     if (e.key === "Escape" && close && !document.querySelector("dialog[open]") && root.querySelector("main.shell")) { e.preventDefault(); close(); }
   });
 
-  // `mode` names the menu in a ribbon (none on the main menu). `items` are [key, label, go, disabled].
+  // `mode` names the menu in the title beside it (the main menu has none). `status` goes top right.
+  // `items` are [key, label, go, disabled].
   // `panel` is { key, title, body, close, full } or null. A full panel takes the menu's room too.
   return function show({ mode = null, status = null, items, back = null, panel = null, about = null }) {
     const key = panel ? `${mode}/${panel.key}` : `${mode}`;
@@ -24,10 +25,10 @@ export function createMenu(root) {
       ? h("section.panel", { class: shown === key ? "" : "enter", "data-panel": panel.key, "aria-label": panel.title },
         h("header", {}, h("h1", {}, panel.title), panel.close ? h("button.plain", { type: "button", "aria-label": panel.full ? "Back" : "Close panel", onclick: panel.close }, panel.full ? "Back" : "Close") : null),
         h("div.panel-body", {}, panel.body))
-      : h("div.brand", {}, h(mode ? "h1" : "h1.title", {}, mode ?? "Duel campaign"), about);
+      : h("div.brand", {}, about, h("h1", {}, mode ?? "Duel campaign"));
 
-    root.replaceChildren(h("main.shell", { class: `${panel ? "open" : ""} ${panel?.full ? "full" : ""} ${mode ? "moded" : ""}` },
-      mode ? h("header.ribbon", {}, h("b", {}, mode), status) : null,
+    root.replaceChildren(h("main.shell", { class: `${panel ? "open" : ""} ${panel?.full ? "full" : ""}` },
+      h("header.ribbon", {}, status),
       slot,
       panel?.full ? null : h("nav.menu", { "aria-label": mode ?? "Main menu" }, h("ul", {}, items.map(item)),
         back ? h("button.back", { type: "button", "data-item": "back", onclick: back }, "Back") : null)));

@@ -46,6 +46,8 @@ const freeDuel = (page) => press(page, "Free Duel", "Starter Decks");
 // The menus fit the window: whatever scrolls is a list, and nothing is wider than its box.
 const overflowing = (page) => page.evaluate(() => [...document.querySelectorAll("html, .shell, .ribbon, .menu, .panel, .panel-body, .list")]
   .filter((e) => e.scrollWidth > e.clientWidth + 1 || (!e.classList.contains("list") && e.scrollHeight > e.clientHeight + 1)).map((e) => e.className));
+// Picks from one of our dropdowns.
+const choose = async (page, id, name) => { await page.locator(id).click(); await page.locator(`${id}-list`).getByRole("option", { name, exact: true }).click(); };
 const record = async (page, press) => { const [file] = await Promise.all([page.waitForEvent("download"), press()]); return loadRecord(readFileSync(await file.path(), "utf8")); };
 
 for (const [name, deck, rival, options] of [["computer", "Joey", "Pegasus", { viewport: { width: 1280, height: 800 } }], ["phone", "Pegasus", "Joey", { reducedMotion: "reduce", viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]])
@@ -54,7 +56,7 @@ for (const [name, deck, rival, options] of [["computer", "Joey", "Pegasus", { vi
     await freeDuel(page);
     assert.deepEqual(await overflowing(page), [], "the deck choice");
     await page.getByRole("button", { name: `Play ${deck}`, exact: true }).click();
-    await page.locator("#rival").selectOption({ label: rival });
+    await choose(page, "#rival", rival);
     await page.getByRole("button", { name: "Start the duel" }).click();
     let over = false;
     for (let i = 1; !over && i < 4000; i++) { over = await page.evaluate(click, i * 7919); await page.waitForTimeout(5); }
@@ -91,7 +93,7 @@ for (const [name, touch, options] of [["a mouse", false, { viewport: { width: 12
     const { page, errors } = await open(options), drag = await dragger(page, touch), done = new Set();
     await freeDuel(page);
     await page.getByRole("button", { name: "Play Yugi Evolution", exact: true }).click(); // the strongest deck against the weakest, to get to attack
-    await page.locator("#rival").selectOption({ label: "Pegasus" });
+    await choose(page, "#rival", "Pegasus");
     await page.getByRole("button", { name: "Start the duel" }).click();
     const first = (kind, where = ".hand") => page.locator(`${where} .card.drags:has(.face${kind})`).first();
     const monsters = ":not(.spell):not(.trap)", menu = page.locator(".drop-menu:not(.near)"), zone = (location, i) => page.locator(`[data-zone="${me}-${location}-${i}"]`);
@@ -187,14 +189,36 @@ test("the top button of each menu is in the same place", { timeout: 60000 }, asy
     const { page, errors } = await open({ viewport });
     const top = async () => { const { x, y, height } = await page.locator(".menu .item").first().boundingBox(); return [x, y, height].map(Math.round); };
     const main = await top();
+    // The title sits at the same spot too, and the helper text above it.
+    const titleEnd = async () => { const { x, y, height } = await page.locator(".brand h1").boundingBox(); return [Math.round(x), Math.round(y + height)]; };
+    const title = await titleEnd();
     await press(page, "Free Duel");
     assert.deepEqual(await top(), main, `Free Duel at ${viewport.width}`);
+    assert.deepEqual(await titleEnd(), title, `Free Duel's title at ${viewport.width}`);
     await press(page, "Back", "Campaign");
     await page.getByRole("button", { name: "Close panel" }).click();
     assert.deepEqual(await top(), main, `Campaign at ${viewport.width}`);
+    assert.deepEqual(await titleEnd(), title, `Campaign's title at ${viewport.width}`);
     assert.deepEqual(await overflowing(page), []);
     assert.deepEqual(errors, []);
   }
+});
+
+test("a dropdown works by keyboard, and Escape closes only the list", { timeout: 60000 }, async () => {
+  const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
+  await freeDuel(page);
+  await page.locator("#rival").focus();
+  await page.keyboard.press("Enter");
+  await page.locator("#rival-list [aria-selected=true]:focus").waitFor(); // the list has opened on the current choice
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  assert.equal(await page.locator("#rival").innerText(), "Joey"); // the one after Kaiba
+  await page.keyboard.press("Enter");
+  await page.locator("#rival-list [aria-selected=true]:focus").waitFor();
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator(".choices:popover-open").count(), 0);
+  assert.equal(await page.locator(".panel").count(), 1);
+  assert.deepEqual(errors, []);
 });
 
 test("the deck choice lists every card, and never leaves both sides with a deck by accident", async () => {
@@ -213,7 +237,7 @@ test("the deck choice lists every card, and never leaves both sides with a deck 
   assert.equal(await page.locator("dialog").count(), 1);
   await page.locator("dialog").getByRole("button", { name: "Close", exact: true }).click();
   await page.getByRole("button", { name: "Play Kaiba", exact: true }).click(); // the computer had Kaiba, so it takes Yugi
-  assert.equal(await page.locator("#rival option:checked").innerText(), "Yugi");
+  assert.equal(await page.locator("#rival").innerText(), "Yugi");
   assert.equal(await page.locator("#deck-1").getAttribute("aria-pressed"), "true");
   assert.deepEqual(errors, []);
 });
@@ -353,7 +377,8 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     assert.ok(stored > 0);
     const filters = page.getByRole("button", { name: "Filters", exact: true });
     if (await filters.isVisible()) await filters.click();
-    await page.locator("#filter-type").selectOption("2");
+    await choose(page, "#filter-type", "Spells");
+    assert.equal(await page.locator("select").count(), 0, "no dropdowns of the browser's own");
     const inStorage = await page.locator("#spare li").count();
     await page.getByRole("button", { name: "Reset filters" }).click();
     assert.ok(inStorage < stored);
