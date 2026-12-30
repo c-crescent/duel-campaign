@@ -267,7 +267,24 @@ dialog .log { max-height: 34dvh; }
 .drop-menu .act.main, .drop-menu .act:hover, .drop-menu .act:focus-visible { background: var(--go); border-color: var(--go); color: var(--shadow); }
 .near { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; z-index: 7; max-width: min(330px, calc(100vw - 16px)); } .near:empty { display: none; }
 .near .act { flex-direction: row; gap: 6px; padding: 6px 12px; } .near .act.main { min-width: 104px; }
-.near p { flex-basis: 100%; padding: 8px 12px; border-radius: 6px; background: var(--shadow); box-shadow: 0 0 0 2px var(--line); font-weight: 700; line-height: 1.2; text-align: center; }
+/* The phase that begins, over the middle of the board. */
+.banner { position: absolute; grid-area: board; inset: 0; margin: auto; width: max-content; height: max-content; max-width: 100%; z-index: 6; padding: 0; border: 0; background: none; animation: banner var(--ms) ease-in-out both; }
+.banner[hidden] { display: none; }
+.banner .box { display: grid; gap: 2px; min-width: 220px; padding: 12px 28px; background: var(--shadow); border: 1px solid var(--line); border-top: 3px solid var(--pale); border-radius: 6px; box-shadow: 0 10px 30px #000b; text-align: center; }
+.banner b { font: 700 24px/1.15 var(--display); text-transform: uppercase; letter-spacing: .03em; }
+.banner small { font-size: 15px; color: var(--soft); }
+@keyframes banner { 0% { opacity: 0; scale: .94; } 25%, 75% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1; } }
+/* A question that holds up the game. It takes no room in the grid, only the board's place in it, and shades the board under it. */
+.arena { position: relative; }
+.ask { position: absolute; grid-area: board; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center; background: #1e212699; border-radius: 6px; }
+.ask:empty { display: none; }
+.ask .box { display: grid; justify-items: center; gap: 10px; max-width: min(360px, 100%); padding: 14px 16px 8px; background: var(--shadow); border: 1px solid var(--line); border-top: 3px solid var(--amber); border-radius: 6px; box-shadow: 0 10px 30px #000b; text-align: center; }
+.ask p { font-weight: 700; font-size: 18px; line-height: 1.25; text-wrap: balance; }
+.asked { --w: 64px; display: flex; gap: 10px; max-width: 100%; overflow-x: auto; padding: 4px; } .asked .card { flex: none; height: calc(var(--w) * 1.45); }
+.ask .buttons { justify-content: center; } .ask .act.main { background: var(--go); color: var(--shadow); }
+.ask .look { font-size: 15px; color: var(--soft); text-decoration: underline; }
+/* A short window has no room for the pictures; the buttons name the cards. */
+@media (max-height: 500px) { .asked { display: none; } .ask .box { gap: 6px; padding: 8px 12px 2px; max-width: min(520px, 100%); } .ask p { font-size: 16px; } }
 .drop-menu .cancel { min-width: 0; width: 44px; flex: none; justify-self: center; padding: 0; border-radius: 50%; }
 .hand, .rival-hand { --w: var(--hand); display: flex; gap: 8px; }
 .hand { padding: 8px 12px; min-height: calc(var(--w) * 1.45 + 16px); }
@@ -296,6 +313,7 @@ dialog .log { max-height: 34dvh; }
 
 @media (min-width: 900px) {
   /* The card preview on the left; from 1180px also the log on the right, equally wide, so the board is in the middle of the page. */
+  .top { z-index: 1; }
   .duel { --side: 220px; --sides: 1; --hand: calc(var(--z) * .94); --z: max(34px, min((100vw - var(--side) * var(--sides) - 306px) / 6.56, (100dvh - 190px) / 7.2)); grid-template: "info table" auto "info hand" auto "info dock" 1fr / var(--side) 1fr; }
   .arena { width: auto; grid-template: ". held ." auto "rival board phases" 1fr "you board phases" 1fr / 118px auto 118px; gap: 6px 12px; }
   /* The heading and the menu button use the empty corners beside the computer's hand. */
@@ -376,4 +394,4 @@ dialog .log { max-height: 34dvh; }
   .tabs button, .head-row { min-height: 30px; font-size: 13px; } .search-row :is(input, .act) { min-height: 34px; padding-block: 2px; }
   .builder .count, .builder .read-card .picture { display: none; } .more.open { --under: 72px; }
 }
-@media (prefers-reduced-motion: reduce) { .lp em, .panel.enter, .card-panel { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .lp em, .panel.enter, .card-panel, .banner { animation: none; } }

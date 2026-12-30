@@ -14,7 +14,7 @@ Press **Campaign** and choose a starter deck. The campaign's menu has **Duel**, 
 2. Press **Start the duel**. Who goes first is random. Both sides start with 8000 life points and 5 cards.
 3. When it's your move, the cards you can use have a thin outline. Drag one from your hand to a zone, and it asks what you want: Summon or Set a monster, Activate or Set a Spell or Trap. Drag your monster onto a target to attack, or onto the computer's life points when it has no monsters. Choosing a card and pressing a button does the same.
 4. The list to the right of the board shows every phase of the turn. The ones you can move to now are outlined: **Battle**, **Main 2**, **End turn**.
-5. When the computer does something your cards can answer, the game asks if you want to respond.
+5. When the computer does something your cards can answer, the game asks in the middle of the board if you want to respond. **Look at the board** puts the question away until you choose **Show the question**.
 
 You win when the computer's life points reach 0 or it has to draw from an empty deck. The same goes for you. The rules are those of 2005, before Synchro, Xyz, Pendulum and Link Monsters. Duels with GX or 5D's cards use the rules of 2008, which add Synchro Monsters.
 
@@ -23,7 +23,7 @@ You win when the computer's life points reach 0 or it has to draw from an empty 
 Good to know:
 - **Fast duels** in the menu shortens the animations. They're off if your device asks for reduced motion.
 - Choose any card you can see to read it. Choose a Graveyard to look through it.
-- **Menu** holds the duel log, faster duels, a setting to be asked at every chance to respond, and **Give up**.
+- **Menu** holds the duel log, faster duels, a setting to be asked at every chance to respond, one to take a target without **Confirm**, and **Give up**.
 - A dragged card goes to the zone you drop it on. Otherwise the game picks the zone.
 - Drop a high-level monster onto one of yours to Tribute that one, and an Equip Spell onto the monster it should equip.
 - Your deck choice and settings are remembered. A duel is not: closing or reloading the page ends it.

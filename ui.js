@@ -7,7 +7,7 @@ import { createMenu } from "./menu-ui.js";
 import { saveRecord } from "./engine.js";
 
 const data = JSON.parse(document.getElementById("data").textContent), root = document.getElementById("app");
-const KEY = "ygo-campaign-settings", settings = { fast: false, askAlways: false, deck: 0, rival: 1 };
+const KEY = "ygo-campaign-settings", settings = { fast: false, askAlways: false, confirmTargets: true, deck: 0, rival: 1 };
 try { Object.assign(settings, JSON.parse(localStorage.getItem(KEY))); } catch { /* storage may be blocked */ }
 const remember = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* play on without it */ } };
 
@@ -54,7 +54,8 @@ function home(panel = null) {
 
 const option = (key, label, note) => h("label.option", {}, h("input", { type: "checkbox", id: `set-${key}`, checked: settings[key], onchange: (e) => { settings[key] = e.target.checked; remember(); } }), h("span", {}, h("b", {}, label), h("small", {}, note)));
 const duelOptions = () => [option("fast", "Fast duels", "Shorter pauses when cards are played."),
-  option("askAlways", "Ask at every chance to respond", "Normally you're only asked when something happens that your cards answer.")];
+  option("askAlways", "Ask at every chance to respond", "Normally you're only asked when something happens that your cards answer."),
+  option("confirmTargets", "Confirm chosen cards", "Turn off to have a target taken as soon as you pick it.")];
 const settingsPanel = () => ({ key: "settings", title: "Settings", close: () => home(),
   body: h("div.list.settings", { "data-list": "settings" }, h("h2", {}, "Duels"), ...duelOptions(),
     h("h2", {}, "Campaign save"), ...campaignMenu.saveControls(() => home(settingsPanel()))) });

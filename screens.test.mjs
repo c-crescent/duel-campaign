@@ -19,7 +19,8 @@ function click(seed) {
   let s = seed;
   const roll = (n) => { s = (Math.imul(s, 48271) >>> 0) % 2147483647; return s % n; };
   if (document.querySelector("main.result")) return true;
-  const buttons = [...document.querySelectorAll(".near button, .dock .buttons button:not([disabled])")];
+  document.querySelector(".banner:not([hidden])")?.click(); // don't sit through the phase announcements
+  const buttons = [...document.querySelectorAll(".near button, .ask .act, .dock .buttons button:not([disabled])")];
   const confirm = buttons.find((b) => /^(Confirm|Tribute)$/.test(b.textContent));
   const useful = [...buttons.filter((b) => !/^(Back|Close pile|Cancel|End this duel)$/.test(b.textContent)), ...document.querySelectorAll(".phases button:not([disabled])")];
   const cards = [...document.querySelectorAll("button.card.can:not(.picked)")];
@@ -244,6 +245,30 @@ test("the deck choice lists every card, and never leaves both sides with a deck 
   assert.deepEqual(errors, []);
 });
 
+for (const [name, options] of [["computer", { viewport: { width: 1280, height: 800 } }], ["phone", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]])
+  test(`a question that holds up a duel is over the board on a ${name}, and can be put away`, { timeout: 90000 }, async () => {
+    const { page, errors } = await open(options);
+    await freeDuel(page);
+    await page.getByRole("button", { name: "Start the duel" }).click();
+    const box = page.locator(".ask .box");
+    for (let i = 1; !await box.count(); i++) {
+      assert.ok(i < 4000, "no question came up");
+      if (await page.locator("main.result").count()) await page.getByRole("button", { name: "Duel again" }).click();
+      else await page.evaluate(`document.querySelector(".ask .box") || (${click})(${i * 7919})`); // nothing more once it's up
+      await page.waitForTimeout(5);
+    }
+    const [q, board] = await Promise.all([box.boundingBox(), page.locator(".board").boundingBox()]);
+    const off = (side, size) => Math.abs(q[side] + q[size] / 2 - board[side] - board[size] / 2);
+    assert.ok(off("x", "width") < 2 && off("y", "height") < 2, `in the middle of the board: ${JSON.stringify({ q, board })}`);
+    const asked = await box.locator("p").innerText(), answers = await box.locator(".act").allInnerTexts();
+    await press(page, "Look at the board");
+    assert.equal(await box.count(), 0);
+    assert.equal(await page.locator(".status").innerText(), asked, "the question is still there to read");
+    await press(page, "Show the question");
+    assert.deepEqual(await box.locator(".act").allInnerTexts(), answers);
+    assert.deepEqual(errors, []);
+  });
+
 test("the notice of what the computer does stays off the board", { timeout: 60000 }, async () => {
   for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
     const { page, errors } = await open({ viewport });
@@ -260,7 +285,7 @@ test("a record can be saved during a duel, and giving up returns to the deck cho
   const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
   await freeDuel(page);
   await page.getByRole("button", { name: "Start the duel" }).click();
-  await page.locator(".near button, .dock .buttons button, .phases button:enabled").first().waitFor();
+  await page.locator(".near button, .ask .act, .dock .buttons button, .phases button:enabled").first().waitFor();
   await page.locator("#menu").click();
   const saved = await record(page, () => page.getByRole("button", { name: "Save duel record" }).click());
   assert.equal(saved.decks.length, 2);
@@ -339,7 +364,7 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     for (let i = 1; !over && i < 6000; i++) { over = await ended() > 0; if (!over) { await page.evaluate(click, i * 7919); await page.waitForTimeout(5); } }
     assert.ok(over, "the duel didn't finish");
     const after = await saved(), won = after.wins.pim === 1;
-    assert.equal(after.dp, 300 + (won ? 800 : 100));
+    assert.equal(after.dp, 300 + (won ? data.opponents.find((o) => o.id === "pim").first : 100));
     await page.getByRole("button", { name: "Continue" }).click();
 
     await tab("Shop");
