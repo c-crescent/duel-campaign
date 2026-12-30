@@ -383,6 +383,24 @@ test("the page survives an engine that never returns", { timeout: 60000 }, async
   assert.deepEqual(errors, []);
 });
 
+test("sound effects play in a duel, and the setting stops them", { timeout: 60000 }, async () => {
+  const silence = Buffer.from("524946462600000057415645666d7420100000000100010040 1f0000803e00000200100064617461020000000000".replaceAll(" ", ""), "hex");
+  for (const on of [true, false]) {
+    const { page, errors } = await open({ viewport: { width: 1280, height: 800 } }), asked = [];
+    await page.route(/EDOPRO-Soundpack/, (r) => { asked.push(r.request().url().split("/").at(-1)); return r.fulfill({ body: silence, contentType: "audio/wav", headers: { "access-control-allow-origin": "*" } }); });
+    await page.evaluate(() => { const start = AudioBufferSourceNode.prototype.start; window.sounds = 0; AudioBufferSourceNode.prototype.start = function (...a) { window.sounds++; return start.apply(this, a); }; });
+    if (!on) { await press(page, "Settings"); await page.locator("#set-sound").uncheck(); }
+    await freeDuel(page);
+    await page.getByRole("button", { name: "Start the duel" }).click();
+    let over = false;
+    for (let i = 1; !over && i < 4000; i++) { over = await page.evaluate(click, i * 7919); await page.waitForTimeout(5); }
+    const played = await page.evaluate(() => window.sounds);
+    if (on) assert.ok(asked.includes("summon.wav") && played > 5, `${played} sounds`);
+    else assert.deepEqual([asked, played], [[], 0]);
+    assert.deepEqual(errors, []);
+  }
+});
+
 // Some places that show the page, such as an app's file preview, don't allow workers, or don't allow WebAssembly at all.
 for (const [name, allowed, starts] of [["no workers", "'wasm-unsafe-eval'", true], ["no WebAssembly", "", false]])
   test(`a viewer that allows ${name}: the page ${starts ? "plays without" : "says what to do"}`, { timeout: 60000 }, async () => {

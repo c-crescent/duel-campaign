@@ -272,7 +272,7 @@ export function campaign(shell) {
       h("form.quantity", { novalidate: true, onsubmit: (e) => {
         e.preventDefault();
         const got = ok() ? C.buyPacks(data, save, pack, count.valueAsNumber, Math.random) : null;
-        if (got) { remember(); d.close(); shop(got, pack, count.valueAsNumber); }
+        if (got) { remember(); d.close(); shell.packSound(); shop(got, pack, count.valueAsNumber); }
       } }, h("label", { for: "quantity" }, "How many packs?"), count, h("div.buttons", {}, pay, button("Cancel", () => d.close()))));
     price();
     count.select();
