@@ -128,7 +128,7 @@ input[type=search]::-webkit-search-cancel-button { appearance: none; width: 14px
 .choices button:hover, .choices button:focus-visible { background: var(--felt); outline: none; border-left-color: var(--go); }
 .choices button[aria-selected=true] { background: var(--pale); color: var(--shadow); font-weight: 700; }
 .choices p { padding: 10px 12px 4px; font: 600 12px/1 var(--display); text-transform: uppercase; letter-spacing: .12em; color: var(--soft); }
-.rival { display: flex; align-items: center; gap: 10px; } .rival .select { min-width: 190px; }
+.bar .rival { display: flex; align-items: center; gap: 10px; } .bar .rival .select { min-width: 190px; }
 .filters .select { min-width: min(280px, 100%); }
 .settings, .settings > div { display: grid; align-content: start; gap: 14px; }
 

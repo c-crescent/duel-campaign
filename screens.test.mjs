@@ -335,6 +335,10 @@ test("a record can be saved during a duel, and giving up returns to the deck cho
   await freeDuel(page);
   await page.getByRole("button", { name: "Start the duel" }).click();
   await page.locator(".near button, .ask .act, .prompt .act, .phases button:enabled").first().waitFor();
+  // The phase buttons fill their column on both turns.
+  const widths = await page.locator(".phases").evaluate((nav) => [false, true].map((rival) => { nav.classList.toggle("rival", rival);
+    return [nav.clientWidth, ...[...nav.querySelectorAll("button")].map((b) => b.offsetWidth)]; }));
+  assert.deepEqual(widths.flat(), Array(14).fill(widths[0][0]));
   await page.locator("#menu").click();
   const saved = await record(page, () => page.getByRole("button", { name: "Save duel record" }).click());
   assert.equal(saved.decks.length, 2);
