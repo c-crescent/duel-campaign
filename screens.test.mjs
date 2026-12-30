@@ -192,6 +192,8 @@ for (const [era, button] of ["Duel Monsters", "GX", "5D's"].entries())
 test("the top button of each menu is in the same place", { timeout: 60000 }, async () => {
   for (const viewport of [{ width: 1280, height: 800 }, { width: 667, height: 375 }, { width: 844, height: 390 }]) {
     const { page, errors } = await open({ viewport });
+    // A button measured before our font is in is as wide as the stand-in font makes it.
+    await page.evaluate(() => Promise.all([...document.fonts].map((f) => f.load())));
     const top = async () => { const { x, y, height } = await page.locator(".menu .item").first().boundingBox(); return [x, y, height].map(Math.round); };
     const main = await top();
     // The title sits at the same spot too, in the strip across the top, and so does Back.
