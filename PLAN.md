@@ -33,6 +33,9 @@ All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,21
 - Bosses play their tournament decks as recorded, even over the April 2005 limits. Ban lists are to be enforced later (30 December 2026).
 - The CPU's strength comes from the deck lists, not from how it plays. Every opponent is at least competent (30 December 2026).
 - 0.4 also rebuilds the other 17 Duel Monsters decks, makes the CPU smarter and fixes the engine crash. The reward target stays at about 300 wins to own every card (30 December 2026).
+- GX and 5D's get three checkpoints each, as Duel Monsters has, with the six boss decks of the 0.5 and 0.6 plan (30 December 2026).
+- A duel uses the ban list of the opponent's checkpoint, for both sides. Moving between checkpoints may mean changing the deck; with so many cards, that is welcome (30 December 2026).
+- 15 opponents an era, 5 a checkpoint, and the opponent selection screen changes to match (30 December 2026).
 - Semi-adventure structure: starter decks, packs, CPU ladder, collection.
 - Three eras, ending with 5D's at YF01 (Dark Highlander, 5D's manga vol. 1, North America, 5 July 2011).
 - Every unique card released in the TCG before YF01 must be available in the game, not only booster cards (29 December 2026). card-pool.csv is the checklist.
@@ -108,8 +111,8 @@ Each version is playable. Card counts are cumulative. 0.3 shipped the cards and 
 | **0.2** Six decks | The other era 1 starter decks: Joey, Pegasus, Yugi Evolution, Kaiba Evolution. A CPU that uses its cards on the right side | 196 | Released 29 December 2026 |
 | **0.3** The campaign | Opponent ladder, DP, shop, packs, collection, deck editor, saved progress. LOB to PSV, 8 opponents | 4,515 | Released 30 December 2026, with all three eras and 40 opponents |
 | **0.4** Duel Monsters complete | Three checkpoints, each ending in a best-of-three boss with a tournament deck. See 0.4 plan | 1,620 | The three bosses can be beaten in matches, and the chapter has been played through |
-| **0.5** GX | 13 boosters, GX products, about 16 opponents | 2,837 | Every era 2 card can be obtained. The CPU plays archetype decks |
-| **0.6** 5D's | 12 boosters, Hidden Arsenal, about 16 opponents | 4,514 | Every card in card-pool.csv can be obtained. The CPU uses Synchro Monsters |
+| **0.5** GX | 13 boosters, GX products, 15 opponents | 2,837 | Every era 2 card can be obtained. The CPU plays archetype decks |
+| **0.6** 5D's | 12 boosters, Hidden Arsenal, 15 opponents | 4,514 | Every card in card-pool.csv can be obtained. The CPU uses Synchro Monsters |
 | **1.0** Finished game | Dark Highlander as the final reward, balance across all eras, public release | 4,515 | A full playthrough on desktop and on a phone held sideways, with the grind target met |
 
 **Possibility for later, not committed (29 December 2026): an Xyz era after 5D's.** Xyz Summoning is not in the game, because the first Xyz Monsters came out in the TCG after the YF01 cut-off, which stays as it is. Adding it would mean moving the cut-off, then building the Xyz controls and teaching the CPU to use them.
@@ -250,8 +253,8 @@ Most of the gain is in choosing attacks. Tried and dropped, because they made no
 - **The engine itself can hang (contained):** in 1 of about 3,500 duels under MODE_MR1 the engine never returned from a battle where Great Dezard was on the field. The cause isn't known yet, and it hasn't happened with the 527 cards now in the game. The engine runs in a Web Worker, so the page keeps working: after 5 seconds of silence it offers to end the duel, and the duel record can still be saved.
 - **Size:** all 4,514 cards make 8.5 MB of data, 1.4 MB compressed. Loading per era isn't needed.
 
-## 0.5 and 0.6 plan (proposed, 30 December 2026)
-GX and 5D's get what Duel Monsters gets in 0.4. Nothing here is built or decided yet. Their cards, 25 boosters and 10 opponents each are already in the game.
+## 0.5 and 0.6 plan (approved, 30 December 2026)
+GX and 5D's get what Duel Monsters gets in 0.4. The owner approved the boss decks, the ban lists and 15 opponents an era. Their cards, 25 boosters and 10 opponents each are already in the game.
 
 ### Checkpoints
 Booster dates are North American, from [Yu-Gi-Oh! Card Guide](https://www.yugiohcardguide.com/yugioh-sets-by-date.html). Its date for Shadow of Infinity looks wrong; that set stays in GX checkpoint 1, as its place in the set order says.
@@ -278,15 +281,19 @@ The 2010 World Champion's deck is left out: it was a Frog deck that wins on its 
 
 The lists still have to be checked card by card when they go in. Each is measured with the CPU playing it, because the CPU doesn't plan past the current turn and may play the two combo decks (2010 and 2011) badly. A boss that plays weaker than the opponents before it gets another list of its time.
 
-### Ban lists (proposed)
+### Ban lists (decided)
 A list for each checkpoint, including the three of Duel Monsters (the 2002 and 2003 lists, and April 2005 as now). A duel uses the list of the opponent's checkpoint, for both sides. The game names the cards to take out before it starts. Free Duel stays as it is. The lists have to be typed in from Yugipedia, one file each.
 
 ### Opponents
-About 16 an era, as the road map says: 6 new ones each, of whom two can be the new bosses of checkpoints 1 and 2. The Headmaster and The Night Printer stay the era bosses with new decks. Other decks use only cards out by their checkpoint, and every one is competent.
+15 an era, 5 a checkpoint. The fifth of a checkpoint is its boss. GX and 5D's get 5 new ones each; The Headmaster and The Night Printer stay the era bosses with new decks. Other decks use only cards out by their checkpoint, and every one is competent.
+
+Duel Monsters has 20 today. Reading "5 a checkpoint" as covering all three eras cuts it to 15, keeping its three bosses (Claude's reading; the owner can correct it). Saves must keep working.
+
+In the data, each opponent has `era` (1 to 3) and `checkpoint` (1 to 3).
 
 ### Order
 1. Ban lists.
-2. GX: the three boss decks, measured, then the other 13, then booster unlocks and rewards.
+2. GX: the three boss decks, measured, then the other 12, then booster unlocks and rewards.
 3. 5D's, the same way.
 4. A playthrough of each by the owner, keeping about 300 wins to own every card.
 

@@ -101,13 +101,14 @@ for (const c of pool) {
 }
 // Dark Highlander is a prize of the last era, so its last opponent gives it.
 extras[3].prize.push(byPasscode.get(reward.passcode));
-// An opponent's tier says which era's cards they hand out: Duel Monsters below 11, GX below 16, 5D's after.
+// An opponent's era says which era's cards they hand out.
 const outOpponents = opponents.map((o) => {
   const read = (text = "") => text.split("|").map((s) => s.trim()).filter(Boolean).flatMap((s) => {
     const [, n, name] = s.match(/^(\d) (.+)$/), id = byName.get(name);
     if (!cards[id]) throw new Error(`${o.name}: "${name}" is not in the game`);
     return Array(+n).fill(id);
   });
+  if (![1, 2, 3].includes(o.era) || ![1, 2, 3].includes(o.checkpoint)) throw new Error(`${o.name}: era ${o.era}, checkpoint ${o.checkpoint}, expected 1 to 3`);
   const main = read(o.deck), extra = read(o.extra);
   // A boss met in a best-of-three match may play a tournament deck of its time: up to 60 cards, and up to 3 copies of a
   // card the April 2005 list limits.
@@ -130,7 +131,7 @@ const outOpponents = opponents.map((o) => {
     if (!has([...main, ...extra], swap.out) || !has(side, swap.in)) throw new Error(`${o.name}: the swap takes cards that aren't there`);
     if (swap.out.length !== swap.in.length || extras(swap.out) !== extras(swap.in)) throw new Error(`${o.name}: the swap isn't one for one`);
   }
-  return { ...o, era: o.tier >= 16 ? 3 : o.tier >= 11 ? 2 : 1, extra: undefined, side: o.side && side, swap, deck: { main, extra } };
+  return { ...o, extra: undefined, side: o.side && side, swap, deck: { main, extra } };
 });
 for (const f of readdirSync(".sources/scripts")) if (f.endsWith(".lua")) scripts[f] = readFileSync(`.sources/scripts/${f}`, "utf8");
 // Download the scripts of the cards in the game, and no others. Period versions are preferred over current ones.
