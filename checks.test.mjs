@@ -281,14 +281,39 @@ test("a record saved in the middle of a duel replays up to that point", async ()
 const rich = () => { const s = C.newSave(data, data.starters[0]); data.opponents.forEach((o) => { s.wins[o.id] = 1; }); s.dp = 1e6; return s; };
 const total = (s) => Object.values(s.owned).reduce((a, b) => a + b, 0);
 
-test("every starter and opponent deck is legal", () => {
-  for (const starter of data.starters) { const s = C.newSave(data, starter); assert.deepEqual(C.deckProblems(data, s), []); }
-  for (const o of data.opponents) {
-    const owned = {}; for (const c of [...o.deck.main, ...o.deck.extra]) owned[c] = 3;
-    // A boss plays a tournament deck as recorded, over the April 2005 limits (build-data.mjs holds it to 3 copies).
-    const problems = C.deckProblems(data, { owned }, o.deck).filter((p) => !o.bestOf || !/limit is/.test(p));
-    assert.deepEqual(problems, [], o.name);
+test("every starter is legal at the start, and every opponent but a boss keeps to its checkpoint's ban list", () => {
+  const first = C.listOf(data, data.opponents[0]);
+  for (const starter of data.starters) {
+    const s = C.newSave(data, starter);
+    assert.deepEqual(C.deckProblems(data, s), []);
+    assert.deepEqual(C.listBreaks(data, first, s.deck), [], starter);
   }
+  for (const o of data.opponents) {
+    const owned = {}, deck = { ...o.deck, side: o.side }; for (const c of [...o.deck.main, ...o.deck.extra, ...(o.side ?? [])]) owned[c] = 3;
+    // A boss plays a tournament deck as recorded: the list is not held against it (build-data.mjs holds it to 3 copies).
+    if (o.bestOf) continue;
+    assert.deepEqual(C.deckProblems(data, { owned }, o.deck), [], o.name);
+    assert.deepEqual(C.listBreaks(data, C.listOf(data, o), deck), [], o.name);
+  }
+});
+
+test("each checkpoint has a ban list, and a deck is told what to take out for it", () => {
+  assert.deepEqual(data.lists.map((l) => `${l.era}-${l.checkpoint}`), ["1-1", "1-2", "1-3", "2-1", "2-2", "2-3", "3-1", "3-2", "3-3"]);
+  for (const o of data.opponents) assert.ok(C.listOf(data, o), o.name);
+  const id = (name) => +Object.keys(data.cards).find((k) => data.cards[k].name === name), list = (name) => data.lists.find((l) => l.name === name);
+  const raigeki = id("Raigeki"), heavy = id("Heavy Storm");
+  const deck = { main: [raigeki, heavy, heavy], extra: [], side: [heavy] };
+  assert.deepEqual(C.listBreaks(data, list("December 2002"), deck), [{ id: heavy, limit: 2, remove: 1 }]);
+  assert.deepEqual(C.listBreaks(data, list("April 2005"), deck), [{ id: raigeki, limit: 0, remove: 1 }, { id: heavy, limit: 1, remove: 2 }]);
+  assert.deepEqual(C.listBreaks(data, list("March 2011"), deck), [{ id: raigeki, limit: 0, remove: 1 }, { id: heavy, limit: 0, remove: 3 }]);
+  // A card's own limit is the most any list allows.
+  assert.equal(data.cards[raigeki].limit, 1);
+  assert.equal(data.cards[heavy].limit, 2);
+  const s = rich();
+  assert.equal(C.nextList(data, s), C.listOf(data, data.opponents.at(-1)));
+  s.wins = {};
+  assert.equal(C.nextList(data, s).name, "December 2002");
+  assert.deepEqual(C.openLists(data, s).map((l) => l.name), ["December 2002"]);
 });
 
 test("a pack costs its price and adds nine cards from its set", () => {

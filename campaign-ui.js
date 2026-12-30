@@ -48,11 +48,14 @@ export function campaign(shell) {
       h("p.text", { tabindex: 0 }, c.desc.replace(/\r/g, "")), h("div.buttons", {}, ...actions)));
   }
   // A number as the note is how many copies there are: it goes on the card as a badge, to save the line under it.
-  const tile = (id, note, onclick, cls = "") => {
+  // `limit` marks a card that the ban list on show forbids or limits.
+  const tile = (id, note, onclick, cls = "", limit = 3) => {
     const copies = typeof note === "number" ? note : null, said = copies ? `${copies} ${copies === 1 ? "copy" : "copies"}` : note;
+    const listed = limit < 3 ? (limit ? `limited to ${limit}` : "forbidden") : null;
     return h("li", { class: cls },
-      h("button.card", { type: "button", "data-card": id, "aria-label": `${data.cards[id].name}${said ? `, ${said}` : cls === "missing" ? ", missing" : ""}`, onclick },
-        cardFace(data.cards[id]), copies ? h("span.copies", {}, `${copies}`) : null),
+      h("button.card", { type: "button", "data-card": id, "aria-label": [data.cards[id].name, said || (cls === "missing" && "missing"), listed].filter(Boolean).join(", "), onclick },
+        cardFace(data.cards[id]), copies ? h("span.copies", {}, `${copies}`) : null,
+        listed ? h("span.banned", { title: listed[0].toUpperCase() + listed.slice(1), "aria-hidden": "true" }, limit ? `${limit}` : "✕") : null),
       copies ? null : note ? h("span.note", {}, note) : null);
   };
   // A card out of a pack says everything on the card itself: copies bottom left, rarity bottom right,
@@ -109,15 +112,25 @@ export function campaign(shell) {
       C.eraOpen(data, save, era) ? h("ul.list.rows", { "data-list": `duel-${era}` }, list.map((o) => offerDuel(o, problems)))
         : h("p.quiet", {}, `${list.length} more opponents. Beat ${before(era).at(-1).name} to meet them.`));
   }
+  // The list a duel with this opponent follows, what the player's deck would have to lose for it, and whether the
+  // opponent's own deck keeps to it.
+  function banList(o) {
+    const list = C.listOf(data, o), breaks = C.listBreaks(data, list, save.deck);
+    return { breaks, note: [
+      h("p.quiet", {}, `${list.name} ban list.`, C.listBreaks(data, list, o.deck).length ? " Their tournament deck is played as recorded, and breaks it." : ""),
+      breaks.length ? h("p.warn", {}, `Take out ${breaks.map((b) => `${b.remove} ${data.cards[b.id].name}`).join(", ")}. `,
+        h("button.plain", { type: "button", "aria-label": `Fix your deck for ${o.name}`, onclick: () => editor(null, list) }, "Fix your deck")) : null] };
+  }
   function offerDuel(o, problems) {
-    const open = C.opponentOpen(data, save, o), wins = save.wins[o.id] ?? 0;
+    const open = C.opponentOpen(data, save, o), wins = save.wins[o.id] ?? 0, list = open ? banList(o) : null;
     return h("li.opponent", { class: open ? "" : "locked", "data-opponent": o.id },
       h("div.words", {}, h("h3", {}, open ? o.name : "Locked"),
         h("p.quiet", {}, open ? o.place : `Beat the ${data.opponents.filter((x) => x.tier < o.tier).length} opponents before this one first.`),
         open ? h("p", {}, `“${o.line}”`) : null,
         open && o.bestOf ? h("p.match", {}, `Best of ${o.bestOf}`) : null,
+        list?.note,
         open ? h("p.quiet", {}, wins ? `Beaten ${wins === 1 ? "once" : `${wins} times`}. A win pays ${dpText(o.repeat)}.` : `First win pays ${dpText(o.first)}.`) : null),
-      h("div.buttons", {}, h("button.act.main", { type: "button", disabled: !open || problems.length > 0, "aria-label": open ? `Duel ${o.name}` : "Locked", onclick: () => fight(o) }, "Duel")));
+      h("div.buttons", {}, h("button.act.main", { type: "button", disabled: !open || problems.length > 0 || list.breaks.length > 0, "aria-label": open ? `Duel ${o.name}` : "Locked", onclick: () => fight(o) }, "Duel")));
   }
 
   // The Side Deck sits out until a match's second game. Siding lasts for the match, never changing the saved deck.
@@ -284,7 +297,7 @@ export function campaign(shell) {
     const box = h("section.read-card", { "aria-live": "polite" }), ids = shelf(set).sort(order);
     const show = (id) => {
       const tier = C.cardTier(data, save, id), owned = save.owned[id] ?? 0, limit = data.cards[id].limit;
-      read(box, id, h("p.quiet", {}, `You own ${owned}. A deck may hold ${limit}.`),
+      read(box, id, h("p.quiet", {}, `You own ${owned}. A deck may hold up to ${limit}, fewer under some ban lists.`),
         tier && owned < limit ? h("button.act", { type: "button", id: "buy", disabled: save.dp < C.TIERS[tier].buy, onclick: () => { if (C.buyCard(data, save, id)) { remember(); collection(set, id); } } }, `Buy for ${dpText(C.TIERS[tier].buy)}`)
           : tier ? null : h("p.quiet", {}, C.allExtras(data).includes(id) ? "Not sold alone. Win it, or find it in the special pack." : "Not for sale until its pack is in the shop."));
     };

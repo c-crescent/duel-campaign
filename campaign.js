@@ -170,6 +170,20 @@ export function sellSpares(data, s, dryRun = false) {
   return { count, dp };
 }
 
+// ---- Ban lists: a duel follows the list of the opponent's checkpoint, on both sides --------------
+export const listOf = (data, { era, checkpoint }) => data.lists.find((l) => l.era === era && l.checkpoint === checkpoint);
+export const nextList = (data, s) => listOf(data, data.opponents.find((o) => !s.wins[o.id]) ?? data.opponents.at(-1));
+// The lists of the checkpoints the player has reached.
+export const openLists = (data, s) => data.lists.filter((l) => data.opponents.some((o) => listOf(data, o) === l && opponentOpen(data, s, o)));
+export const limitOn = (data, list, id) => Math.min(list.limits[id] ?? 3, data.cards[id].limit);
+// The cards a deck has too many of under a list, and how many to take out. The Side Deck counts.
+export function listBreaks(data, list, deck) {
+  const count = new Map();
+  for (const id of [...deck.main, ...deck.extra, ...(deck.side ?? [])]) count.set(id, (count.get(id) ?? 0) + 1);
+  return [...count].flatMap(([id, n]) => (n > limitOn(data, list, id) ? [{ id, limit: limitOn(data, list, id), remove: n - limitOn(data, list, id) }] : []));
+}
+
+// What is wrong with a deck wherever it duels. listBreaks says what one checkpoint's list adds to that.
 export function deckProblems(data, s, deck = s.deck) {
   const out = [], n = deck.main.length;
   if (n < DECK_MIN) out.push(`Add ${DECK_MIN - n} more card${DECK_MIN - n === 1 ? "" : "s"} (minimum ${DECK_MIN})`);

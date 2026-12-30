@@ -263,7 +263,7 @@ Booster dates are North American, from [Yu-Gi-Oh! Card Guide](https://www.yugioh
 |---|---|---|---|---|---|
 | 0.5 GX | 1 | TLM CRV EEN SOI EOJ | June 2005 to May 2006 | Dario Longo, World Champion, August 2006 | April 2006 |
 | 0.5 GX | 2 | POTD CDIP STON FOTB TAEV | August 2006 to August 2007 | Andres Toro, World Champion, August 2007 | June 2007 |
-| 0.5 GX | 3, era boss | GLAS PTDN LODT | November 2007 to May 2008 | Kazuki Mutsuoka, World Champion, August 2008 | March 2008 |
+| 0.5 GX | 3, era boss | GLAS PTDN LODT | November 2007 to May 2008 | Kazuki Mutsuoka, World Champion, August 2008 | May 2008 |
 | 0.6 5D's | 1 | TDGS CSOC CRMS RGBT | September 2008 to May 2009 | Benjamin Tan, World Champion, August 2009 | March 2009 |
 | 0.6 5D's | 2 | ANPR SOVR ABPF TSHD | September 2009 to May 2010 | Jeff Jones, winner of SJC Edison, April 2010 | March 2010 |
 | 0.6 5D's | 3, era boss | DREV STBL STOR EXVC | August 2010 to May 2011 | Sean Coovert, winner of YCS Charlotte 2011 | March 2011 |
