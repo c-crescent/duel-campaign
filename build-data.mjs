@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import initSqlJs from "sql.js";
-import { starters, strengths, packs, opponents, reward, productArt, photoCrops } from "./campaign-data.mjs";
+import { starters, strengths, packs, opponents, reward, productArt, photoCrops, oldNumbers } from "./campaign-data.mjs";
 import { banLists } from "./banlists.mjs";
 import { makeCatalog } from "./catalog.mjs";
 import { byHand, fitsOf, roleOf } from "./card-roles.mjs";
@@ -210,6 +210,10 @@ for (const [set, key] of [...packs.map((p) => [p.set, p.code]), ...starters.map(
   if (!productArt[key]) throw new Error(`No product photo for ${set}. Add it to productArt in campaign-data.mjs`);
   art[set] = { src: `https://tcgplayer-cdn.tcgplayer.com/product/${productArt[key]}_200w.jpg`, crop: photoCrops[key] };
 }
-const out = JSON.stringify({ art,  cards, refs, scripts, system, sets: setLists, starters, strengths, packs, opponents: outOpponents, extras, reward: byPasscode.get(reward.passcode), lists });
+const renumbered = Object.fromEntries(Object.entries(oldNumbers).map(([name, old]) => {
+  if (!byName.get(name) || cards[old]) throw new Error(`oldNumbers: ${name} isn't in the game under a new number`);
+  return [old, byName.get(name)];
+}));
+const out = JSON.stringify({ art, renumbered, cards, refs, scripts, system, sets: setLists, starters, strengths, packs, opponents: outOpponents, extras, reward: byPasscode.get(reward.passcode), lists });
 writeFileSync("data.json", out);
 console.log(`${Object.keys(cards).length} cards, ${Object.keys(scripts).length} scripts, ${(out.length / 1e6).toFixed(2)} MB`);
