@@ -117,7 +117,7 @@ export function campaign(shell) {
   function banList(o) {
     const list = C.listOf(data, o), breaks = C.listBreaks(data, list, save.deck);
     return { breaks, note: [
-      h("p.quiet", {}, `${list.name} ban list.`, C.listBreaks(data, list, o.deck).length ? " Their tournament deck is played as recorded, and breaks it." : ""),
+      h("p.quiet", {}, `${list.name} ban list.`, o.bestOf && C.listBreaks(data, list, { ...o.deck, side: o.side }).length ? " Their tournament deck is played as recorded, and breaks it." : ""),
       breaks.length ? h("p.warn", {}, `Take out ${breaks.map((b) => `${b.remove} ${data.cards[b.id].name}`).join(", ")}. `,
         h("button.plain", { type: "button", "aria-label": `Fix your deck for ${o.name}`, onclick: () => editor(null, list) }, "Fix your deck")) : null] };
   }
