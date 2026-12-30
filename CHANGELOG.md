@@ -2,6 +2,10 @@
 
 ## Not yet released
 - A Tributed monster rises into light, and a discarded card is pulled from the hand and tossed onto the Graveyard.
+- Monsters that can be Special Summoned from your Deck now can be: your Deck opens to show them. This was so for the Familiar-Possessed monsters, Metalzoa and Red-Eyes Black Metal Dragon, which only the computer could use.
+- Painful Choice and cards like it show you the cards you are choosing from, not their backs.
+- The computer no longer freezes the duel over an effect such as Stardust Shimmer, when there are dozens of cards to choose from.
+- Choices that had no wording, only "Option 1" and "Option 2", name the card or the Normal Summon.
 - Cards are now in the chapter they came out in. 41 were in the wrong one: Dark End Dragon, a 2009 card, could be won from a Duel Monsters opponent. Cards you already own stay yours. Aqua Chorus, Metalmorph and Toon Gemini Elf are Duel Monsters cards now, and play as they did in 2005.
 - Life points you lose show where the hit lands, on the monster in the battle or on the hand, and at the same time as a monster is destroyed.
 - A card's details are colour coded: its level, attribute and kind each have their own box, ATK and DEF are told apart by colour, and a stat changed on the field shows green or red. Notes in brackets are faded.

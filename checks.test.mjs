@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { SelectBattleCMDAction as Battle, SelectIdleCMDAction as Idle } from "ocgcore-wasm";
 import { Loc, M, Pos, createDuel, createSimulator, declarable, isFaceDown, loadRecord, replayDuel, rng, rulesFor, saveRecord, simulation } from "./engine.js";
-import { makeBot } from "./bot.js";
+import { findSum, makeBot } from "./bot.js";
 import * as C from "./campaign.js";
 const data = JSON.parse(readFileSync("data.json", "utf8"));
 const id = (name) => Object.values(data.cards).find((c) => c.name === name).id;
@@ -230,6 +230,13 @@ test("the CPU leaves a loop of its own making, and attacks when it must", () => 
   })();
 });
 
+test("the CPU finds cards that add up, even among dozens", () => {
+  const ask = (amounts, amount) => ({ selects: amounts.map((a) => ({ amount: a })), selects_must: [], select_max: 0, min: 1, max: 99, amount });
+  assert.deepEqual(findSum(ask([4, 3, 5, 1], 8)), [0, 1, 3]);
+  assert.deepEqual(findSum(ask(Array(40).fill(4), 9)), []); // none can, and trying every set would take days
+  assert.deepEqual(findSum(ask([...Array(40).fill(4), 1], 9)), [0, 1, 40]);
+});
+
 test("the CPU picks its attacks", async () => {
   const mon = (name, sequence) => ({ code: id(name), controller: 0, location: Loc.MZONE, sequence, position: 1, atk: data.cards[id(name)].atk, def: data.cards[id(name)].def });
   const attacks = async (mine, theirs, lp = 8000) => {
@@ -315,6 +322,15 @@ test("a saved record replays the same duel", async () => {
     assert.deepEqual(outcome(copy), outcome(r));
     assert.deepEqual(again, events);
   }
+});
+
+test("cards set on the table before a duel are in its record, so it replays", async () => {
+  const deck = { main: Array(40).fill(504700098), extra: [] }, setup = [{ team: 0, code: 759393, location: Loc.MZONE, sequence: 0, position: Pos.FACEUP_ATTACK }];
+  const seen = [], rand = rng(1);
+  const run = await createDuel({ data, decks: [deck, deck], setup, seed: 1, ask: [makeBot(data, rand), makeBot(data, rand)], limits: { turns: 2, stepsPerTurn: 1000 } });
+  await run.run();
+  await replayDuel({ data, record: loadRecord(saveRecord(run.record)), onEvents: (_, view) => seen.push(view(0).me.monsters[0]?.code) });
+  assert.equal(seen[0], 759393);
 });
 
 test("a record saved in the middle of a duel replays up to that point", async () => {

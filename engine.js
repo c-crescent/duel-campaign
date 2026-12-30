@@ -150,10 +150,11 @@ export function simulation(simulator, { rules, lp, cards }) {
 }
 
 // `rules`: MODE_GOAT (2005), MODE_MR1 (2008, adds Synchros) or MODE_MR2 (2011). Left out, the decks decide.
+// `setup` puts cards on the table before the first turn, for tests: { team, code, location, sequence, position }.
 // The result's `winner` is 0, 1, 2 for a draw, or null if the duel broke off. `stopped` names the limit that ended it.
-export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = Date.now(), rules = rulesFor(data, decks), limits = LIMITS, board }) {
+export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = Date.now(), rules = rulesFor(data, decks), limits = LIMITS, setup = [], board }) {
   const core = board?.core ?? await (corePromise ??= createCore({ sync: true }));
-  const rand = rng(seed), problems = board?.problems ?? [], record = { seed, rules, limits, decks, answers: [] };
+  const rand = rng(seed), problems = board?.problems ?? [], record = { seed, rules, limits, decks, setup, answers: [] };
   const team = { startingLP: 8000, startingDrawCount: 5, drawCountPerTurn: 1 };
   const handle = board?.handle ?? newDuel(core, data, { rules, rand, team: [team, team], problems });
   const put = (code, controller, location, sequence, position) =>
@@ -162,6 +163,7 @@ export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = 
     shuffle(deck.main, rand).forEach((c) => put(c, t, Loc.DECK, 2, Pos.FACEDOWN_DEFENSE)); // the engine does not shuffle opening decks
     deck.extra.forEach((c) => put(c, t, Loc.EXTRA, 2, Pos.FACEDOWN_DEFENSE));
   });
+  for (const c of setup) core.duelNewCard(handle, { duelist: 0, controller: c.team, ...c });
 
   const state = { rules, lp: [...(board?.lp ?? [8000, 8000])], turn: 0, turnPlayer: 0, phase: 0, lastActor: -1, source: 0 }, chain = []; // source: the card whose effect is being used, if any
   let stopped = false;

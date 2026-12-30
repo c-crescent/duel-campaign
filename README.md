@@ -92,6 +92,7 @@ Every pull request is tested by `.github/workflows/test.yml`. Each push to `main
 | test.mjs, duel-worker.mjs | Stress test, win rates, economy simulation. Workers play the duels |
 | screens.test.mjs | Plays whole duels on the built page at computer and phone size |
 | replay.mjs | Replays a duel record saved from the game: `node replay.mjs duel-123.json` |
+| coverage.mjs, coverage-duel.mjs | Finds cards whose effects never ran: `node coverage.mjs random 4250`, then `node coverage.mjs cards 150` sets up duels around the rest. Run by hand |
 | build.mjs | Bundles everything into one HTML file |
 | .claude/skills/ui-ux-pro-max | UI UX Pro Max (MIT, licence inside), a design reference Claude reads when working on screens. Copied from github.com/nextlevelbuilder/ui-ux-pro-max-skill at c5bf3c9. Not part of the game |
 | .github/workflows/ | test.yml tests pull requests; pages.yml tests, builds and publishes the site |
