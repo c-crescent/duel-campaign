@@ -499,6 +499,13 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     await page.locator("#in-deck button").first().click();
     await page.getByRole("button", { name: "Take out" }).click();
     assert.equal((await saved()).decks[0].main.length, deck - 1);
+    // The total of the tab on screen, then its counts by super type, which add up to it.
+    const typed = async () => (await page.locator("#deck-types b").allInnerTexts()).map(Number);
+    const addsUp = async (total, types) => {
+      const [first, ...rest] = await typed();
+      assert.deepEqual([first, rest.length, rest.reduce((a, b) => a + b)], [total, types, total]);
+    };
+    await addsUp(deck - 1, 3);
     await page.getByRole("button", { name: "Add to deck" }).click();
     assert.equal((await saved()).decks[0].main.length, deck);
     // To the Side Deck and back, then the storage's search and filters.
@@ -507,6 +514,7 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     assert.equal((await saved()).decks[0].side.length, 1);
     await page.getByRole("tab", { name: "Side 1" }).click();
     assert.equal(await page.locator("#in-deck li").count(), 1);
+    await addsUp(1, 5);
     await page.getByRole("button", { name: "Take out" }).click();
     await page.getByRole("button", { name: "Add to deck" }).click();
     assert.equal((await saved()).decks[0].main.length, deck);
