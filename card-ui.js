@@ -102,6 +102,13 @@ export function cardPicture(data, c) {
   if (c.location & (Loc.MZONE | Loc.SZONE) && isFaceDown(c.position)) face.classList.add("set");
   return face;
 }
+// A card standing the way a choice would put it, for that choice's button: upright in Attack Position, sideways in
+// Defense Position, on its back when face-down. The button's label says it in words, so the picture has none.
+export function stance(data, code, position) {
+  const card = isFaceDown(position) ? cardBack() : cardFace(data.cards[code]);
+  card.querySelector(".name")?.remove();
+  return h("span.stance", { class: position & Pos.ATTACK ? "" : "sideways", "aria-hidden": "true" }, card);
+}
 export const positionText = (c) => c.position & Pos.FACEDOWN ? "face-down" : c.position & Pos.ATTACK ? "attack position" : "defense position";
 
 export function dialog(title, ...body) {
