@@ -1,10 +1,10 @@
 # Last Draw
 
-A single-player Yu-Gi-Oh! game that runs in your browser. It is one duel at a time for now: pick one of six starter decks from 2002 to 2004 and play it against the computer, or try any of the 4,515 cards released before YF01 with a random deck.
+A single-player Yu-Gi-Oh! game that runs in your browser. Play the campaign from a starter deck to every one of the 4,515 cards released before YF01, or jump into a single duel against the computer.
 
 **[Play it here](https://c-crescent.github.io/duel-campaign/).** There is nothing to install and no account. It works on a computer or a phone.
 
-The goal is a full campaign: start with a starter deck, win duels, open packs, complete the collection. [PLAN.md](PLAN.md) has the road map and [CHANGELOG.md](CHANGELOG.md) says what each version contains.
+[PLAN.md](PLAN.md) has the road map and [CHANGELOG.md](CHANGELOG.md) says what each version contains.
 
 ## The campaign
 Press **Campaign** and choose a starter deck. The campaign's menu has **Duel**, **Deck Construction**, **Shop** and **Collection**. Beat opponents to earn DP, spend it on booster packs or single cards, and build a stronger deck. There are three chapters, Duel Monsters, GX and 5D's, with 40 opponents and 39 boosters that open as you win. Cards that never came in a booster are won from opponents or found in a special pack, so every card can be collected. Your progress is kept in this browser; **Settings** on the main menu downloads a copy, loads one or starts over.

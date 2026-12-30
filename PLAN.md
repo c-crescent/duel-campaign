@@ -8,20 +8,20 @@ Single-player, in the browser, free and open source. No online play.
 Loop: pick a starter deck -> duel CPU opponents -> earn DP -> open packs -> improve the deck -> face stronger opponents -> complete the collection.
 
 ## MVP 0.1 (released 29 December 2026)
-The owner marked it as released. CHANGELOG.md lists what each version contains. 0.2 followed the same day; the next target is 0.3.
+The owner marked it as released. CHANGELOG.md lists what each version contains. 0.2 followed the same day, and 0.3, the campaign with every card, on 30 December. The next target is 0.4.
 Scope decided by the owner on 29 December 2026: a few playable decks (the old Yugi and Kaiba starter decks) and a working CPU player.
 
 - In: choose a deck, choose which deck the CPU plays, duel, see the result.
-- After 0.1: opponent ladder, DP, shop, packs, collection, deck editor and saved progress. Their screens are built (on claude/campaign-0.3).
+- After 0.1: opponent ladder, DP, shop, packs, collection, deck editor and saved progress. Released in 0.3.
 - Measured: with both sides played by the CPU, Yugi beats Kaiba 222 to 178 over 400 duels, so the match is close to even.
 
-## The whole card pool (on claude/project-thread-2bmev0, not yet released)
-All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,217 from era 2 and 1,678 from era 3 (Dark Highlander included). The road map below first added cards era by era with their opponents; the owner asked for every card at once. The campaign (on claude/campaign-0.3) now holds all three eras, so what is left of 0.4 to 0.6 is real play and balance.
+## The whole card pool (released in 0.3)
+All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,217 from era 2 and 1,678 from era 3 (Dark Highlander included). The road map below first added cards era by era with their opponents; the owner asked for every card at once. The campaign holds all three eras, so what is left of 0.4 to 0.6 is real play and balance.
 
 - Versions: the 2005 version for era 1 cards, the pre-errata version for later cards where EDOPro has one, otherwise the current one.
 - Rules: a duel with any era 2 or 3 card uses MODE_MR1, otherwise MODE_GOAT.
 - Limits: era 1 cards follow the April 2005 list. Later cards allow 3 copies; no list is applied to them yet.
-- Until the campaign screens exist, the start screen offers a random deck from any era for both sides.
+- Free Duel also offers a random deck from any era for both sides.
 - Every card is in data.sets under each pre-YF01 product card-pool.csv names, with its rarity. Cards with no rarity on record count as commons, and the World Championship prize cards as Secret Rares.
 - The CPU's roles for the new Spells and Traps come from their scripts and card text. They are not checked card by card, so expect some poor plays.
 - Tested: every card loads; 20,000 random duels over the three eras (see Status).
@@ -89,13 +89,13 @@ Edges of the list:
 - `first_source` in card-pool.csv is approximate, because some TCGplayer dates are wrong. Check it before relying on it for one card.
 
 ## Road map
-Each version is playable. Card counts are cumulative.
+Each version is playable. Card counts are cumulative. 0.3 shipped the cards and opponents of 0.4 to 0.6 early, so what is left of them is real play and balance.
 
 | Version | What the player gets | Cards | Done when |
 |---|---|---|---|
 | **0.1** Two decks | Yugi or Kaiba against the CPU | 87 | Released 29 December 2026 |
 | **0.2** Six decks | The other era 1 starter decks: Joey, Pegasus, Yugi Evolution, Kaiba Evolution. A CPU that uses its cards on the right side | 196 | Released 29 December 2026 |
-| **0.3** The campaign | Opponent ladder, DP, shop, packs, collection, deck editor, saved progress. LOB to PSV, 8 opponents | About 550 | A person goes from starter deck to beating The Curator, with progress saved |
+| **0.3** The campaign | Opponent ladder, DP, shop, packs, collection, deck editor, saved progress. LOB to PSV, 8 opponents | 4,515 | Released 30 December 2026, with all three eras and 40 opponents |
 | **0.4** Duel Monsters complete | The other 10 boosters and 205 other cards, about 12 more opponents | 1,620 | Every era 1 card can be obtained. The CPU uses Fusion and Ritual Monsters |
 | **0.5** GX | 13 boosters, GX products, about 16 opponents | 2,837 | Every era 2 card can be obtained. The CPU plays archetype decks |
 | **0.6** 5D's | 12 boosters, Hidden Arsenal, about 16 opponents | 4,514 | Every card in card-pool.csv can be obtained. The CPU uses Synchro Monsters |
@@ -171,7 +171,7 @@ In 1,200 more duels, when both sides had a monster to choose, the CPU used Castl
 | B | CPU player | Working; simple rules of thumb with a skill setting. Judges cards by role. Makes Synchro Summons | It Fusion and Ritual Summons (checked). Check roles of cards that opponent decks use |
 | C | Campaign logic | Working: saves, packs, special packs, unlocks, rewards, shop, deck checks | Balance with real play (see Risks) |
 | D | Content, era 1 | Cards and campaign in: 14 boosters, 6 starters, 20 opponents | 0.4: play it through and balance how fast cards outside boosters arrive |
-| E | Interface | Deck choice, duel, result and the campaign screens (opponents, shop, collection, deck editor, save files) | 0.3: the owner plays it through |
+| E | Interface | Deck choice, duel, result and the campaign screens (opponents, shop, collection, deck editor, save files) | 0.4: the owner plays it through |
 | F | Content, eras 2 and 3 | Cards and campaign in: 13 GX and 12 5D's boosters, a special pack each, 10 opponents each | 0.5 and 0.6: play them through; more opponents (about 16 an era were planned) |
 
 Order: follow the road map above. B and D can run beside E.

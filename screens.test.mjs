@@ -314,8 +314,13 @@ test("the notice of what the computer does stays off the board", { timeout: 6000
     await page.locator(".hand .face").first().waitFor();
     const turned = await page.evaluate(() => [".rival-hand .back", ".pile.theirs .back", ".hand .face"].map((s) => getComputedStyle(document.querySelector(s)).rotate));
     assert.deepEqual(turned, ["180deg", "180deg", "none"], "the computer's cards face it");
-    await page.locator(".callout").evaluate((el) => { el.textContent = "CPU activates The Inexperienced Spy"; el.hidden = false; });
-    const [notice, board, held] = await Promise.all([".callout", ".board", ".rival-hand"].map((s) => page.locator(s).boundingBox()));
+    // Shown and measured in one step: the game hides the notice again when its own announcement ends.
+    const [notice, board, held] = await page.evaluate(() => {
+      const el = document.querySelector(".callout");
+      el.textContent = "CPU activates The Inexperienced Spy";
+      el.hidden = false;
+      return [".callout", ".board", ".rival-hand"].map((s) => document.querySelector(s).getBoundingClientRect().toJSON());
+    });
     assert.ok(notice.y + notice.height <= board.y && notice.y > held.y + held.height / 2 && notice.height < 50, JSON.stringify({ notice, board, held }));
     assert.deepEqual(errors, []);
   }
