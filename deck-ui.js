@@ -1,7 +1,8 @@
-// Deck construction, over the whole window: the chosen card, the deck under its three tabs, and the storage
-// (the owned cards that are not in the deck). The rules, filters and sorts are in campaign.js.
+// Deck construction: the list of the player's decks, and the editor, which takes the whole window: the chosen card,
+// the deck under its three tabs, and the storage (the owned cards that are not in it). The rules, filters and sorts
+// are in campaign.js.
 import * as C from "./campaign.js";
-import { attributeName, button, dropdown, h, raceName, tabBar } from "./card-ui.js";
+import { attributeName, button, confirmDialog, dialog, dropdown, h, raceName, tabBar } from "./card-ui.js";
 
 // Side by side, the deck is exactly as wide as a whole number of its card columns, and the storage gets the rest.
 const DECK_SHARE = 0.62, DECK_COLUMNS = 10; // of the width beside the chosen card, and the most columns
@@ -17,19 +18,85 @@ function fitColumns(builder, list) {
 
 const PILES = [["main", "Main", C.DECK_MAX], ["side", "Side", C.SIDE_MAX], ["extra", "Extra", C.EXTRA_MAX]];
 
+// A choice between the player's decks.
+export const deckChoice = (save, id, onpick) => dropdown({ id, label: "Your deck", value: save.active,
+  options: save.decks.map((d, i) => [i, d.name]), onpick: (i) => onpick(+i) });
+
+// The ban list a deck is built to: any the player has reached, or whichever the next opponent uses.
+function banChoice(data, save, deck, id, onpick) {
+  const reached = C.openLists(data, save), own = data.lists.find((l) => C.listKey(l) === deck.list);
+  return h("div.ban-choice", {}, h("span", { "aria-hidden": "true" }, "Ban list"), dropdown({ id, label: `Ban list for ${deck.name}`, value: own ? deck.list : "",
+    options: [["", `Next opponent's: ${C.nextList(data, save).name}`],
+      ...data.lists.filter((l) => reached.includes(l) || l === own).map((l) => [C.listKey(l), l.name])],
+    onpick: (key) => { deck.list = key || null; onpick(); document.getElementById(id)?.focus({ preventScroll: true }); } }));
+}
+
+// What stops a deck from duelling, and what its own ban list forbids in it.
+const faults = (data, save, deck) => [...C.deckProblems(data, save, deck), ...C.listBreaks(data, C.deckList(data, save, deck), deck).map((b) =>
+  `${data.cards[b.id].name}: ${b.limit ? `the list allows ${b.limit}` : "forbidden"}, take out ${b.remove}`)];
+
+// The list of decks: add, copy, rename and delete them, give each a ban list, and pick the one to duel with.
+// `ui` is what campaign-ui.js lends, and `edit(i)` opens a deck in the editor.
+export function deckShelf(ui) {
+  const { data } = ui;
+  return function shelf(focus = null) {
+    const save = ui.save(), full = save.decks.length >= C.DECKS_MAX;
+    const redraw = (to) => { ui.remember(); shelf(to); };
+    const rename = (i) => {
+      const error = h("p.warn", { role: "alert", id: "deck-name-error" });
+      const name = h("input", { type: "text", id: "deck-name", maxlength: C.NAME_MAX, value: save.decks[i].name, autocomplete: "off", "aria-describedby": "deck-name-error",
+        oninput: () => { error.textContent = ""; name.removeAttribute("aria-invalid"); } });
+      const d = dialog("Rename deck", h("form.quantity", { novalidate: true, onsubmit: (e) => {
+        e.preventDefault();
+        if (C.renameDeck(save, i, name.value)) { d.close(); redraw(`rename-${i}`); return; }
+        error.textContent = name.value.trim() ? "Another deck has that name." : "Type a name for the deck.";
+        name.setAttribute("aria-invalid", "true");
+        name.focus();
+      } }, h("label", { for: "deck-name" }, "Deck name"), name, error,
+      h("div.buttons", {}, h("button.act.main", { type: "submit" }, "Rename"), button("Cancel", () => d.close()))));
+      name.select();
+    };
+    const row = (deck, i) => {
+      const mine = i === save.active, wrong = faults(data, save, deck);
+      const act = (key, text, onclick, label, cls = "", disabled = false) => h("button.act", { type: "button", id: `${key}-${i}`, class: cls, disabled, "aria-label": label, onclick }, text);
+      return h("li.deck-row", { class: mine ? "mine" : "", "data-deck": deck.name },
+        h("div.words", {}, h("h2", {}, deck.name),
+          h("p.quiet", {}, `${deck.main.length} Main, ${deck.side.length} Side, ${deck.extra.length} Extra`),
+          h("p", { class: wrong.length ? "warn" : "ready" }, wrong.length ? `${wrong[0]}${wrong.length > 1 ? `, and ${wrong.length - 1} more` : ""}` : "✓ Ready")),
+        banChoice(data, save, deck, `list-${i}`, () => redraw()),
+        h("div.buttons", {},
+          mine ? h("p.using", { id: `use-${i}`, tabindex: -1 }, "✓ Used to duel") : act("use", "Use to duel", () => { save.active = i; redraw(`use-${i}`); }, `Use to duel: ${deck.name}`),
+          act("edit", "Edit", () => ui.edit(i), `Edit ${deck.name}`, "main"),
+          act("rename", "Rename", () => rename(i), `Rename ${deck.name}`),
+          act("copy", "Copy", () => { const at = C.addDeck(save, i); redraw(`edit-${at}`); }, `Copy ${deck.name}`, "", full),
+          act("delete", "Delete", () => confirmDialog({ title: `Delete ${deck.name}?`, text: "The deck is gone for good. Its cards stay in your collection.",
+            yes: "Delete", no: "Keep it", cls: "danger", act: () => { C.deleteDeck(save, i); redraw("new-deck"); } }), `Delete ${deck.name}`, "", save.decks.length < 2)));
+    };
+    ui.page("deck", "Your decks",
+      h("div.head-row", {}, h("button.act", { type: "button", id: "new-deck", disabled: full, onclick: () => { const at = C.addDeck(save); ui.remember(); ui.edit(at); } }, "New deck"),
+        h("span.quiet", {}, full ? `${C.DECKS_MAX} decks is the most you can keep.` : `${save.decks.length} deck${save.decks.length === 1 ? "" : "s"}`)),
+      h("ul.list.decks", { "data-list": "decks" }, save.decks.map(row)));
+    if (focus) document.getElementById(focus)?.focus({ preventScroll: false });
+  };
+}
+
 // `ui` is what campaign-ui.js lends: the data and save, how to draw and read a card, and how to show the panel.
 export function deckEditor(ui) {
   const { data } = ui;
   let tab = "main", open = false, filters = { ...C.NO_FILTERS };
-  // The ban list the deck is checked against: the next duel's, until the player picks another.
-  let picked = null;
+  let editing = 0; // the place of the deck in the list
 
-  return function editor(chosen = null, wanted = null) {
-    if (wanted) picked = wanted === C.nextList(data, ui.save()) ? null : wanted;
-    const save = ui.save(), list = picked ?? C.nextList(data, save), deck = save.deck, homeOf = (id) => (C.isExtra(data, id) ? "extra" : "main");
+  // `wanted` is a ban list to build the deck to from now on.
+  return function editor(at = ui.save().active, wanted = null, chosen = null) {
+    if (at !== editing) { editing = at; tab = "main"; }
+    if (wanted) {
+      ui.save().decks[at].list = wanted === C.nextList(data, ui.save()) ? null : C.listKey(wanted);
+      ui.remember();
+    }
+    const save = ui.save(), deck = save.decks[editing], list = C.deckList(data, save, deck), homeOf = (id) => (C.isExtra(data, id) ? "extra" : "main");
     const counted = (list) => [...list.reduce((m, id) => m.set(id, (m.get(id) ?? 0) + 1), new Map())].sort(([a], [b]) => ui.order(a, b));
     const box = h("section.read-card", { "aria-live": "polite" }, h("p.quiet", {}, "Choose a card to read it."));
-    const redraw = (id, focus) => { editor(id); document.getElementById(focus)?.focus({ preventScroll: true }); };
+    const redraw = (id, focus) => { editor(editing, null, id); document.getElementById(focus)?.focus({ preventScroll: true }); };
 
     const add = (id, pile) => { deck[pile].push(id); ui.remember(); };
     // Takes one copy out, from the tab on screen if it holds one.
@@ -38,12 +105,12 @@ export function deckEditor(ui) {
       pile.splice(pile.lastIndexOf(id), 1); ui.remember();
     };
     const show = (id) => {
-      const have = save.owned[id] ?? 0, used = C.inDeck(save, id), limit = C.limitOn(data, list, id), home = homeOf(id);
+      const have = save.owned[id] ?? 0, used = C.inDeck(save, id, deck), limit = C.limitOn(data, list, id), home = homeOf(id);
       const full = (pile) => deck[pile].length >= PILES.find(([key]) => key === pile)[2];
       const spare = used < Math.min(have, limit);
       // Small buttons: -1, +1 to the deck, and +1 to the Side Deck in its own colour.
-      const step = (key, text, label, cls, disabled, act) => h("button.act.step", { type: "button", id: key, class: cls, disabled, "aria-label": label, title: label, onclick: () => { act(); editor(id); refocus(); } }, text);
-      ui.read(box, id, h("p.quiet", {}, `${used} in your deck, ${have} owned, ${limit ? `limit ${limit}` : "forbidden"}${limit < 3 ? ` by the ${list.name} list` : ""}.`),
+      const step = (key, text, label, cls, disabled, act) => h("button.act.step", { type: "button", id: key, class: cls, disabled, "aria-label": label, title: label, onclick: () => { act(); editor(editing, null, id); refocus(); } }, text);
+      ui.read(box, id, h("p.quiet", {}, `${used} in this deck, ${have} owned, ${limit ? `limit ${limit}` : "forbidden"}${limit < 3 ? ` by the ${list.name} list` : ""}.`),
         step("remove", "\u22121", "Take out", "", !used, () => takeOut(id)),
         step("add", "+1", "Add to deck", "main", !spare || full(home), () => add(id, home)),
         step("add-side", "+1", "Add to side", "side", !spare || full("side"), () => add(id, "side")));
@@ -60,7 +127,7 @@ export function deckEditor(ui) {
     // ---- The storage ---------------------------------------------------------------------------
     const spare = h("ul.cards.list", { id: "spare", "data-list": "spare", "aria-label": "Storage" }), found = h("span.quiet", { "aria-live": "polite" });
     const fill = () => {
-      const cards = C.storage(data, save, filters);
+      const cards = C.storage(data, save, filters, deck);
       found.textContent = `${cards.length} card${cards.length === 1 ? "" : "s"}`;
       spare.replaceChildren(...cards.map(([id, n]) => ui.tile(id, n, () => { chosen = id; show(id); }, "", C.limitOn(data, list, id))));
     };
@@ -83,25 +150,23 @@ export function deckEditor(ui) {
       open = !open; more.classList.toggle("open", open); e.currentTarget.setAttribute("aria-expanded", String(open));
     } }, "Filters");
 
-    const reached = C.openLists(data, save), banList = dropdown({ id: "ban-list", label: "Ban list", value: data.lists.indexOf(list),
-      options: data.lists.flatMap((l, i) => (reached.includes(l) || l === list ? [[i, `${l.name} ban list`]] : [])),
-      onpick: (i) => { editor(chosen, data.lists[+i]); document.getElementById("ban-list").focus({ preventScroll: true }); } });
-    const problems = [...C.deckProblems(data, save), ...C.listBreaks(data, list, deck).map((b) =>
-      `${data.cards[b.id].name}: ${b.limit ? `the list allows ${b.limit}` : "forbidden"}, take out ${b.remove}`)];
-    ui.show({ key: "deck", title: "Deck construction", full: true, close: ui.leave, body: [
+    const banList = banChoice(data, save, deck, "ban-list", () => { ui.remember(); editor(editing, null, chosen); });
+    const problems = faults(data, save, deck);
+    ui.show({ key: "deck-edit", title: `Deck: ${deck.name}`, full: true, close: ui.leave, body: [
       ui.warning(),
       h("div.ban-row", {}, banList, problems.length ? h("ul.warn", { role: "alert" }, problems.map((p) => h("li", {}, p))) : null),
       h("div.builder", {}, box,
-        h("div.pile-of", {}, tabs, h("p.quiet.count", { id: "deck-count" }, size[tab]), inDeck),
+        h("div.pile-of", {}, tabs, h("p.quiet.count", { id: "deck-count" }, size[tab]),
+          deck[tab].length ? null : h("p.quiet", {}, "No cards here yet. Choose one in the storage to add it."), inDeck),
         h("div.pile-of", {}, h("div.head-row", {}, h("h2", {}, "Storage"), found),
-          h("div.search-row", {}, h("input", { type: "search", id: "find", "aria-label": "Find a card by name or text", placeholder: "Find by name or text", value: filters.search, oninput: (e) => set("search", e.target.value) }), toggle),
+          h("div.search-row", {}, h("input", { type: "search", id: "find", "aria-label": "Find a card by name or text", placeholder: "Search", value: filters.search, oninput: (e) => set("search", e.target.value) }), toggle),
           more, spare))].filter(Boolean) });
     fill();
     const builder = inDeck.closest(".builder");
     new ResizeObserver(() => builder.isConnected && fitColumns(builder, inDeck)).observe(builder);
     fitColumns(builder, inDeck);
     // A card is always on show, so its column is never empty.
-    chosen ??= counted(deck[tab])[0]?.[0] ?? C.storage(data, save)[0]?.[0] ?? null;
+    chosen ??= counted(deck[tab])[0]?.[0] ?? C.storage(data, save, C.NO_FILTERS, deck)[0]?.[0] ?? null;
     if (chosen) show(chosen);
   };
 }
