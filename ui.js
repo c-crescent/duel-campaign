@@ -53,7 +53,7 @@ const option = (key, label, note) => h("label.option", {}, h("input", { type: "c
 const duelOptions = () => [option("sound", "Sound effects", "Sounds for cards, attacks and life points. They come from the internet."),
   option("fast", "Fast duels", "Shorter pauses when cards are played."),
   option("askAlways", "Ask at every chance to respond", "Normally you're only asked when something happens that your cards answer."),
-  option("confirmTargets", "Confirm chosen cards", "Turn off to have a target taken as soon as you pick it.")];
+  option("confirmTargets", "Confirm chosen cards", "Turn off to have your choice taken as soon as you make it, with no second button.")];
 const settingsPanel = () => ({ key: "settings", title: "Settings", close: () => home(),
   body: h("div.list.settings", { "data-list": "settings" }, h("div", {}, h("h2", {}, "Duels"), ...duelOptions()),
     h("div", {}, h("h2", {}, "Campaign save"), ...campaignMenu.saveControls(() => home(settingsPanel())))) });

@@ -24,7 +24,7 @@ Good to know:
 - **Sound effects** play in duels and when you open packs. Turn them off in the menu or in **Settings**.
 - **Fast duels** in the menu shortens the animations. They're off if your device asks for reduced motion.
 - Choose any card you can see to read it. On a phone its details open at the side; tap anywhere else to close them. Choose a Graveyard to look through it.
-- **Menu** holds the duel log, faster duels, a setting to be asked at every chance to respond, one to take a target without **Confirm**, and **Give up**.
+- **Menu** holds the duel log, faster duels, a setting to be asked at every chance to respond, one to take your choices without **Confirm** or a second button, and **Give up**.
 - **Right click** is part of the game. In Deck Construction it adds a card from the storage (to the Side Deck while that tab is open) or takes one out of the deck; between the games of a match it moves a card to or from the Side Deck; in a duel it backs out of what you have chosen, as Escape does; with nothing chosen it answers **Don't respond**, or skips ahead through what is playing until the game next needs you.
 - A dragged card goes to the zone you drop it on. Otherwise the game picks the zone.
 - Drop a high-level monster onto one of yours to Tribute that one, and an Equip Spell onto the monster it should equip.

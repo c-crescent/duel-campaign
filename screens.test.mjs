@@ -346,6 +346,29 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     assert.deepEqual(errors, []);
   });
 
+test("without \"Confirm chosen cards\", choosing the card that responds is enough", { timeout: 90000 }, async () => {
+  const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
+  await freeDuel(page);
+  await press(page, "Back", "Settings");
+  await page.locator("#set-confirmTargets").uncheck();
+  await press(page, "Close panel");
+  await freeDuel(page);
+  await page.getByRole("button", { name: "Start the duel" }).click();
+  const respond = page.locator(".ask .box").getByRole("button", { name: "Respond", exact: true });
+  for (let i = 1; !await respond.count(); i++) {
+    assert.ok(i < 4000, "no question came up");
+    if (await page.locator("main.result").count()) await page.getByRole("button", { name: "Duel again" }).click();
+    else await page.evaluate(`[...document.querySelectorAll(".ask .act")].some((b) => b.textContent === "Respond") || (${click})(${i * 7919})`);
+    await page.waitForTimeout(5);
+  }
+  const lit = page.locator(".duel .card.answers"), activations = () => page.locator(".story .log li", { hasText: /^You activate/ }).count();
+  const cards = new Set(await lit.evaluateAll((all) => all.map((c) => c.dataset.key))).size, before = await activations();
+  await respond.click();
+  if (cards > 1) await lit.first().click();
+  await page.waitForFunction((n) => [...document.querySelectorAll(".story .log li")].filter((l) => l.textContent.startsWith("You activate")).length > n, before);
+  assert.deepEqual(errors, []);
+});
+
 test("the notice of what the computer does stays off the board", { timeout: 60000 }, async () => {
   for (const viewport of [{ width: 1280, height: 800 }, { width: 844, height: 390 }]) {
     const { page, errors } = await open({ viewport });
