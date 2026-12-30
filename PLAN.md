@@ -250,6 +250,46 @@ Most of the gain is in choosing attacks. Tried and dropped, because they made no
 - **The engine itself can hang (contained):** in 1 of about 3,500 duels under MODE_MR1 the engine never returned from a battle where Great Dezard was on the field. The cause isn't known yet, and it hasn't happened with the 527 cards now in the game. The engine runs in a Web Worker, so the page keeps working: after 5 seconds of silence it offers to end the duel, and the duel record can still be saved.
 - **Size:** all 4,514 cards make 8.5 MB of data, 1.4 MB compressed. Loading per era isn't needed.
 
+## 0.5 and 0.6 plan (proposed, 30 December 2026)
+GX and 5D's get what Duel Monsters gets in 0.4. Nothing here is built or decided yet. Their cards, 25 boosters and 10 opponents each are already in the game.
+
+### Checkpoints
+Booster dates are North American, from [Yu-Gi-Oh! Card Guide](https://www.yugiohcardguide.com/yugioh-sets-by-date.html). Its date for Shadow of Infinity looks wrong; that set stays in GX checkpoint 1, as its place in the set order says.
+
+| Version | Checkpoint | Boosters | Released | Boss deck | Ban list then |
+|---|---|---|---|---|---|
+| 0.5 GX | 1 | TLM CRV EEN SOI EOJ | June 2005 to May 2006 | Dario Longo, World Champion, August 2006 | April 2006 |
+| 0.5 GX | 2 | POTD CDIP STON FOTB TAEV | August 2006 to August 2007 | Andres Toro, World Champion, August 2007 | June 2007 |
+| 0.5 GX | 3, era boss | GLAS PTDN LODT | November 2007 to May 2008 | Kazuki Mutsuoka, World Champion, August 2008 | March 2008 |
+| 0.6 5D's | 1 | TDGS CSOC CRMS RGBT | September 2008 to May 2009 | Benjamin Tan, World Champion, August 2009 | March 2009 |
+| 0.6 5D's | 2 | ANPR SOVR ABPF TSHD | September 2009 to May 2010 | Jeff Jones, winner of SJC Edison, April 2010 | March 2010 |
+| 0.6 5D's | 3, era boss | DREV STBL STOR EXVC | August 2010 to May 2011 | Sean Coovert, winner of YCS Charlotte 2011 | March 2011 |
+
+| Boss deck | Main, Extra, Side | Source and how far to trust it |
+|---|---|---|
+| 2006 Chaos | 40, Fusion and Side to check | [Road of the King](https://roadoftheking.wordpress.com/2006/08/08/yu-gi-oh-world-championship-2006/), a fan blog. [OTK-Expert](https://otk-expert.com/yugioh/decks/world-championship-2006/) has a list of the same shape, uploaded by a user |
+| 2007 Monarch | 40, 0, 15 | [Konami's card database](https://www.db.yugioh-card.com/yugiohdb/member_deck.action?cgid=f0c55c298e3a0a11f765b703bd233848&dno=28&request_locale=en). Official |
+| 2008 Gladiator Beast | 41, 7, 15 | [Konami's card database](https://www.db.yugioh-card.com/yugiohdb/member_deck.action?cgid=6658315e2c5601caf90cd7ae30f8f679&dno=11&request_locale=en). Official |
+| 2009 Blackwing | 40, 15, 15 | [Konami's card database](https://www.db.yugioh-card.com/yugiohdb/member_deck.action?cgid=f0c55c298e3a0a11f765b703bd233848&dno=32&request_locale=en). Official |
+| 2010 Quickdraw Plant | 40, 15, 15 | [YGOPRODeck](https://ygoprodeck.com/deck/quickdraw-dandywarrior-718272), a fan archive |
+| 2011 Six Samurai | 40, 15, 15 | [Yugioh Top Decks](https://yugiohtopdecks.com/deck/2233), a fan archive |
+
+The 2010 World Champion's deck is left out: it was a Frog deck that wins on its first turn, which is no fun to face.
+
+The lists still have to be checked card by card when they go in. Each is measured with the CPU playing it, because the CPU doesn't plan past the current turn and may play the two combo decks (2010 and 2011) badly. A boss that plays weaker than the opponents before it gets another list of its time.
+
+### Ban lists (proposed)
+A list for each checkpoint, including the three of Duel Monsters (the 2002 and 2003 lists, and April 2005 as now). A duel uses the list of the opponent's checkpoint, for both sides. The game names the cards to take out before it starts. Free Duel stays as it is. The lists have to be typed in from Yugipedia, one file each.
+
+### Opponents
+About 16 an era, as the road map says: 6 new ones each, of whom two can be the new bosses of checkpoints 1 and 2. The Headmaster and The Night Printer stay the era bosses with new decks. Other decks use only cards out by their checkpoint, and every one is competent.
+
+### Order
+1. Ban lists.
+2. GX: the three boss decks, measured, then the other 13, then booster unlocks and rewards.
+3. 5D's, the same way.
+4. A playthrough of each by the owner, keeping about 300 wins to own every card.
+
 ## Status
 | # | Workstream | State | Next step |
 |---|---|---|---|
