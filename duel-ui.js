@@ -214,6 +214,8 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
   // The player will respond: the popup makes way, and they choose one of the lit cards. Cards that are
   // neither on the field nor in the hand are laid out to be chosen.
   function respond(cards) {
+    const only = prompt.lit.size === 1 ? prompt.actions.get([...prompt.lit][0]) : null;
+    if (!settings.confirmTargets && only?.length === 1) return only[0].act();
     const loose = cards.filter((c) => !(c.location & (Loc.HAND | Loc.MZONE | Loc.SZONE)));
     prompt.choosing = true; prompt.strip = loose.length ? loose : null;
     selected = prompt.lit.size === 1 ? [...prompt.lit][0] : null; // only one card: its buttons are ready beside it
@@ -242,8 +244,13 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
       const p = prompt.pick;
       if (p.instant) return p.done([key]);
       if (p.chosen.has(key)) p.chosen.delete(key);
-      else { if (p.max === 1) p.chosen.clear(); if (p.chosen.size < p.max) p.chosen.add(key); }
-      if (p.full && p.chosen.size === p.max) return p.done([...p.chosen]);
+      else {
+        if (p.max === 1) p.chosen.clear();
+        if (p.chosen.size < p.max) p.chosen.add(key);
+        if (p.full([...p.chosen])) return p.done([...p.chosen]);
+      }
+    } else if (!settings.confirmTargets && prompt?.choosing && prompt.actions.get(key)?.length === 1) {
+      return prompt.actions.get(key)[0].act(); // they have said they respond, and this card can only do one thing
     } else {
       selected = selected === key ? null : key;
       if (!selected && compact.matches) showInfo(null);
@@ -352,7 +359,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     if (!t) return cancelDrag(true);
     drag = null; unmark(d);
     swallow = true; setTimeout(() => { swallow = false; }, 0); // the click that ends a drag is not a choice
-    if (t.now) { dropGhost(); return t.acts[0].play(t.plan); }
+    if (t.now || !settings.confirmTargets && t.acts.length === 1) { dropGhost(); return t.acts[0].play(t.plan); }
     const q = t.el.getBoundingClientRect(), choose = (a) => { closeMenu(); a.play(t.plan); };
     moveGhost(q.x + q.width / 2, q.y + q.height / 2);
     selected = d.key;
@@ -381,6 +388,8 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     view = ctx.view;
     const known = ctx.retries ? null : planned(m);
     if (known) return known;
+    const only = !settings.confirmTargets && !ctx.retries && forcedAnswer(m);
+    if (only) return only;
     if (m.type === M.SELECT_CHAIN && !m.forced && (!m.selects.length || (!m.spe_count && !settings.askAlways))) return { type: R.SELECT_CHAIN, index: null };
     return new Promise((resolve) => {
       const reply = (answer) => { closeMenu(); prompt = null; selected = null; openPile = null; if (compact.matches) showInfo(null); draw(); resolve(answer); };
@@ -394,7 +403,16 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
       prompt.message = () => refused + message();
       prompt.buttons ??= [];
       draw();
+      if (!settings.confirmTargets && !ctx.retries && m.type === M.SELECT_CHAIN && m.forced) respond(prompt.lit.cards); // only one thing to press: "Choose a card"
     });
+  }
+
+  // A question with only one possible answer, and no way to cancel out of it.
+  function forcedAnswer(m) {
+    if (m.type === M.SELECT_CARD && !m.can_cancel && m.min === m.selects.length) return { type: R.SELECT_CARD, indicies: m.selects.map((_, i) => i) };
+    if (m.type === M.SELECT_TRIBUTE && !m.can_cancel && m.selects.length === 1) return { type: R.SELECT_TRIBUTE, indicies: [0] };
+    if (m.type === M.SELECT_UNSELECT_CARD && !m.can_cancel && !m.can_finish && !m.unselect_cards.length && m.select_cards.length === 1) return { type: R.SELECT_UNSELECT_CARD, index: 0 };
+    return null;
   }
 
   function question(m, ctx, reply) {
@@ -406,10 +424,12 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     const activateLabel = (c, all) => { const t = all.filter((x) => cardKey(x) === cardKey(c)).length > 1 ? text(c.description, c) : ""; return t ? `Activate: ${t}` : "Activate"; };
     // Choose cards. Ones on the table are picked there; anything else is laid out above the buttons.
     const pick = (selects, options) => {
-      const items = selects.map((c, i) => ({ key: cardKey(c), i, card: visible(c) }));
+      const items = selects.map((c, i) => ({ key: cardKey(c), i, card: visible(c) })), index = (k) => items.find((x) => x.key === k).i;
       const loose = items.filter(({ card: c }) => !(c.location === Loc.HAND || c.location === Loc.MZONE || c.location === Loc.SZONE));
       return { strip: loose.length ? items.map((x) => x.card) : null,
-        pick: { items, chosen: new Set(), ...options, done: (keys) => options.done(keys.map((k) => items.find((x) => x.key === k).i)) } };
+        pick: { items, chosen: new Set(), ...options, done: (keys) => options.done(keys.map(index)),
+          // Without "Confirm chosen cards", a choice that nothing can be added to is taken at once.
+          full: (keys) => !settings.confirmTargets && options.full?.(keys.map(index)) && options.valid(keys.map(index)) } };
     };
     const count = (min, max) => (min === max ? plural(min, "card") : min ? `${min} to ${max} cards` : `up to ${plural(max, "card")}`);
     const hinted = (fallback) => {
@@ -452,24 +472,24 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
         if (!m.forced) buttons.push({ label: "Don't respond", main: true, act: () => reply({ type: R.SELECT_CHAIN, index: null }) });
         const question = () => (m.forced ? "Choose which effect goes first." : `${lastEvent ? `${lastEvent}. ` : ""}Do you want to respond?`);
         const pass = m.forced ? null : buttons[1].act;
-        return { actions, buttons, pass, popup: true, cards: [], lit: new Set(cards.map(cardKey)), message: () => (prompt.choosing ? "Choose a highlighted card." : question()) };
+        const lit = Object.assign(new Set(cards.map(cardKey)), { cards });
+        return { actions, buttons, pass, popup: true, cards: [], lit, message: () => (prompt.choosing ? `${m.forced ? "Choose which effect goes first. " : ""}Choose a highlighted card.` : question()) };
       }
       case M.SELECT_CARD: {
         const barred = plan?.attack && plan.target ? "That monster can't be attacked now. " : ""; // dropped onto it, but an effect protects it
-        // Without "Confirm chosen cards", a fixed number of cards is answered by the last pick. "Up to" some number still needs Confirm.
-        const at = !settings.confirmTargets && (m.max === 1 || m.min === m.max);
-        const p = pick(m.selects, { max: m.max, instant: at && m.max === 1, full: at, valid: (x) => x.length >= Math.max(1, m.min) && x.length <= m.max, done: (x) => reply({ type: R.SELECT_CARD, indicies: x.sort((a, b) => a - b) }) });
+        // "Up to" some number still needs Confirm to stop short of it.
+        const p = pick(m.selects, { max: m.max, instant: !settings.confirmTargets && m.max === 1, full: (x) => x.length === Math.min(m.max, m.selects.length), valid: (x) => x.length >= Math.max(1, m.min) && x.length <= m.max, done: (x) => reply({ type: R.SELECT_CARD, indicies: x.sort((a, b) => a - b) }) });
         return { ...p, buttons: m.can_cancel ? [{ label: "Cancel", act: () => reply({ type: R.SELECT_CARD, indicies: null }) }] : [],
           message: () => m.max > 1 ? `${hinted("Choose cards")} (${count(m.min, m.max)}, ${prompt.pick.chosen.size} chosen)` : `${barred}${hinted("Choose a card")}` };
       }
       case M.SELECT_TRIBUTE: {
-        const p = pick(m.selects, { max: m.max, confirm: "Tribute", valid: (x) => x.length <= m.max && sum(x.map((i) => m.selects[i].release_param)) >= m.min, done: (x) => reply({ type: R.SELECT_TRIBUTE, indicies: x }) });
+        const p = pick(m.selects, { max: m.max, confirm: "Tribute", full: (x) => m.min === m.max || x.length === Math.min(m.max, m.selects.length), valid: (x) => x.length <= m.max && sum(x.map((i) => m.selects[i].release_param)) >= m.min, done: (x) => reply({ type: R.SELECT_TRIBUTE, indicies: x }) });
         if (m.selects.some((c) => cardKey(c) === plan?.tribute)) p.pick.chosen.add(plan.tribute); // dropped onto it
         return { ...p, buttons: m.can_cancel ? [{ label: "Cancel", act: () => reply({ type: R.SELECT_TRIBUTE, indicies: null }) }] : [], message: () => `Choose ${plural(m.min, "monster")} to Tribute` };
       }
       case M.SELECT_SUM: {
         const value = (c) => c.amount & 0xffff;
-        const p = pick(m.selects, { max: m.selects.length, valid: (x) => sumIsValid(m, x), done: (x) => reply({ type: R.SELECT_SUM, indicies: x.sort((a, b) => a - b) }) });
+        const p = pick(m.selects, { max: m.selects.length, full: (x) => m.selects.every((_, j) => x.includes(j) || !sumIsValid(m, [...x, j])), valid: (x) => sumIsValid(m, x), done: (x) => reply({ type: R.SELECT_SUM, indicies: x.sort((a, b) => a - b) }) });
         return { ...p, message: () => `${hinted("Choose cards")}. Total ${sum(m.selects_must.map(value)) + sum([...prompt.pick.chosen].map((k) => value(m.selects[prompt.pick.items.find((x) => x.key === k).i])))} of ${m.amount}` };
       }
       case M.SELECT_UNSELECT_CARD: {
