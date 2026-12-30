@@ -95,10 +95,12 @@ export function createStage({ settings }) {
       layer.append(el);
       run(el, f.frames, f.ms, f.delay).finished.catch(() => {}).then(() => el.remove());
     }
-    const first = before === "back" ? cardBack() : from.pic ?? to.pic, last = after === "back" ? cardBack() : gone || shards ? null : to.pic ?? from.pic;
+    // Where the card is when it's done. An attack comes back: what it goes for (a face-down card, a whole hand) only says which way.
+    const ends = gone || shards || cue === "attack" ? from : to;
+    const first = before === "back" ? cardBack() : from.pic ?? to.pic, last = after === "back" ? cardBack() : gone || shards ? null : ends.pic ?? from.pic;
     if (!first || !ms) return ms && hold;
     const actor = h("div.actor"), key = gone || shards || el?.matches(".pile") ? null : el?.dataset.key;
-    actor.style.setProperty("--w", `${(gone || shards ? from : to).width}px`);
+    actor.style.setProperty("--w", `${ends.width}px`);
     layer.append(actor);
     if (key) { away.set(key, actor); el.classList.add("away"); } // the table shows the card again when its actor is done
     let acting;

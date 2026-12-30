@@ -6,12 +6,13 @@ import { hostDuel } from "./duel-host.js";
 import { attributeName, cardBack, cardPicture, h, isMonster, positionText, raceName, stat, typeLine } from "./card-ui.js";
 import { icon } from "./icons.js";
 import { createStage, moveCue, middleOf, placeOf } from "./motion.js";
+import { createSounds } from "./sound.js";
 
 const BATTLE = 8, MAIN2 = 256, END = 512;
 const PHASES = [[1, "Draw"], [2, "Standby"], [4, "Main 1"], [BATTLE, "Battle"], [MAIN2, "Main 2"], [END, "End turn"]];
 const phaseStep = (p) => (p >= 8 && p <= 128 ? BATTLE : p); // the engine splits the Battle Phase into several
 const PHASE_NAMES = { 1: "Draw Phase", 2: "Standby Phase", 4: "Main Phase 1", [BATTLE]: "Battle Phase", [MAIN2]: "Main Phase 2", [END]: "End Phase" };
-const SPELL = 2, TRAP = 4, SYNCHRO = 0x2000, EQUIP = 0x40000, FIELD = 0x80000, ATTACK_DIRECTLY = 31; // card types; the number of the engine's question
+const SPELL = 2, TRAP = 4, SYNCHRO = 0x2000, EQUIP = 0x40000, FIELD = 0x80000, ATTACK_DIRECTLY = 31, TOKEN = 0x4000; // card types; the number of the engine's question
 const PILE = { [Loc.GRAVE]: ["grave", "Graveyard", "Grave"], [Loc.REMOVED]: ["banished", "Banished"], [Loc.EXTRA]: ["extra", "Extra Deck"] };
 const FATES = { destroy: "is destroyed", tribute: "is Tributed", discard: "is discarded", banish: "is banished" }; // what the log says
 const sum = (list) => list.reduce((a, b) => a + b, 0);
@@ -515,12 +516,14 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     banner.hidden = true;
   }
   let turnMine = false, shownPhase = 0;
-  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const still = matchMedia("(prefers-reduced-motion: reduce)"), sounds = createSounds(settings);
+  sounds.preload();
   const spot = (c) => screen.querySelector(`[data-key="${cardKey(c)}"]`) ?? screen.querySelector(`[data-zone="${cardKey(c)}"]`) ?? screen.querySelector(`[data-pile="${c.controller}-${c.location}"]`);
   // Every event passes through here, so motion.js can animate any of them.
   const cue = async (name, el, places = {}) => { const ms = stage.play(name, { el, ...places }); if (ms) await wait(ms); return ms; };
   function lifeChange(p, amount) {
     const el = screen.querySelector(`[data-lp="${p}"]`);
+    sounds.play(amount < 0 ? "damage" : "gainlp");
     cue(amount < 0 ? "damage" : "recover", el);
     el?.append(h("em", { class: amount < 0 ? "down" : "up" }, `${amount < 0 ? "−" : "+"}${Math.abs(amount)}`));
   }
@@ -542,15 +545,16 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
       if (quitting) return;
       const mine = m.player === me, theirs = m.controller === 1 - me;
       switch (m.type) {
-        case M.NEW_TURN: seen.clear(); turnMine = mine; shownPhase = 0; say(`Turn ${view.turn}: ${m.player === me ? "your turn" : `${cpu.name}'s turn`}`, "turn"); break;
+        case M.NEW_TURN: seen.clear(); turnMine = mine; shownPhase = 0; sounds.play("nextturn"); say(`Turn ${view.turn}: ${m.player === me ? "your turn" : `${cpu.name}'s turn`}`, "turn"); break;
         case M.NEW_PHASE: {
           const step = phaseStep(m.phase), whose = turnMine ? "Your turn" : `${cpu.name}'s turn`;
           if (step === shownPhase || !PHASE_NAMES[step]) break;
           shownPhase = step;
+          if (step > 1) sounds.play("phase"); // the Draw Phase has the sound of the new turn
           await (step === 1 ? flash(whose, PHASE_NAMES[step]) : flash(PHASE_NAMES[step], whose)); // the Draw Phase is also the new turn
           break;
         }
-        case M.DRAW: say(`${verb(m.player, "draw", "draws")} ${plural(m.drawn.length, "card")}`); {
+        case M.DRAW: sounds.play("draw"); say(`${verb(m.player, "draw", "draws")} ${plural(m.drawn.length, "card")}`); {
           const deck = placeOf(spot({ controller: m.player, location: Loc.DECK, sequence: -1 })), cards = [...(mine ? hand : rivalHand).children].slice(-m.drawn.length);
           if (deck) deck.pic ??= cardBack(); // the last card of the deck
           await wait(Math.max(200, ...cards.map((el, i) => stage.play("draw", { el, from: deck, delay: i * 110 }))));
@@ -559,6 +563,8 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
         case M.POS_CHANGE: await cue(isFaceDown(m.prev_position) && !isFaceDown(m.position) ? "flip" : "turn", spot(m), before.get(m)); break;
         case M.MOVE: {
           const fate = moveCue(m);
+          if (fate === "destroy") sounds.play("destroyed");
+          else if (fate === "banish") sounds.play("banished");
           let ms = 0;
           if (from.get(m)) ms = await cue(fate, spot(m.to), { from: from.get(m) });
           if (m.from.location === Loc.HAND && m.from.controller !== me) seen.clear();
@@ -569,22 +575,27 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
           }
           break;
         }
-        case M.SET: say(`${verb(m.controller, "set", "sets")} ${theirs ? "a card" : nameOf(m)}`); await wait(theirs ? 300 : 0); break;
+        case M.SET: sounds.play("set"); say(`${verb(m.controller, "set", "sets")} ${theirs ? "a card" : nameOf(m)}`); await wait(theirs ? 300 : 0); break;
         case M.SUMMONING: case M.SPSUMMONING: case M.FLIPSUMMONING: {
           const how = m.type === M.SUMMONING ? "Summon" : m.type === M.SPSUMMONING ? "Special Summon" : "Flip Summon";
           say(`${verb(m.controller, how, `${how}s`)} ${nameOf(m)}`);
+          sounds.play(m.type === M.FLIPSUMMONING ? "flip" : data.cards[m.code]?.type & TOKEN ? "token" : m.type === M.SUMMONING ? "summon" : "specialsummon");
           await cue(m.type === M.SUMMONING ? "summon" : m.type === M.SPSUMMONING ? "special" : "flip", spot(m), before.get(m));
           await (theirs ? announce(lastEvent, m.code, 900) : null); break;
         }
-        case M.CHAINING: source = nameOf(m); say(`${verb(m.triggering_controller, "activate", "activates")} ${nameOf(m)}`); await cue(data.cards[m.code].type & SPELL ? "spell" : data.cards[m.code].type & TRAP ? "trap" : "effect", spot(m)); await announce(lastEvent, m.code, m.triggering_controller === me ? 650 : 1200); break;
+        case M.CHAINING: source = nameOf(m); sounds.play("activate"); say(`${verb(m.triggering_controller, "activate", "activates")} ${nameOf(m)}`); await cue(data.cards[m.code].type & SPELL ? "spell" : data.cards[m.code].type & TRAP ? "trap" : "effect", spot(m)); await announce(lastEvent, m.code, m.triggering_controller === me ? 650 : 1200); break;
         case M.CHAIN_NEGATED: case M.CHAIN_DISABLED: say("The effect is negated"); await announce(lastEvent, 0, 700); break;
         // A direct attack goes for the hand.
-        case M.ATTACK: say(`${nameOf(lookup(m.card))} attacks ${m.target ? nameOf(lookup(m.target)) : m.card.controller === me ? `${cpu.name} directly` : "you directly"}`); await cue("attack", spot(m.card), { to: m.target ? placeOf(spot(m.target)) : middleOf(m.card.controller === me ? rivalHand : hand) }) || await wait(520); break;
+        case M.ATTACK: sounds.play(m.target ? "attack" : "directattack"); say(`${nameOf(lookup(m.card))} attacks ${m.target ? nameOf(lookup(m.target)) : m.card.controller === me ? `${cpu.name} directly` : "you directly"}`); await cue("attack", spot(m.card), { to: m.target ? placeOf(spot(m.target)) : middleOf(m.card.controller === me ? rivalHand : hand) }) || await wait(520); break;
         case M.DAMAGE: case M.PAY_LPCOST: say(m.type === M.DAMAGE ? `${verb(m.player, "take", "takes")} ${m.amount} damage` : `${verb(m.player, "pay", "pays")} ${m.amount} life points`, "damage"); lifeChange(m.player, -m.amount); await wait(600); break;
         case M.RECOVER: say(`${verb(m.player, "gain", "gains")} ${m.amount} life points`); lifeChange(m.player, m.amount); await wait(500); break;
-        case M.TOSS_COIN: say(`Coin toss: ${m.results.map((x) => (x ? "heads" : "tails")).join(", ")}`); await announce(lastEvent, 0, 900); break;
-        case M.TOSS_DICE: say(`Dice roll: ${m.results.join(", ")}`); await announce(lastEvent, 0, 900); break;
+        case M.TOSS_COIN: sounds.play("coinflip"); say(`Coin toss: ${m.results.map((x) => (x ? "heads" : "tails")).join(", ")}`); await announce(lastEvent, 0, 900); break;
+        case M.TOSS_DICE: sounds.play("diceroll"); say(`Dice roll: ${m.results.join(", ")}`); await announce(lastEvent, 0, 900); break;
         case M.CHAIN_END: source = ""; break;
+        case M.EQUIP: sounds.play("equip"); break;
+        case M.SHUFFLE_DECK: sounds.play("shuffle"); break;
+        case M.ADD_COUNTER: sounds.play("addcounter"); break;
+        case M.REMOVE_COUNTER: sounds.play("removecounter"); break;
         case M.SHUFFLE_HAND: if (!mine) seen.clear(); break;
         case M.CONFIRM_CARDS: case M.CONFIRM_DECKTOP: {
           const shown = m.type === M.CONFIRM_DECKTOP ? m.cards : mine ? m.cards.filter((c) => c.controller !== me) : [];

@@ -2,6 +2,7 @@
 export const SPECIAL_SIZE = 3, SPECIAL_AFTER = 4;
 export const PACK_PRICE = 100, PACK_SIZE = 9, START_DP = 300, LOSS_DP = 100, STARTER_PRICE = 800;
 export const DECK_MIN = 40, DECK_MAX = 60, EXTRA_MAX = 15, SIDE_MAX = 15;
+export const DECKS_MAX = 20, NAME_MAX = 24;
 
 // Rarity tiers. `slot` is the chance that a pack's last card is this tier.
 export const TIERS = {
@@ -15,10 +16,44 @@ export const tierOf = (rarity) => /Secret|Ghost/.test(rarity) ? "secret" : /Ultr
   : /Super Rare/.test(rarity) ? "super" : rarity === "Rare" ? "rare" : "common"; // short prints count as commons
 
 export const newSave = (data, starter) => {
-  const s = { version: 1, dp: START_DP, owned: {}, deck: { main: [], extra: [], side: [] }, wins: {}, losses: 0, packsOpened: 0, starters: [starter] };
-  for (const { id } of data.sets[starter]) { s.owned[id] = 1; s.deck[isExtra(data, id) ? "extra" : "main"].push(id); }
+  const deck = emptyDeck(starter.replace("Starter Deck: ", ""));
+  const s = { version: 1, dp: START_DP, owned: {}, decks: [deck], active: 0, wins: {}, losses: 0, packsOpened: 0, starters: [starter] };
+  for (const { id } of data.sets[starter]) { s.owned[id] = 1; deck[isExtra(data, id) ? "extra" : "main"].push(id); }
   return s;
 };
+
+// ---- Decks: several, each with a name and a ban list. The decks share the collection ------------
+// `list` is the key of a ban list, or null to follow the list of the next opponent.
+const emptyDeck = (name) => ({ name, list: null, main: [], extra: [], side: [] });
+// The deck the player duels with.
+export const activeDeck = (s) => s.decks[s.active];
+const freeName = (s, start) => {
+  let name = start;
+  for (let n = 2; s.decks.some((d) => d.name === name); n++) name = `${start.slice(0, NAME_MAX - ` ${n}`.length)} ${n}`;
+  return name;
+};
+// Adds an empty deck, or a copy of deck `from`, and returns its place. Null when there is no room for more.
+export function addDeck(s, from = null) {
+  if (s.decks.length >= DECKS_MAX) return null;
+  const source = from === null ? null : s.decks[from];
+  const deck = source ? { name: freeName(s, source.name), list: source.list, main: [...source.main], extra: [...source.extra], side: [...source.side] }
+    : emptyDeck(freeName(s, "New deck"));
+  return s.decks.push(deck) - 1;
+}
+export function renameDeck(s, i, name) {
+  const to = name.trim().slice(0, NAME_MAX);
+  if (!to || s.decks.some((d, j) => j !== i && d.name === to)) return false;
+  s.decks[i].name = to;
+  return true;
+}
+// The last deck can't be deleted. The player goes on duelling with the same deck, or with the first if that one went.
+export function deleteDeck(s, i) {
+  if (s.decks.length < 2 || !s.decks[i]) return false;
+  s.decks.splice(i, 1);
+  if (i === s.active) s.active = 0;
+  else if (i < s.active) s.active--;
+  return true;
+}
 // A deck to try an era's cards with: random, but with enough low-Level monsters to play from the start.
 // A 5D's deck also gets Tuners, and Synchro Monsters that any Tuner can make.
 export function randomDeck(data, era, rand) {
@@ -158,9 +193,9 @@ export function buyCard(data, s, id) {
   s.dp -= TIERS[tier].buy; s.owned[id] = (s.owned[id] ?? 0) + 1;
   return true;
 }
-export const spare = (data, s, id) => Math.max(0, (s.owned[id] ?? 0) - Math.max(data.cards[id].limit, inDeck(s, id)));
-// Copies of a card anywhere in the deck. The Side Deck sits out of duels, but its cards count towards the limit.
-export const inDeck = (s, id) => [...s.deck.main, ...s.deck.extra, ...(s.deck.side ?? [])].filter((x) => x === id).length;
+export const spare = (data, s, id) => Math.max(0, (s.owned[id] ?? 0) - Math.max(data.cards[id].limit, ...s.decks.map((deck) => inDeck(s, id, deck))));
+// Copies of a card anywhere in a deck. The Side Deck sits out of duels, but its cards count towards the limit.
+export const inDeck = (s, id, deck = activeDeck(s)) => [...deck.main, ...deck.extra, ...(deck.side ?? [])].filter((x) => x === id).length;
 export function sellSpares(data, s, dryRun = false) {
   let count = 0, dp = 0;
   for (const id of Object.keys(s.owned).map(Number)) {
@@ -178,6 +213,9 @@ export const listOf = (data, { era, checkpoint }) => data.lists.find((l) => l.er
 export const nextList = (data, s) => listOf(data, data.opponents.find((o) => !s.wins[o.id]) ?? data.opponents.at(-1));
 // The lists of the checkpoints the player has reached.
 export const openLists = (data, s) => data.lists.filter((l) => data.opponents.some((o) => listOf(data, o) === l && opponentOpen(data, s, o)));
+export const listKey = (list) => `${list.era}-${list.checkpoint}`;
+// The list a deck is built to: the one the player gave it, otherwise the next opponent's.
+export const deckList = (data, s, deck = activeDeck(s)) => data.lists.find((l) => listKey(l) === deck.list) ?? nextList(data, s);
 export const limitOn = (data, list, id) => Math.min(list.limits[id] ?? 3, data.cards[id].limit);
 // The cards a deck has too many of under a list, and how many to take out. The Side Deck counts.
 export function listBreaks(data, list, deck) {
@@ -187,7 +225,7 @@ export function listBreaks(data, list, deck) {
 }
 
 // What is wrong with a deck wherever it duels. listBreaks says what one checkpoint's list adds to that.
-export function deckProblems(data, s, deck = s.deck) {
+export function deckProblems(data, s, deck = activeDeck(s)) {
   const out = [], n = deck.main.length;
   if (n < DECK_MIN) out.push(`Add ${DECK_MIN - n} more card${DECK_MIN - n === 1 ? "" : "s"} (minimum ${DECK_MIN})`);
   if (n > DECK_MAX) out.push(`Remove ${n - DECK_MAX} (maximum ${DECK_MAX})`);
@@ -251,14 +289,21 @@ export function swapSide(data, deck, swap) {
 // Rejects damaged or hand-edited files instead of crashing later.
 export function parseSave(data, text) {
   const s = JSON.parse(text);
-  if (s?.deck) s.deck.side ??= []; // saves from before the Side Deck
-  const ok = s?.version === 1 && Number.isFinite(s.dp) && s.owned && Array.isArray(s.deck?.main) && Array.isArray(s.deck?.extra) && Array.isArray(s.deck?.side)
-    && s.wins && Array.isArray(s.starters) && [...Object.keys(s.owned), ...s.deck.main, ...s.deck.extra, ...s.deck.side].every((id) => data.cards[id]);
+  if (s?.deck && !s.decks) { // saves from before there were several decks
+    s.decks = [{ name: "Deck 1", list: null, ...s.deck }];
+    s.active = 0;
+    delete s.deck;
+    s.decks[0].side ??= []; // and from before the Side Deck
+  }
+  const sound = (d) => typeof d?.name === "string" && (d.list === null || typeof d.list === "string")
+    && [d.main, d.extra, d.side].every((pile) => Array.isArray(pile) && pile.every((id) => data.cards[id]));
+  const ok = s?.version === 1 && Number.isFinite(s.dp) && s.owned && Array.isArray(s.decks) && s.decks.every(sound) && s.decks[s.active]
+    && s.wins && Array.isArray(s.starters) && Object.keys(s.owned).every((id) => data.cards[id]);
   if (!ok) throw new Error("That file isn't a save from this game.");
   return s;
 }
 
-// ---- Storage: the owned copies that are not in the deck, filtered and sorted --------------------
+// ---- Storage: the owned copies that are not in a deck, filtered and sorted --------------------
 const plainSpell = 0x10000 | 0x20000 | 0x40000 | 0x80000 | 0x80;
 const has = (bit) => (type) => (type & bit) !== 0, lacks = (bits) => (type) => (type & bits) === 0;
 // The kinds of each card type: monsters (1), Spells (2) and Traps (4).
@@ -271,9 +316,9 @@ export const SORTS = { type: "Card type", name: "Name", atk: "ATK", def: "DEF", 
 export const NO_FILTERS = { search: "", type: 0, kind: "", attribute: 0, race: "", level: 0, sort: "type", reverse: false };
 
 // Returns [id, copies] pairs. `kind` is "<type bit>:<name in KINDS>". Attribute, race and level only match monsters.
-export function storage(data, s, f = NO_FILTERS) {
+export function storage(data, s, f = NO_FILTERS, deck = activeDeck(s)) {
   const [bit, kind] = f.kind.split(":"), words = f.search.trim().toLowerCase();
-  const out = Object.keys(s.owned).map(Number).map((id) => [data.cards[id], s.owned[id] - inDeck(s, id)]).filter(([c, n]) => {
+  const out = Object.keys(s.owned).map(Number).map((id) => [data.cards[id], s.owned[id] - inDeck(s, id, deck)]).filter(([c, n]) => {
     if (n <= 0 || (f.type && !(c.type & f.type)) || (kind && !(c.type & +bit && KINDS[bit][kind](c.type)))) return false;
     if ((f.attribute || f.race || f.level) && !(c.type & 1)) return false;
     return (!f.attribute || (c.attribute & f.attribute) !== 0) && (!f.race || String(c.race) === f.race)
