@@ -2,6 +2,7 @@
 
 ## Not yet released
 - Life points you lose show where the hit lands, on the monster in the battle or on the hand, and at the same time as a monster is destroyed.
+- In Deck Construction you can rename a deck by clicking its name, in the list of decks or above the deck you are editing.
 - With a mouse, resting on any card shows all of it: in Deck Construction, the Collection, a pack you opened, side decking, results, the deck choice and duels.
 - You can look through a ban list: press **View** beside a deck's ban list, or the list's name on the opponent screen.
 - In Deck Construction you can drag cards: from the storage into the Main or Side Deck, between them by dropping on the other tab, and back to the storage. On a touch screen, rest a finger on a card to pick it up.

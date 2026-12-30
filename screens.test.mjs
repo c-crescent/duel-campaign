@@ -580,6 +580,17 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     assert.match(await page.locator("dialog [role=alert]").innerText(), /Another deck has that name/);
     await page.locator("#deck-name").fill("Second");
     await page.locator("#deck-name").press("Enter");
+    // Clicking a deck's name renames it too, in the list and in the editor.
+    const renameTo = async (name) => { await page.locator("#deck-name").fill(name); await page.locator("#deck-name").press("Enter"); };
+    await page.locator('[data-deck="Second"] h2').getByRole("button").click();
+    await renameTo("Named");
+    assert.deepEqual(await names(), ["Deck 1", "Named"]);
+    await page.getByRole("button", { name: "Edit Named" }).click();
+    await page.locator(".panel h1").getByRole("button").click();
+    await renameTo("Second");
+    assert.match(await page.locator(".panel h1").innerText(), /^deck: second$/i);
+    assert.deepEqual(await overflowing(page), [], "the editor's name");
+    await page.getByRole("button", { name: "Close panel" }).click();
     await page.getByRole("button", { name: "New deck" }).click();
     assert.match(await page.locator(".ribbon ~ .panel h1").innerText(), /new deck/i);
     await page.getByRole("button", { name: "Close panel" }).click();
