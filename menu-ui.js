@@ -3,7 +3,7 @@
 import { NAME, h } from "./card-ui.js";
 
 export function createMenu(root) {
-  let shown = "", close = null;
+  let shown = "", was = null, close = null;
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && close && !document.querySelector("dialog[open]") && root.querySelector("main.shell")) { e.preventDefault(); close(); }
   });
@@ -11,7 +11,7 @@ export function createMenu(root) {
   // `mode` names the menu in the title beside it (the main menu has none). `status` goes top right.
   // `items` are [key, label, go, disabled].
   // `panel` is { key, title, body, close, full } or null. A full panel takes the menu's room too.
-  return function show({ mode = null, status = null, items, back = null, panel = null, about = null }) {
+  const show = function ({ mode = null, status = null, items, back = null, panel = null, about = null }) {
     const key = panel ? `${mode}/${panel.key}` : `${mode}`;
     const places = new Map([...root.querySelectorAll("[data-list]")].map((l) => [l.dataset.list, l.scrollTop]));
     const focused = document.activeElement?.closest?.(".menu [data-item]")?.dataset.item;
@@ -22,8 +22,8 @@ export function createMenu(root) {
       h("button.item", { type: "button", "data-item": id, disabled, "aria-current": panel?.key === id ? "page" : undefined, onclick: go },
         h("span", {}, label)), h("span.number", { "aria-hidden": "true" }, String(i + 1).padStart(3, "0")));
     const slot = panel
-      ? h("section.panel", { class: shown === key ? "" : "enter", "data-panel": panel.key, "aria-label": panel.title },
-        h("header", {}, h("h1", {}, panel.title), panel.close ? h("button.plain", { type: "button", "aria-label": panel.full ? "Back" : "Close panel", onclick: panel.close }, panel.full ? "Back" : "Close") : null),
+      ? h("section.panel", { class: shown === key ? "" : "enter", tabindex: -1, "data-panel": panel.key, "aria-label": panel.title },
+        h("header", {}, h("h1", {}, panel.title), panel.close ? h("button.plain", { type: "button", "aria-label": "Close panel", onclick: panel.close }, "Close") : null),
         h("div.panel-body", {}, panel.body))
       : h("div.brand", {}, about, h("h1", {}, mode ?? NAME));
 
@@ -32,8 +32,16 @@ export function createMenu(root) {
       slot,
       panel?.full ? null : h("nav.menu", { "aria-label": mode ?? "Main menu" }, h("ul", {}, items.map(item)),
         back ? h("button.back", { type: "button", "data-item": "back", onclick: back }, "Back") : null)));
+    const moved = was && key !== shown, from = was?.panel ?? { "Free Duel": "free", Campaign: "campaign" }[was?.mode];
     shown = key;
+    was = { mode, panel: panel?.key };
     for (const list of root.querySelectorAll("[data-list]")) list.scrollTop = places.get(list.dataset.list) ?? 0;
-    if (focused) root.querySelector(`.menu [data-item="${focused}"]`)?.focus({ preventScroll: true });
+    // The keyboard follows: into a panel that opens, and back to the button it came from when one closes.
+    const button = (id) => root.querySelector(`.menu [data-item="${id}"]:not(:disabled)`);
+    const to = moved ? (panel ? root.querySelector(".panel") : button(from) ?? root.querySelector(".menu button:not(:disabled)")) : focused ? button(focused) : null;
+    to?.focus({ preventScroll: true });
   };
+  // Closes the panel, or leaves the menu for the one before it. False on the main menu with nothing open.
+  show.back = () => { if (!close || !root.querySelector("main.shell")) return false; close(); return true; };
+  return show;
 }

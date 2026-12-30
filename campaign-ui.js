@@ -1,7 +1,7 @@
 // The campaign's screens: opponents, shop, collection and deck editor. Their rules are in campaign.js.
 import * as C from "./campaign.js";
 import { deckEditor } from "./deck-ui.js";
-import { NAME, button, cardFace, deckName, dialog, dropdown, h, isMonster, productArt, tabBar, typeLine } from "./card-ui.js";
+import { NAME, button, cardFace, confirmDialog, deckFacts, deckName, dialog, dropdown, h, isMonster, productArt, tabBar, typeLine } from "./card-ui.js";
 
 const SAVE_KEY = "ygo-campaign-save", LOST_KEY = "ygo-campaign-save-unreadable";
 
@@ -84,7 +84,7 @@ export function campaign(shell) {
       unreadable() ? h("p.warn", { role: "alert" }, "This version of the game can't read your saved campaign. It has been set aside. ",
         h("button.plain", { type: "button", onclick: () => download(unreadable()) }, "Download it")) : null,
       h("p.lead", {}, `It is yours to keep. Beat opponents to earn DP, open packs, and work your way to ${last().name}.`),
-      h("ul.list.offers", { "data-list": "new" }, data.starters.map((set) => h("li", {}, productArt(data, set, coverOf(set), "box"), deckName(nameOfStarter(set), () => shell.showCards(set)), h("p", {}, `Strength: ${data.strengths[set]}`),
+      h("ul.list.offers", { "data-list": "new" }, data.starters.map((set) => h("li", {}, productArt(data, set, coverOf(set), "box"), deckName(nameOfStarter(set), () => shell.showCards(set)), h("p", {}, deckFacts(data, C.newSave(data, set).deck)), h("p", {}, "Strength: ", h("b", {}, data.strengths[set])),
         h("button.act.main.choose", { type: "button", "aria-label": `Choose ${nameOfStarter(set)}`, onclick: () => { save = C.newSave(data, set); remember(); opponents(); } }, "Choose")))),
       h("div.buttons", {}, button("Load a save file", () => importSave(opponents)))] });
   }
@@ -132,14 +132,17 @@ export function campaign(shell) {
     const news = [...openPacks().filter((p) => !before.packs.includes(p)).map((p) => `${p} packs are now in the shop.`),
       ...openOpponents().filter((n) => !before.opponents.includes(n)).map((n) => `${n} will duel you now.`)];
     document.title = NAME;
+    const next = button("Continue", () => opponents(), "main big");
+    next.dataset.back = "";
+    const star = stars(r.result === "loss" ? o.deck : you.deck)[0];
     root.replaceChildren(h("main.camp.over", {},
-      h("div.outcome", {}, h("h1", {}, r.title), h("p.lead", {}, r.how),
+      h("div.outcome", {}, h("div.thumb", { "aria-hidden": "true" }, cardFace(star)), h("div", {}, h("h1", {}, r.title), h("p.lead", {}, r.how),
       reward ? h("p.reward", {}, `You earn ${dpText(reward.dp)}${reward.first ? " for your first win" : ""}. You have ${dpText(save.dp)}.`) : null,
       reward?.first && o.end ? h("p.lead", {}, `“${o.end}”${o === last() ? " You have finished the campaign." : ""}`) : null,
       news.map((n) => h("p", {}, n)),
       cards.length ? h("section", { "aria-label": "Cards you won" }, h("p", {}, cards.length === 1 ? "You also win a card:" : `You also win ${cards.length} cards:`),
         h("ul.cards.won.list", {}, cards.map((id) => h("li", {}, cardFace(data.cards[id]), h("span.note", {}, data.cards[id].name))))) : null,
-      h("div.buttons", {}, button("Continue", () => opponents(), "main big"), button("Duel again", () => fight(o)), button("Go to the shop", () => shop()), r.recordButton))));
+      h("div.buttons", {}, next, button("Duel again", () => fight(o)), button("Go to the shop", () => shop()), r.recordButton)))));
     root.querySelector(".act").focus();
   }
   const stars = (deck) => [...deck.main, ...deck.extra].map((id) => data.cards[id]).filter(isMonster).sort((a, b) => b.atk - a.atk || b.def - a.def).slice(0, 3);
@@ -172,6 +175,9 @@ export function campaign(shell) {
     const box = h("section.read-card", { "aria-live": "polite" });
     const offer = (art, name, about, label, enabled, act) => h("li", {}, art, h("h2", {}, name), h("p", {}, about),
       h("div.buttons", {}, h("button.act.main", { type: "button", disabled: !enabled, onclick: act }, label)));
+    // A deck costs much more than a pack and has no quantity to ask for, so it is confirmed.
+    const buyDeck = (set) => confirmDialog({ title: `Buy the ${nameOfStarter(set)} deck?`, text: `All 50 cards for ${dpText(C.STARTER_PRICE)}. You have ${dpText(save.dp)}.`,
+      yes: `Buy for ${dpText(C.STARTER_PRICE)}`, act: () => { if (C.buyStarter(data, save, set)) { remember(); shop(); } } });
     const boosters = (era) => data.packs.filter((pack) => pack.era === era).map((pack) => {
       const unlocked = C.packOpen(data, save, pack), { have, total } = C.progress(data, save, pack.set);
       return offer(productArt(data, pack.set, coverOf(pack.set), "pack"), pack.set, unlocked ? `${C.PACK_SIZE} cards for ${dpText(C.PACK_PRICE)}. You have ${have} of its ${total}.` : `Sold once you have beaten ${pack.after} opponents.`,
@@ -186,7 +192,7 @@ export function campaign(shell) {
     const decks = data.starters.filter((s) => !save.starters.includes(s));
     const tab = (decks.length || picked.shop !== "decks" ? picked.shop : null) ?? `era-${openEras().at(-1)}`, era = +tab.slice(4);
     const shelf = tab === "decks" ? decks.map((set) =>
-      offer(productArt(data, set, coverOf(set), "box"), nameOfStarter(set), `All 50 cards of the deck, for ${dpText(C.STARTER_PRICE)}.`, "Buy", save.dp >= C.STARTER_PRICE, () => { if (C.buyStarter(data, save, set)) { remember(); shop(); } }))
+      offer(productArt(data, set, coverOf(set), "box"), nameOfStarter(set), "All 50 cards of the deck.", `Buy for ${dpText(C.STARTER_PRICE)}`, save.dp >= C.STARTER_PRICE, () => buyDeck(set)))
       : C.eraOpen(data, save, era) ? [...boosters(era), specialOffer(era)] : null;
     const offers = [eraTabs("shop", tab, () => shop(), decks.length ? [["decks", "Starter decks"]] : []),
       shelf ? h("ul.list.offers", { "data-list": `shop-${tab}` }, shelf) : h("p.quiet", {}, `Beat ${before(era).at(-1).name} to open these packs.`)];
@@ -204,11 +210,15 @@ export function campaign(shell) {
   // Cards from outside the boosters and starter decks share one shelf per era.
   const EXTRAS = "Special, tournament and promo cards";
   const extraShelves = new Map(Object.entries(C.ERAS).map(([era, name]) => [`${EXTRAS}: ${name}`, +era]));
-  const shelves = () => [...data.packs.map((p) => p.set), ...data.starters, ...extraShelves.keys()];
+  const shelves = () => {
+    const entry = (set) => [set, set];
+    return [...Object.entries(C.ERAS).map(([era, name]) => ({ group: name, options: [...data.packs.filter((p) => p.era === +era).map((p) => p.set), `${EXTRAS}: ${name}`].map(entry) })),
+      { group: "Starter decks", options: data.starters.map(entry) }];
+  };
   const shelf = (set) => (extraShelves.has(set) ? C.extrasOf(data, extraShelves.get(set)) : data.sets[set].map((c) => c.id));
   function collection(set = data.packs[0].set, chosen = null) {
     const { have, total } = C.progress(data, save), here = { have: shelf(set).filter((id) => save.owned[id]).length, total: shelf(set).length }, sale = C.sellSpares(data, save, true);
-    const box = h("section.read-card", { "aria-live": "polite" }, h("p.quiet", {}, "Choose a card to read it."));
+    const box = h("section.read-card", { "aria-live": "polite" }), ids = shelf(set).sort(order);
     const show = (id) => {
       const tier = C.cardTier(data, save, id), owned = save.owned[id] ?? 0, limit = data.cards[id].limit;
       read(box, id, h("p.quiet", {}, `You own ${owned}. A deck may hold ${limit}.`),
@@ -216,13 +226,13 @@ export function campaign(shell) {
           : tier ? null : h("p.quiet", {}, C.allExtras(data).includes(id) ? "Not sold alone. Win it, or find it in the special pack." : "Not for sale until its pack is in the shop."));
     };
     page("collection", "Collection",
-      h("p.lead", {}, `${have} of ${total} cards. ${here.have} of ${here.total} in this set.`),
+      h("p.lead", {}, `${have.toLocaleString("en")} of ${total.toLocaleString("en")} cards. ${here.have} of ${here.total} in this set.`),
       h("div.filters", {},
-        dropdown({ id: "set", label: "Set", value: set, options: shelves().map((s) => [s, s]), onpick: (s) => { collection(s); document.getElementById("set").focus({ preventScroll: true }); } }),
+        dropdown({ id: "set", label: "Set", value: set, options: shelves(), onpick: (s) => { collection(s); document.getElementById("set").focus({ preventScroll: true }); } }),
         h("button.act", { type: "button", disabled: !sale.count, onclick: () => { C.sellSpares(data, save); remember(); collection(set); } }, sale.count ? `Sell ${sale.count} spare cards for ${dpText(sale.dp)}` : "No spare cards")),
       h("div.browse", {}, box,
-        h("ul.cards.list", { "data-list": `set-${set}` }, shelf(set).sort(order).map((id) => tile(id, save.owned[id] || null, () => show(id), save.owned[id] ? "" : "missing")))));
-    if (chosen) show(chosen);
+        h("ul.cards.list", { "data-list": `set-${set}` }, ids.map((id) => tile(id, save.owned[id] || null, () => show(id), save.owned[id] ? "" : "missing")))));
+    show(chosen ?? ids[0]); // a card is always on show, as in deck construction
   }
 
   // ---- Save files ------------------------------------------------------------------------------
@@ -243,10 +253,9 @@ export function campaign(shell) {
   // What the settings panel offers for the saved campaign. `redraw` shows the panel again after a change.
   function saveControls(redraw) {
     if (!save) load();
-    const keep = button("Download", () => download(JSON.stringify(save))), over = button("Start over", (e) => {
-      if (!e.currentTarget.dataset.sure) { e.currentTarget.dataset.sure = 1; e.currentTarget.textContent = "Erase this campaign?"; return; }
-      save = null; try { localStorage.removeItem(SAVE_KEY); } catch { /* nothing to remove */ } redraw();
-    });
+    const erase = () => { save = null; try { localStorage.removeItem(SAVE_KEY); } catch { /* nothing to remove */ } redraw(); };
+    const keep = button("Download", () => download(JSON.stringify(save))), over = button("Start over", () =>
+      confirmDialog({ title: "Erase this campaign?", text: "Your cards, DP and wins are deleted from this browser.", yes: "Erase", no: "Keep it", cls: "danger", act: erase }));
     keep.disabled = over.disabled = !save;
     return [h("p.quiet", {}, save ? "Your progress is kept in this browser. Download it to keep a copy or to move it to another device." : "No campaign is saved in this browser."),
       stored ? null : h("p.warn", { role: "alert" }, "This browser won't keep your progress."),

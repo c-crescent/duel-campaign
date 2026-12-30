@@ -1,5 +1,14 @@
 # Changelog
 
+## Not yet released
+- A phone is now played on its side. A phone held upright is asked to turn.
+- On a sideways phone your hand stays on screen in a duel, and tapping a card opens its details in a panel.
+- Buttons that were cut off or off screen now show: **Look at the board**, **Choose** for a starter deck, a pack's and a card's **Buy**, and the save buttons.
+- Buying a starter deck shows its price and asks first. Giving up and erasing the campaign ask in their own box.
+- Back in the browser or on Android closes what is open instead of leaving the game, and leaving during a duel warns you.
+- The keyboard follows you into panels and back.
+- One look for the main button, **Close** to leave panels, the same deck facts in both places you choose a starter deck, the collection's sets grouped by era, and one layout for both result screens.
+
 ## 0.3 (30 December 2026)
 The campaign and every card: start with a starter deck, beat forty opponents, open packs and build your own deck.
 

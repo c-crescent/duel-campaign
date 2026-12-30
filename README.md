@@ -2,7 +2,7 @@
 
 A single-player Yu-Gi-Oh! game that runs in your browser. Play the campaign from a starter deck to every one of the 4,515 cards released before YF01, or jump into a single duel against the computer.
 
-**[Play it here](https://c-crescent.github.io/duel-campaign/).** There is nothing to install and no account. It works on a computer or a phone.
+**[Play it here](https://c-crescent.github.io/duel-campaign/).** There is nothing to install and no account. It works on a computer, or on a phone held sideways.
 
 [PLAN.md](PLAN.md) has the road map and [CHANGELOG.md](CHANGELOG.md) says what each version contains.
 
@@ -22,7 +22,7 @@ You win when the computer's life points reach 0 or it has to draw from an empty 
 
 Good to know:
 - **Fast duels** in the menu shortens the animations. They're off if your device asks for reduced motion.
-- Choose any card you can see to read it. Choose a Graveyard to look through it.
+- Choose any card you can see to read it. On a phone its details open at the side; tap anywhere else to close them. Choose a Graveyard to look through it.
 - **Menu** holds the duel log, faster duels, a setting to be asked at every chance to respond, one to take a target without **Confirm**, and **Give up**.
 - A dragged card goes to the zone you drop it on. Otherwise the game picks the zone.
 - Drop a high-level monster onto one of yours to Tribute that one, and an Equip Spell onto the monster it should equip.
@@ -72,6 +72,7 @@ Every pull request is tested by `.github/workflows/test.yml`. Each push to `main
 | engine-worker.js, duel-host.js | Run the engine and CPU player off the screen's thread, so the page can end a duel the engine is stuck in |
 | campaign.js | Save data, currency, pack pulls, unlocks, deck rules. No interface code |
 | ui.js | Main menu, free duels, settings and result screens. Entry point of the page |
+| back.js | Makes the browser's Back button close what is open |
 | menu-ui.js | The menu layout: the menu on the right and the panel that slides in beside it |
 | deck-ui.js | Deck construction: the Main, Side and Extra Decks, and the storage with its filters |
 | campaign-ui.js | The campaign screens: opponents, shop, collection, deck editor and save files |
