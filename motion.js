@@ -71,7 +71,13 @@ export function placeOf(el) {
   if (!el) return null;
   const pic = picture(el), r = (pic ?? el).getBoundingClientRect(), copy = pic?.cloneNode(true) ?? null;
   copy?.classList.remove("set"); // the dimming of your own face-down cards
-  return { x: r.x + r.width / 2, y: r.y + r.height / 2, width: pic?.offsetWidth || r.width, turn: el.closest(".card.defense") ? 90 : 0, pic: copy };
+  return { x: r.x + r.width / 2, y: r.y + r.height / 2, width: pic?.offsetWidth || r.width, turn: (el.closest(".theirs, .rival-hand") ? 180 : 0) + (el.closest(".card.defense") ? 90 : 0), pic: copy };
+}
+
+// The middle of a row, such as a hand, whatever cards it holds.
+export function middleOf(el) {
+  const r = el.getBoundingClientRect();
+  return { x: r.x + r.width / 2, y: r.y + r.height / 2, width: r.width, turn: 0 };
 }
 
 export function createStage({ settings }) {

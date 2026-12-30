@@ -5,7 +5,7 @@ import { automatic, bits } from "./bot.js";
 import { hostDuel } from "./duel-host.js";
 import { attributeName, cardBack, cardPicture, h, isMonster, positionText, raceName, stat, typeLine } from "./card-ui.js";
 import { icon } from "./icons.js";
-import { createStage, moveCue, placeOf } from "./motion.js";
+import { createStage, moveCue, middleOf, placeOf } from "./motion.js";
 
 const BATTLE = 8, MAIN2 = 256, END = 512;
 const PHASES = [[1, "Draw"], [2, "Standby"], [4, "Main 1"], [BATTLE, "Battle"], [MAIN2, "Main 2"], [END, "End turn"]];
@@ -83,14 +83,16 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
     const [id, label, short] = PILE[location], owner = controller === me ? "Your" : `${cpu.name}'s`;
     const active = list.some((c) => c && (prompt?.actions?.has(cardKey(c)) || prompt?.pick?.items.some((x) => x.key === cardKey(c))));
     const top = location === Loc.GRAVE ? list.at(-1) : null;
-    return h("button.pile", { type: "button", "data-key": `${id}-${controller}`, "data-pile": `${controller}-${location}`, class: active ? "can" : "", disabled: !list.length,
+    return h("button.pile", { type: "button", "data-key": `${id}-${controller}`, "data-pile": `${controller}-${location}`, class: `${facing(controller)} ${active ? "can" : ""}`, disabled: !list.length,
       "aria-label": `${owner} ${label}, ${plural(count, "card")}${active ? ", available" : ""}`,
       onclick: () => { openPile = openPile?.key === `${controller}-${location}` ? null : { key: `${controller}-${location}`, controller, location }; draw(); } },
     top ? cardPicture(data, top) : location === Loc.EXTRA && count ? h("span.back") : null, h("span.count", {}, `${short ?? label.split(" ")[0]} ${count}`));
   }
-  const deckPile = (controller, count) => h("div.pile", { "data-pile": `${controller}-${Loc.DECK}`, role: "img", "aria-label": `${controller === me ? "Your" : `${cpu.name}'s`} deck, ${plural(count, "card")}` },
+  // The computer's side of the board is marked, so its cards are drawn facing it.
+  const facing = (controller) => (controller === me ? "" : "theirs");
+  const deckPile = (controller, count) => h("div.pile", { class: facing(controller), "data-pile": `${controller}-${Loc.DECK}`, role: "img", "aria-label": `${controller === me ? "Your" : `${cpu.name}'s`} deck, ${plural(count, "card")}` },
     count ? h("span.back") : null, h("span.count", {}, `Deck ${count}`));
-  const zone = (c, controller, location, sequence, label = "") => h("div.zone", { class: label ? "field" : "", "data-zone": `${controller}-${location}-${sequence}` }, c ? cardButton(c, { showStats: location === Loc.MZONE }) : label ? h("span.count", {}, label) : null);
+  const zone = (c, controller, location, sequence, label = "") => h("div.zone", { class: `${facing(controller)} ${label ? "field" : ""}`, "data-zone": `${controller}-${location}-${sequence}` }, c ? cardButton(c, { showStats: location === Loc.MZONE }) : label ? h("span.count", {}, label) : null);
 
   function draw() {
     if (!view) return;
@@ -544,7 +546,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
         }
         case M.CHAINING: source = nameOf(m); say(`${verb(m.triggering_controller, "activate", "activates")} ${nameOf(m)}`); await cue(data.cards[m.code].type & SPELL ? "spell" : data.cards[m.code].type & TRAP ? "trap" : "effect", spot(m)); await announce(lastEvent, m.code, m.triggering_controller === me ? 650 : 1200); break;
         case M.CHAIN_NEGATED: case M.CHAIN_DISABLED: say("The effect is negated"); await announce(lastEvent, 0, 700); break;
-        case M.ATTACK: say(`${nameOf(lookup(m.card))} attacks ${m.target ? nameOf(lookup(m.target)) : m.card.controller === me ? `${cpu.name} directly` : "you directly"}`); await cue("attack", spot(m.card), { to: placeOf(m.target ? spot(m.target) : screen.querySelector(`[data-lp="${1 - m.card.controller}"]`)) }) || await wait(520); break;
+        case M.ATTACK: say(`${nameOf(lookup(m.card))} attacks ${m.target ? nameOf(lookup(m.target)) : m.card.controller === me ? `${cpu.name} directly` : "you directly"}`); await cue("attack", spot(m.card), { to: m.target ? placeOf(spot(m.target)) : middleOf(m.card.controller === me ? rivalHand : hand) }) // a direct attack goes for the hand || await wait(520); break;
         case M.DAMAGE: case M.PAY_LPCOST: say(m.type === M.DAMAGE ? `${verb(m.player, "take", "takes")} ${m.amount} damage` : `${verb(m.player, "pay", "pays")} ${m.amount} life points`, "damage"); lifeChange(m.player, -m.amount); await wait(600); break;
         case M.RECOVER: say(`${verb(m.player, "gain", "gains")} ${m.amount} life points`); lifeChange(m.player, m.amount); await wait(500); break;
         case M.TOSS_COIN: say(`Coin toss: ${m.results.map((x) => (x ? "heads" : "tails")).join(", ")}`); await announce(lastEvent, 0, 900); break;
