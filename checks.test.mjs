@@ -523,3 +523,9 @@ test("storage holds the copies outside the deck, filtered and sorted; the Side D
   const old = parseSave(data, JSON.stringify({ ...newSave(data, data.starters[0]), deck: { main: [], extra: [] } }));
   assert.deepEqual(old.deck.side, []);
 });
+
+test("every card a duel can give has a rarity to show", () => {
+  for (const era of [1, 2, 3]) for (const [kind, ids] of Object.entries(data.extras[era]))
+    if (kind !== "special") for (const id of ids) assert.ok(C.TIERS[C.wonTier(data, id)], data.cards[id].name);
+  assert.equal(C.wonTier(data, +Object.keys(data.cards).find((id) => data.cards[id].name === "Slifer the Sky Dragon")), "secret"); // listed as "Promo" alone
+});
