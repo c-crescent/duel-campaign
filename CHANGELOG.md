@@ -1,6 +1,7 @@
 # Changelog
 
 ## Not yet released
+- A card's details are colour coded: its level, attribute and kind each have their own box, ATK and DEF are told apart by colour, and a stat changed on the field shows green or red. Notes in brackets are faded.
 - In Deck Construction you can rename a deck by clicking its name, in the list of decks or above the deck you are editing.
 - With a mouse, resting on any card shows all of it: in Deck Construction, the Collection, a pack you opened, side decking, results, the deck choice and duels.
 - You can look through a ban list: press **View** beside a deck's ban list, or the list's name on the opponent screen.

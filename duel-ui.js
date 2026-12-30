@@ -3,7 +3,7 @@ import { OcgResponseType as R, SelectBattleCMDAction as Battle, SelectIdleCMDAct
 import { Loc, M, Pos, cardKey, declarable, describe, isFaceDown, sumIsValid } from "./engine.js";
 import { automatic, bits } from "./bot.js";
 import { hostDuel } from "./duel-host.js";
-import { attributeName, cardBack, cardPicture, h, isMonster, positionText, raceName, rightClick, stance, stat, typeLine } from "./card-ui.js";
+import { attributeName, cardBack, cardNumbers, cardPicture, cardTags, cardText, h, isMonster, positionText, raceName, rightClick, stance, stat } from "./card-ui.js";
 import { icon } from "./icons.js";
 import { createStage, moveCue, middleOf, placeOf } from "./motion.js";
 import { createSounds } from "./sound.js";
@@ -136,9 +136,9 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     info.classList.toggle("empty", !c);
     if (!c?.code) { info.replaceChildren(h("div.picture", {}, h("span.blank")), c ? h("p.words.quiet", {}, "Face-down card") : ""); return; }
     const d = data.cards[c.code], live = c.location === Loc.MZONE;
-    info.replaceChildren(h("div.picture", {}, cardPicture(data, { code: c.code })), h("div.words", {}, h("div.title", {}, h("h2", {}, d.name), h("p.type", {}, typeLine(data, d))),
-      isMonster(d) ? h("div.numbers", {}, ...[["ATK", d.atk, c.atk], ["DEF", d.def, c.def]].map(([name, printed, now]) => h("p", {}, `${name} `, h("b", {}, `${stat(live ? now : printed)}`), live && now !== printed ? h("small", {}, ` printed ${stat(printed)}`) : null))) : null,
-      h("p.text", { tabindex: 0 }, d.desc.replace(/\r/g, ""))),
+    info.replaceChildren(h("div.picture", {}, cardPicture(data, { code: c.code })), h("div.words", {}, h("div.title", {}, h("h2", {}, d.name), cardTags(data, d)),
+      cardNumbers(d, live ? c : d),
+      cardText(d, { tabindex: 0 })),
       h("button.plain.close", { type: "button", "aria-label": "Close card details", onclick: () => { showInfo(null); placeNear(); } }, "Close"));
   }
 
