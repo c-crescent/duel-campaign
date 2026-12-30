@@ -20,7 +20,7 @@ function click(seed) {
   const roll = (n) => { s = (Math.imul(s, 48271) >>> 0) % 2147483647; return s % n; };
   if (document.querySelector("main.result")) return true;
   document.querySelector(".banner:not([hidden])")?.click(); // don't sit through the phase announcements
-  const buttons = [...document.querySelectorAll(".near button, .ask .act, .dock .buttons button:not([disabled])")];
+  const buttons = [...document.querySelectorAll(".near button, .ask .act, .prompt .act")];
   const confirm = buttons.find((b) => /^(Confirm|Tribute)$/.test(b.textContent));
   const useful = [...buttons.filter((b) => !/^(Back|Close pile|Cancel|End this duel)$/.test(b.textContent)), ...document.querySelectorAll(".phases button:not([disabled])")];
   const cards = [...document.querySelectorAll("button.card.can:not(.picked)")];
@@ -62,7 +62,7 @@ for (const [name, deck, rival, options] of [["computer", "Joey", "Pegasus", { vi
     let over = false;
     for (let i = 1; !over && i < 4000; i++) { over = await page.evaluate(click, i * 7919); await page.waitForTimeout(5); }
     assert.equal(await page.evaluate(() => window.animated > 0), !options.reducedMotion, "cards move, unless the player asked for less motion");
-    if (!over) assert.fail(`the duel didn't finish: ${await page.evaluate(() => document.querySelector(".dock")?.innerText ?? "no duel on screen")}`);
+    if (!over) assert.fail(`the duel didn't finish: ${await page.evaluate(() => document.querySelector(".status")?.textContent ?? "no duel on screen")}`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, "the page scrolls sideways");
     const title = await page.locator("h1").innerText(), text = await page.locator(".result p").innerText();
     assert.match(title, /You win|You lose|draw/i);
@@ -176,7 +176,7 @@ for (const [era, button] of ["Duel Monsters", "GX", "5D's"].entries())
     await page.locator("dialog").getByRole("button", { name: "Start the duel" }).click();
     let over = false;
     for (let i = 1; !over && i < 6000; i++) { over = await page.evaluate(click, i * 7919 + era); await page.waitForTimeout(5); }
-    if (!over) assert.fail(`the duel didn't finish: ${await page.evaluate(() => document.querySelector(".dock")?.innerText ?? "no duel on screen")}`);
+    if (!over) assert.fail(`the duel didn't finish: ${await page.evaluate(() => document.querySelector(".status")?.textContent ?? "no duel on screen")}`);
     const saved = await record(page, () => page.getByRole("button", { name: "Save duel record" }).click());
     assert.equal(saved.rules, era ? "MODE_MR1" : "MODE_GOAT");
     const r = await replayDuel({ data, record: saved });
@@ -289,7 +289,11 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     const asked = await box.locator("p").innerText(), answers = await box.locator(".act").allInnerTexts();
     await press(page, "Look at the board");
     assert.equal(await box.count(), 0);
-    assert.equal(await page.locator(".status").innerText(), asked, "the question is still there to read");
+    assert.equal(await page.locator(".prompt p").innerText(), asked, "the question is still there to read");
+    // Nothing is written or pressed under the hand.
+    const below = () => page.evaluate(() => { const foot = document.querySelector(".hand").getBoundingClientRect().bottom;
+      return [...document.querySelectorAll(".table p, .table button, .prompt, .ask .box")].filter((e) => !e.matches(".unseen") && e.getBoundingClientRect().top >= foot).map((e) => e.textContent); });
+    assert.deepEqual(await below(), []);
     await press(page, "Show the question");
     assert.deepEqual(await box.locator(".act").allInnerTexts(), answers);
     // Just the two answers: the cards that can respond are lit on the table, and chosen there.
@@ -314,8 +318,9 @@ test("the notice of what the computer does stays off the board", { timeout: 6000
     await page.locator(".hand .face").first().waitFor();
     const turned = await page.evaluate(() => [".rival-hand .back", ".pile.theirs .back", ".hand .face"].map((s) => getComputedStyle(document.querySelector(s)).rotate));
     assert.deepEqual(turned, ["180deg", "180deg", "none"], "the computer's cards face it");
-    await page.locator(".callout").evaluate((el) => { el.textContent = "CPU activates The Inexperienced Spy"; el.hidden = false; });
-    const [notice, board, held] = await Promise.all([".callout", ".board", ".rival-hand"].map((s) => page.locator(s).boundingBox()));
+    // Shown and measured in one go: the computer's own moves put the notice away again.
+    const [notice, board, held] = await page.locator(".callout").evaluate((el) => { el.textContent = "CPU activates The Inexperienced Spy"; el.hidden = false;
+      return [el, document.querySelector(".board"), document.querySelector(".rival-hand")].map((e) => { const { y, height } = e.getBoundingClientRect(); return { y, height }; }); });
     assert.ok(notice.y + notice.height <= board.y && notice.y > held.y + held.height / 2 && notice.height < 50, JSON.stringify({ notice, board, held }));
     assert.deepEqual(errors, []);
   }
@@ -325,7 +330,7 @@ test("a record can be saved during a duel, and giving up returns to the deck cho
   const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
   await freeDuel(page);
   await page.getByRole("button", { name: "Start the duel" }).click();
-  await page.locator(".near button, .ask .act, .dock .buttons button, .phases button:enabled").first().waitFor();
+  await page.locator(".near button, .ask .act, .prompt .act, .phases button:enabled").first().waitFor();
   await page.locator("#menu").click();
   const saved = await record(page, () => page.getByRole("button", { name: "Save duel record" }).click());
   assert.equal(saved.decks.length, 2);
