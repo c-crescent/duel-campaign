@@ -1,6 +1,6 @@
 // The campaign's screens: opponents, shop, collection and deck editor. Their rules are in campaign.js.
 import * as C from "./campaign.js";
-import { deckEditor } from "./deck-ui.js";
+import { deckChoice, deckEditor, deckShelf } from "./deck-ui.js";
 import { NAME, button, cardFace, confirmDialog, deckFacts, deckName, dialog, dropdown, h, isMonster, productArt, tabBar, typeLine } from "./card-ui.js";
 
 const SAVE_KEY = "ygo-campaign-save", LOST_KEY = "ygo-campaign-save-unreadable";
@@ -28,7 +28,7 @@ export function campaign(shell) {
   const last = () => data.opponents.at(-1);
 
   // ---- Shared pieces ---------------------------------------------------------------------------
-  const TABS = [["duel", "Duel", () => opponents()], ["deck", "Deck Construction", () => editor()], ["shop", "Shop", () => shop()], ["collection", "Collection", () => collection()]];
+  const TABS = [["duel", "Duel", () => opponents()], ["deck", "Deck Construction", () => decks()], ["shop", "Shop", () => shop()], ["collection", "Collection", () => collection()]];
   // The campaign's menu, with `panel` slid in beside it. Before a deck is chosen, only the way out works.
   function menu(panel = null) {
     shell.show({ mode: "Campaign", back: shell.leave, panel,
@@ -61,19 +61,25 @@ export function campaign(shell) {
   // A card out of a pack says everything on the card itself: copies bottom left, rarity bottom right,
   // and a sparkle if the player didn't have it before.
   const RARITY = { common: "C", rare: "R", super: "SR", ultra: "UR", secret: "ScR" };
+  const badge = (tier) => h("span.rarity", { class: tier, title: C.TIERS[tier].label, "aria-hidden": "true" }, h("b", {}, RARITY[tier]));
+  // A card won in a duel: its rarity on the card, and its name under it.
+  const prize = (id, tier = C.wonTier(data, id)) => h("li", {}, h("span.card", { role: "img", "aria-label": `${data.cards[id].name}, ${C.TIERS[tier].label}` }, cardFace(data.cards[id]), badge(tier)),
+    h("span.note", { "aria-hidden": "true" }, data.cards[id].name));
   const pulled = ({ id, tier, isNew, copies }, onclick) => h("li", { class: isNew ? "new" : "" },
     h("button.card", { type: "button", "data-card": id, onclick,
       "aria-label": [data.cards[id].name, tier && C.TIERS[tier].label, isNew && "new", copies > 1 && `${copies} copies`].filter(Boolean).join(", ") },
       cardFace(data.cards[id]),
       copies > 1 ? h("span.copies", {}, `${copies}`) : null,
-      tier ? h("span.rarity", { class: tier, title: C.TIERS[tier].label, "aria-hidden": "true" }, h("b", {}, RARITY[tier])) : null,
+      tier ? badge(tier) : null,
       isNew ? h("span.sparkle", { "aria-hidden": "true" }, h("i"), h("i"), h("i")) : null));
   const order = (a, b) => {
     const x = data.cards[a], y = data.cards[b], kind = (c) => (c.type & 1 ? (C.isExtra(data, c.id) ? 3 : 0) : c.type & 2 ? 1 : 2);
     return kind(x) - kind(y) || y.atk - x.atk || x.name.localeCompare(y.name);
   };
 
-  const editor = deckEditor({ data, read, tile, order, warning, remember: () => remember(), save: () => save, show: (panel) => menu(panel), leave: () => menu() });
+  const lent = { data, read, tile, order, warning, page, remember: () => remember(), save: () => save, show: (panel) => menu(panel) };
+  const editor = deckEditor({ ...lent, leave: () => decks() });
+  const decks = deckShelf({ ...lent, edit: (i) => editor(i) });
   // The card on the front of our own pack and box designs: the set's strongest monster of its highest rarity.
   const coverOf = (set) => {
     const top = (rarity) => ["common", "rare", "super", "ultra"].indexOf(C.tierOf(rarity ?? "Common").replace("secret", "ultra"));
@@ -87,7 +93,7 @@ export function campaign(shell) {
       unreadable() ? h("p.warn", { role: "alert" }, "This version of the game can't read your saved campaign. It has been set aside. ",
         h("button.plain", { type: "button", onclick: () => download(unreadable()) }, "Download it")) : null,
       h("p.lead", {}, `It is yours to keep. Beat opponents to earn DP, open packs, and work your way to ${last().name}.`),
-      h("ul.list.offers", { "data-list": "new" }, data.starters.map((set) => h("li", {}, productArt(data, set, coverOf(set), "box"), deckName(nameOfStarter(set), () => shell.showCards(set)), h("p", {}, deckFacts(data, C.newSave(data, set).deck)), h("p", {}, "Strength: ", h("b", {}, data.strengths[set])),
+      h("ul.list.offers", { "data-list": "new" }, data.starters.map((set) => h("li", {}, productArt(data, set, coverOf(set), "box"), deckName(nameOfStarter(set), () => shell.showCards(set)), h("p", {}, deckFacts(data, C.activeDeck(C.newSave(data, set)))), h("p", {}, "Strength: ", h("b", {}, data.strengths[set])),
         h("button.act.main.choose", { type: "button", "aria-label": `Choose ${nameOfStarter(set)}`, onclick: () => { save = C.newSave(data, set); remember(); opponents(); } }, "Choose")))),
       h("div.buttons", {}, button("Load a save file", () => importSave(opponents)))] });
   }
@@ -106,6 +112,10 @@ export function campaign(shell) {
     const tab = picked.duel ?? `era-${data.opponents.find((o) => !save.wins[o.id])?.era ?? last().era}`;
     const era = +tab.slice(4), list = data.opponents.filter((o) => o.era === era);
     page("duel", "Choose an opponent",
+      // With more than one deck, the player picks here which one duels.
+      save.decks.length > 1 ? h("div.duel-deck", {}, h("span", { "aria-hidden": "true" }, "Your deck"), deckChoice(save, "duel-deck", (i) => {
+        save.active = i; remember(); opponents(); document.getElementById("duel-deck").focus({ preventScroll: true });
+      })) : null,
       problems.length ? h("p.warn", { role: "alert" }, "Your deck can't duel yet. ", h("button.plain", { type: "button", onclick: () => editor() }, "Fix it in the deck editor")) : null,
       save.wins[last().id] ? h("p.lead", {}, `You beat ${last().name} and finished the campaign. Packs and rematches stay open.`) : null,
       eraTabs("duel", tab, opponents),
@@ -137,16 +147,16 @@ export function campaign(shell) {
   // A checkpoint has one ban list, so its heading names it, with what the player's deck would have to lose for it,
   // and says if the boss's own deck doesn't keep to it.
   function listHeading(row) {
-    const list = C.listOf(data, row[0]), breaks = C.listBreaks(data, list, save.deck), boss = row.find((o) => o.bestOf);
+    const list = C.listOf(data, row[0]), breaks = C.listBreaks(data, list, C.activeDeck(save)), boss = row.find((o) => o.bestOf);
     const open = row.some((o) => C.opponentOpen(data, save, o));
     const outside = boss && C.listBreaks(data, list, { ...boss.deck, side: boss.side }).length;
     return [h("p.quiet", {}, `${list.name} ban list${open && outside ? ". The boss's deck is played as recorded, outside it" : ""}`),
       open && breaks.length ? h("p.warn", {}, `Take out ${breaks.map((b) => `${b.remove} ${data.cards[b.id].name}`).join(", ")} `,
-        h("button.plain", { type: "button", "aria-label": `Fix your deck for the ${list.name} ban list`, onclick: () => editor(null, list) }, "Fix your deck")) : null];
+        h("button.plain", { type: "button", "aria-label": `Fix your deck for the ${list.name} ban list`, onclick: () => editor(save.active, list) }, "Fix your deck")) : null];
   }
   function offerDuel(o, problems) {
     const open = C.opponentOpen(data, save, o), wins = save.wins[o.id] ?? 0;
-    const banned = C.listBreaks(data, C.listOf(data, o), save.deck).length > 0;
+    const banned = C.listBreaks(data, C.listOf(data, o), C.activeDeck(save)).length > 0;
     return h("li.opponent", { class: [!open && "locked", wins && "won", o.bestOf && "boss"].filter(Boolean).join(" "), "data-opponent": o.id },
       h("h3", {}, open ? o.name : "Locked"),
       o.bestOf ? h("p.match", {}, `Boss. Best of ${o.bestOf}`) : null,
@@ -157,7 +167,10 @@ export function campaign(shell) {
   }
 
   // The Side Deck sits out until a match's second game. Siding lasts for the match, never changing the saved deck.
-  const yourDeck = () => ({ main: save.deck.main, extra: save.deck.extra, side: save.deck.side });
+  const yourDeck = () => {
+    const { main, extra, side } = C.activeDeck(save);
+    return { main, extra, side };
+  };
   const playGame = (o, deck, options) => shell.duel({ name: "You", deck: { main: deck.main, extra: deck.extra }, stars: stars(deck) },
     { name: o.name, deck: o.cpuDeck ?? o.deck, stars: stars(o.deck) }, options);
 
@@ -196,8 +209,8 @@ export function campaign(shell) {
       reward ? h("p.reward", {}, `You earn ${dpText(reward.dp)}${reward.first ? " for your first win" : ""}. You have ${dpText(save.dp)}.`) : null,
       reward?.first && o.end ? h("p.lead", {}, `“${o.end}”${o === last() ? " You have finished the campaign." : ""}`) : null,
       news.map((n) => h("p", {}, n)),
-      cards.length ? h("section", { "aria-label": "Cards you won" }, h("p", {}, cards.length === 1 ? "You also win a card:" : `You also win ${cards.length} cards:`),
-        h("ul.cards.won.list", {}, cards.map((id) => h("li", {}, cardFace(data.cards[id]), h("span.note", {}, data.cards[id].name))))) : null,
+      cards.length ? h("section", { "aria-label": "Cards you won" }, h("p", {}, cards.length === 1 ? "You also win 1 random unowned card:" : `You also win ${cards.length} random unowned cards:`),
+        h("ul.cards.won.list", {}, cards.map((id) => prize(id)))) : null,
       h("div.buttons", {}, next, button(o.bestOf ? "Play the match again" : "Duel again", () => fight(o)), button("Go to the shop", () => shop()), r.recordButton)))));
     root.querySelector(".act").focus();
   }
@@ -263,7 +276,7 @@ export function campaign(shell) {
       h("form.quantity", { novalidate: true, onsubmit: (e) => {
         e.preventDefault();
         const got = ok() ? C.buyPacks(data, save, pack, count.valueAsNumber, Math.random) : null;
-        if (got) { remember(); d.close(); shop(got, pack, count.valueAsNumber); }
+        if (got) { remember(); d.close(); shell.packSound(); shop(got, pack, count.valueAsNumber); }
       } }, h("label", { for: "quantity" }, "How many packs?"), count, h("div.buttons", {}, pay, button("Cancel", () => d.close()))));
     price();
     count.select();
@@ -272,20 +285,20 @@ export function campaign(shell) {
   const best = (a, b) => Object.keys(C.TIERS).indexOf(b.tier) - Object.keys(C.TIERS).indexOf(a.tier) || b.isNew - a.isNew || order(a.id, b.id);
   function shop(pulls = null, opened = null, packs = 0) {
     const box = h("section.read-card", { "aria-live": "polite" });
-    const offer = (art, name, about, label, enabled, act) => h("li", {}, art, h("h2", {}, name), h("p", {}, about),
+    const offer = (art, name, about, label, enabled, act, count = "") => h("li", {}, art, h("h2", {}, name), h("p", {}, about), h("p", { class: "count-of", title: "Cards you have" }, count),
       h("div.buttons", {}, h("button.act.main", { type: "button", disabled: !enabled, onclick: act }, label)));
     // A deck costs much more than a pack and has no quantity to ask for, so it is confirmed.
     const buyDeck = (set) => confirmDialog({ title: `Buy the ${nameOfStarter(set)} deck?`, text: `All 50 cards for ${dpText(C.STARTER_PRICE)}. You have ${dpText(save.dp)}.`,
       yes: `Buy for ${dpText(C.STARTER_PRICE)}`, act: () => { if (C.buyStarter(data, save, set)) { remember(); shop(); } } });
     const boosters = (era) => data.packs.filter((pack) => pack.era === era).map((pack) => {
       const unlocked = C.packOpen(data, save, pack), { have, total } = C.progress(data, save, pack.set);
-      return offer(productArt(data, pack.set, coverOf(pack.set), "pack"), pack.set, unlocked ? `${C.PACK_SIZE} cards for ${dpText(C.PACK_PRICE)}. You have ${have} of its ${total}.` : `Sold once you have beaten ${pack.after} opponents.`,
-        unlocked ? "Buy" : "Locked", C.packsAffordable(data, save, pack) > 0, () => buy(pack));
+      return offer(productArt(data, pack.set, coverOf(pack.set), "pack"), pack.set, unlocked ? `${C.PACK_SIZE} cards for ${dpText(C.PACK_PRICE)}` : `Sold once you have beaten ${pack.after} opponents.`,
+        unlocked ? "Buy" : "Locked", C.packsAffordable(data, save, pack) > 0, () => buy(pack), unlocked ? `${have}/${total}` : "");
     });
     const specialOffer = (era) => {
       const unlocked = C.specialOpen(data, save, era), left = leftIn(era), after = data.opponents.filter((o) => o.era < era).length + C.SPECIAL_AFTER;
-      return offer(productArt(data, special(era).set, data.extras[era].special[0], "pack"), special(era).set, unlocked ? `${C.SPECIAL_SIZE} cards you don't have, from reprint sets and decks, for ${dpText(C.PACK_PRICE)}. ${left} left.` : `Sold once you have beaten ${after} opponents.`,
-        !unlocked ? "Locked" : left ? "Buy" : "You have them all", C.packsAffordable(data, save, special(era)) > 0, () => buy(special(era)));
+      return offer(productArt(data, special(era).set, data.extras[era].special[0], "pack"), special(era).set, unlocked ? `${C.SPECIAL_SIZE} cards you don't have, from reprint sets and decks, for ${dpText(C.PACK_PRICE)}.` : `Sold once you have beaten ${after} opponents.`,
+        !unlocked ? "Locked" : left ? "Buy" : "You have them all", C.packsAffordable(data, save, special(era)) > 0, () => buy(special(era)), unlocked ? `${left} left` : "");
     };
     // Start on the newest era that is open. Starter decks have a tab of their own while any are left to buy.
     const decks = data.starters.filter((s) => !save.starters.includes(s));
@@ -294,7 +307,7 @@ export function campaign(shell) {
       offer(productArt(data, set, coverOf(set), "box"), nameOfStarter(set), "All 50 cards of the deck.", `Buy for ${dpText(C.STARTER_PRICE)}`, save.dp >= C.STARTER_PRICE, () => buyDeck(set)))
       : C.eraOpen(data, save, era) ? [...boosters(era), specialOffer(era)] : null;
     const offers = [eraTabs("shop", tab, () => shop(), decks.length ? [["decks", "Starter decks"]] : []),
-      shelf ? h("ul.list.offers", { "data-list": `shop-${tab}` }, shelf) : h("p.quiet", {}, `Beat ${before(era).at(-1).name} to open these packs.`)];
+      shelf ? h("ul.list.offers.shelves", { "data-list": `shop-${tab}` }, shelf) : h("p.quiet", {}, `Beat ${before(era).at(-1).name} to open these packs.`)];
     // The cards from a pack take the place of the shelves until they are put away.
     page("shop", "Shop",
       pulls ? h("section.pulls", { "aria-label": "Cards from your pack" }, h("h2", {}, `From ${packs > 1 ? `${packs} packs of ` : ""}${opened.set}`),

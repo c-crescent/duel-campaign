@@ -10,7 +10,7 @@ import * as C from "./campaign.js";
 const data = JSON.parse(readFileSync("data.json", "utf8"));
 const id = (name) => Object.values(data.cards).find((c) => c.name === name).id;
 const forty = (...names) => ({ main: Array.from({ length: 40 }, (_, i) => id(names[i % names.length])), extra: [] });
-const deckOf = (starter) => C.newSave(data, starter).deck;
+const deckOf = (starter) => C.activeDeck(C.newSave(data, starter));
 const starters = data.starters.slice(0, 2).map(deckOf);
 const bots = (seed) => { const r = rng(seed); return [makeBot(data, r), makeBot(data, r)]; };
 
@@ -286,7 +286,7 @@ test("every starter is legal at the start, and every opponent but a boss keeps t
   for (const starter of data.starters) {
     const s = C.newSave(data, starter);
     assert.deepEqual(C.deckProblems(data, s), []);
-    assert.deepEqual(C.listBreaks(data, first, s.deck), [], starter);
+    assert.deepEqual(C.listBreaks(data, first, C.activeDeck(s)), [], starter);
   }
   for (const o of data.opponents) {
     const owned = {}, deck = { ...o.deck, side: o.side }; for (const c of [...o.deck.main, ...o.deck.extra, ...(o.side ?? [])]) owned[c] = 3;
@@ -449,9 +449,9 @@ test("a save from before the ladder changed keeps what it had open", () => {
 });
 
 test("deck problems name what is wrong", () => {
-  const s = rich(), [first] = s.deck.main;
-  assert.match(C.deckProblems(data, s, { main: s.deck.main.slice(0, 39), extra: [] })[0], /Add 1 more card /);
-  const four = { main: [...s.deck.main.filter((c) => c !== first), first, first, first, first], extra: [] };
+  const s = rich(), deck = C.activeDeck(s), [first] = deck.main;
+  assert.match(C.deckProblems(data, s, { main: deck.main.slice(0, 39), extra: [] })[0], /Add 1 more card /);
+  const four = { main: [...deck.main.filter((c) => c !== first), first, first, first, first], extra: [] };
   assert.ok(C.deckProblems(data, s, four).some((p) => /limit is/.test(p)));
   assert.ok(C.deckProblems(data, s, four).some((p) => /you own/.test(p)));
 });
@@ -469,7 +469,7 @@ test("a save survives a round trip, and damaged ones are refused", () => {
   const s = rich();
   assert.deepEqual(C.parseSave(data, JSON.stringify(s)), s);
   const damage = (f) => { const x = structuredClone(s); f(x); return JSON.stringify(x); };
-  for (const text of ["null", "{}", "not json", damage((x) => { x.version = 2; }), damage((x) => { x.dp = "lots"; }), damage((x) => { delete x.deck; }), damage((x) => { x.owned[1] = 1; }), damage((x) => { x.deck.main.push(1); })])
+  for (const text of ["null", "{}", "not json", damage((x) => { x.version = 2; }), damage((x) => { x.dp = "lots"; }), damage((x) => { delete x.decks; }), damage((x) => { x.decks = []; }), damage((x) => { x.active = 1; }), damage((x) => { delete x.decks[0].name; }), damage((x) => { x.owned[1] = 1; }), damage((x) => { x.decks[0].main.push(1); })])
     assert.throws(() => C.parseSave(data, text));
 });
 
@@ -499,15 +499,15 @@ test("side decking moves cards to and from the Side Deck, and a boss's swap leav
 
 test("storage holds the copies outside the deck, filtered and sorted; the Side Deck counts towards the limit", () => {
   const { KINDS, NO_FILTERS, inDeck, newSave, parseSave, storage } = C;
-  const s = newSave(data, data.starters[0]), [id] = s.deck.main;
+  const s = newSave(data, data.starters[0]), deck = C.activeDeck(s), [id] = deck.main;
   assert.deepEqual(storage(data, s), []);
-  s.deck.main.shift(); s.deck.side.push(id);
+  deck.main.shift(); deck.side.push(id);
   assert.equal(inDeck(s, id), 1);
   assert.deepEqual(storage(data, s), []);
-  s.deck.side.pop();
+  deck.side.pop();
   assert.deepEqual(storage(data, s), [[id, 1]]);
   s.owned = Object.fromEntries(data.sets[data.packs[0].set].map((c) => [c.id, 2]));
-  s.deck = { main: [], extra: [], side: [] };
+  Object.assign(deck, { main: [], extra: [], side: [] });
   const cards = (f) => storage(data, s, { ...NO_FILTERS, ...f }).map(([c]) => data.cards[c]);
   const all = cards({});
   assert.ok(all.length > 100);
@@ -520,6 +520,64 @@ test("storage holds the copies outside the deck, filtered and sorted; the Side D
   assert.ok(!(atk.at(-1).type & 1) && !(turned.at(-1).type & 1), "cards without ATK stay last");
   assert.deepEqual(cards({ sort: "name" }).map((c) => c.name), all.map((c) => c.name).sort((a, b) => a.localeCompare(b)));
   assert.equal(cards({ search: "blue-eyes white" })[0].name, "Blue-Eyes White Dragon");
-  const old = parseSave(data, JSON.stringify({ ...newSave(data, data.starters[0]), deck: { main: [], extra: [] } }));
-  assert.deepEqual(old.deck.side, []);
+});
+
+test("a save from before there were several decks keeps its deck", () => {
+  const now = C.newSave(data, data.starters[0]), { main, extra } = C.activeDeck(now), { decks, active, ...rest } = now;
+  for (const deck of [{ main, extra, side: [main[0]] }, { main, extra }]) {
+    const read = C.parseSave(data, JSON.stringify({ ...rest, deck }));
+    assert.deepEqual(read.decks, [{ name: "Deck 1", list: null, main, extra, side: deck.side ?? [] }]);
+    assert.equal(read.active, 0);
+    assert.equal("deck" in read, false);
+  }
+});
+
+test("decks are added, copied, renamed and deleted, and one always duels", () => {
+  const s = C.newSave(data, data.starters[0]), first = C.activeDeck(s);
+  assert.equal(C.deleteDeck(s, 0), false, "the last deck stays");
+  const copy = C.addDeck(s, 0), empty = C.addDeck(s);
+  assert.deepEqual(s.decks.map((d) => d.name), [first.name, `${first.name} 2`, "New deck"]);
+  assert.deepEqual(s.decks[copy].main, first.main);
+  s.decks[copy].main.pop();
+  assert.equal(s.decks[copy].main.length, first.main.length - 1, "a copy is its own deck");
+  assert.deepEqual(s.decks[empty].main, []);
+  assert.equal(C.renameDeck(s, empty, `  ${first.name} `), false, "names don't repeat");
+  assert.equal(C.renameDeck(s, empty, "   "), false);
+  assert.equal(C.renameDeck(s, empty, "x".repeat(40)), true);
+  assert.equal(s.decks[empty].name.length, C.NAME_MAX);
+  s.active = empty;
+  C.deleteDeck(s, 0);
+  assert.equal(C.activeDeck(s).name, "x".repeat(C.NAME_MAX), "deleting another deck doesn't change who duels");
+  C.deleteDeck(s, s.active);
+  assert.equal(s.active, 0);
+  while (C.addDeck(s) !== null);
+  assert.equal(s.decks.length, C.DECKS_MAX);
+  assert.deepEqual(C.parseSave(data, JSON.stringify(s)), s);
+});
+
+test("decks share the collection, and selling spares keeps what any of them holds", () => {
+  const s = C.newSave(data, data.starters[0]), [id] = C.activeDeck(s).main;
+  C.addDeck(s, 0);
+  assert.equal(C.storage(data, s, C.NO_FILTERS, s.decks[1]).length, 0);
+  assert.equal(C.storage(data, s, C.NO_FILTERS, C.activeDeck(s)).length, 0);
+  s.owned[id] = 5;
+  s.decks[1].main.push(id, id, id);
+  C.sellSpares(data, s);
+  assert.equal(s.owned[id], Math.max(data.cards[id].limit, C.inDeck(s, id, s.decks[1])));
+});
+
+test("a deck is built to its own ban list, or to the next opponent's", () => {
+  const s = rich(), deck = C.activeDeck(s), [first, second] = data.lists;
+  assert.equal(C.deckList(data, s, deck), C.nextList(data, s));
+  deck.list = C.listKey(second);
+  assert.equal(C.deckList(data, s, deck), second);
+  deck.list = "no-such-list";
+  assert.equal(C.deckList(data, s, deck), C.nextList(data, s));
+  assert.notEqual(C.listKey(first), C.listKey(second));
+});
+
+test("every card a duel can give has a rarity to show", () => {
+  for (const era of [1, 2, 3]) for (const [kind, ids] of Object.entries(data.extras[era]))
+    if (kind !== "special") for (const id of ids) assert.ok(C.TIERS[C.wonTier(data, id)], data.cards[id].name);
+  assert.equal(C.wonTier(data, +Object.keys(data.cards).find((id) => data.cards[id].name === "Slifer the Sky Dragon")), "secret"); // listed as "Promo" alone
 });
