@@ -271,7 +271,9 @@ test("every starter and opponent deck is legal", () => {
   for (const starter of data.starters) { const s = C.newSave(data, starter); assert.deepEqual(C.deckProblems(data, s), []); }
   for (const o of data.opponents) {
     const owned = {}; for (const c of [...o.deck.main, ...o.deck.extra]) owned[c] = 3;
-    assert.deepEqual(C.deckProblems(data, { owned }, o.deck), [], o.name);
+    // A boss plays a tournament deck as recorded, over the April 2005 limits (build-data.mjs holds it to 3 copies).
+    const problems = C.deckProblems(data, { owned }, o.deck).filter((p) => !o.bestOf || !/limit is/.test(p));
+    assert.deepEqual(problems, [], o.name);
   }
 });
 
@@ -365,6 +367,20 @@ test("every card can be had in the campaign, each era from its own opponents", (
   }
   assert.ok(s.owned[data.reward], "the last opponent gives the final reward");
   assert.equal(C.progress(data, s).total, 1620 + 1217 + 1678);
+});
+
+test("each Duel Monsters checkpoint ends in a boss, and earlier decks use only cards out by then", () => {
+  const era = data.opponents.filter((o) => o.era === 1), bosses = era.filter((o) => o.bestOf);
+  assert.deepEqual(bosses.map((o) => era.indexOf(o) + 1), [8, 14, 20]);
+  for (const boss of bosses) assert.equal(era.filter((o) => o.tier === boss.tier).length, 1, `${boss.name} opens alone`);
+  // The boosters and starter decks of 2002, then those of 2003. From 2004 every Duel Monsters card is allowed.
+  const codes = (list) => data.packs.filter((p) => list.includes(p.code)).map((p) => p.set);
+  const first = [...codes(["LOB", "MRD", "MRL", "PSV"]), "Starter Deck: Yugi", "Starter Deck: Kaiba"];
+  const second = [...first, ...codes(["LON", "LOD", "PGD", "MFC", "DCR"]), "Starter Deck: Joey", "Starter Deck: Pegasus"];
+  for (const [sets, from, to] of [[first, 0, 7], [second, 8, 13]]) {
+    const out = new Set(sets.flatMap((set) => data.sets[set].map((c) => c.id)));
+    for (const o of era.slice(from, to)) assert.deepEqual(o.deck.main.filter((c) => !out.has(c)).map((c) => data.cards[c].name), [], o.name);
+  }
 });
 
 test("deck problems name what is wrong", () => {
