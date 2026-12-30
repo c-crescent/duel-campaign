@@ -8,6 +8,7 @@ concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  # Side by side, each on its own runner, so the wait is only as long as the slower one.
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -19,4 +20,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - run: npm run test:screens

@@ -12,7 +12,8 @@ concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
-  build:
+  # The two sets of tests run side by side, each on its own runner. Nothing is published unless both pass.
+  test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -23,6 +24,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - run: npm run test:screens # also builds out/index.html
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
@@ -30,7 +41,7 @@ jobs:
           path: out
   # A job of its own: GitHub sometimes can't find the upload right away, and this part can be run again without the tests.
   deploy:
-    needs: build
+    needs: [test, build]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
