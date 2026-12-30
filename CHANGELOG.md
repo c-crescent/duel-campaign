@@ -1,6 +1,10 @@
 # Changelog
 
 ## Not yet released
+- In Deck Construction you can drag cards: from the storage into the Main or Side Deck, between them by dropping on the other tab, and back to the storage. On a touch screen, rest a finger on a card to pick it up.
+- Right click is part of the game, and the browser's menu stays shut outside text fields. In Deck Construction it adds or takes out a card, between the games of a match it moves a card to or from the Side Deck, and in a duel it backs out as Escape does.
+- Deck Construction and side decking keep your place in the lists when you add or remove a card.
+- Deck Construction shows the total of the Main, Side or Extra Deck on one line with its cards by type: Monsters, Spells, Traps, Fusion and Synchro.
 - The cards won after a duel are announced as random cards you didn't own, and show their rarity.
 - An attacking monster no longer grows to cover the screen on a direct attack, or turns face down when it attacks a face-down card.
 - You can keep up to 20 named decks. **Deck Construction** opens a list of them, where you add, copy, rename and delete decks, give each a ban list, and pick the one you duel with. A saved deck becomes "Deck 1".
