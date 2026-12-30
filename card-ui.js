@@ -61,6 +61,7 @@ function glyph(d) {
   return svg;
 }
 
+const faces = new WeakMap(); // the card each drawn face shows, for reading it under the mouse
 // Pictures come from another site and may be blocked, so a drawn card always sits underneath.
 const broken = new Set();
 export function cardFace(d) {
@@ -70,6 +71,7 @@ export function cardFace(d) {
     img.addEventListener("error", () => { broken.add(d.img); img.remove(); });
     face.append(img);
   }
+  faces.set(face, d);
   return face;
 }
 // A booster pack or starter deck. The photo of the real product comes from another site; underneath is our own
@@ -122,30 +124,66 @@ export function dialog(title, ...body) {
   d.showModal();
   return d;
 }
-// Reading cards in a list without keeping room for it: a mouse over a card shows it beside the pointer's card,
-// and choosing one opens a panel with its art and text. `hover` and `panel` go in the same box as the list.
+const details = (data, c) => [h("div.picture", {}, cardFace(c)), h("div.words", {}, h("h3", {}, c.name),
+  h("p.type", {}, `${typeLine(data, c)}${isMonster(c) ? `. ATK ${stat(c.atk)}, DEF ${stat(c.def)}` : ""}`), h("p.text", {}, c.desc.replace(/\r/g, "")))];
+// A mouse resting on a card, anywhere in the game, shows all of it beside the card. Only faces that are drawn can
+// be read, so a card the player may not see stays hidden. Left alone: places that already show the card's text, the
+// pictures of packs and deck boxes, and the duel where it has its own column of card details.
+const READ_ALREADY = ".peek, .card-panel, .read-card, .info, .product";
+export function hoverCards(data) {
+  // A popover, so that it shows over an open dialog too.
+  const peek = h("div.peek", { popover: "manual", "aria-hidden": "true" });
+  const column = matchMedia("(min-width: 900px) and (min-height: 501px)"); // the duel's own card details (style.css)
+  let on = null;
+  const hide = () => { on = null; if (peek.matches(":popover-open")) peek.hidePopover(); };
+  const show = (face) => {
+    hide(); on = face;
+    if (!peek.isConnected) document.body.append(peek);
+    peek.replaceChildren(...details(data, faces.get(face))); peek.classList.remove("long"); peek.showPopover();
+    if (peek.scrollHeight > peek.clientHeight) peek.classList.add("long");
+    // To the right of the card if it fits there, otherwise to its left, and always inside the window.
+    const at = face.getBoundingClientRect(), { offsetWidth: w, offsetHeight: t } = peek;
+    peek.style.left = `${Math.max(8, at.right + 10 + w <= innerWidth ? at.right + 10 : at.left - 10 - w)}px`;
+    peek.style.top = `${Math.max(8, Math.min(at.top, innerHeight - t - 8))}px`;
+  };
+  addEventListener("pointerover", (e) => {
+    const face = e.pointerType === "mouse" && !e.buttons ? e.target.closest?.(".face") : null;
+    if (!face || !faces.has(face) || face.closest(READ_ALREADY) || (column.matches && face.closest("main.duel"))) return hide();
+    if (face !== on) show(face);
+  });
+  // Pressing, typing, scrolling or leaving the window puts it away, and so does the card going from the screen.
+  for (const type of ["pointerdown", "keydown", "scroll", "blur"]) addEventListener(type, hide, true);
+  addEventListener("pointermove", () => { if (on && !on.isConnected) hide(); });
+  document.documentElement.addEventListener("pointerleave", hide);
+}
+// Reading cards in a list without keeping room for it: choosing one opens a panel with its art and text.
+// `panel` goes in the same box as the list.
 export function cardPreview(data) {
-  const hover = h("div.peek", { hidden: true, "aria-hidden": "true" }), panel = h("aside.card-panel", { hidden: true, "aria-label": "Card details" });
+  const panel = h("aside.card-panel", { hidden: true, "aria-label": "Card details" });
   let chosen = null;
-  const details = (c) => [h("div.picture", {}, cardFace(c)), h("div.words", {}, h("h3", {}, c.name),
-    h("p.type", {}, `${typeLine(data, c)}${isMonster(c) ? `. ATK ${stat(c.atk)}, DEF ${stat(c.def)}` : ""}`), h("p.text", {}, c.desc.replace(/\r/g, "")))];
-  const unhover = () => { hover.hidden = true; };
   const close = () => { panel.hidden = true; chosen?.focus({ preventScroll: true }); };
   const card = (c) => h("button.card", { type: "button", "aria-label": c.name,
-    onpointerenter: (e) => {
-      if (e.pointerType !== "mouse" || !panel.hidden) return;
-      hover.replaceChildren(...details(c)); hover.hidden = false;
-      // To the right of the card if it fits there, otherwise to its left, and always inside the window.
-      const at = e.currentTarget.getBoundingClientRect(), { offsetWidth: w, offsetHeight: t } = hover;
-      hover.style.left = `${Math.max(8, at.right + 10 + w <= innerWidth ? at.right + 10 : at.left - 10 - w)}px`;
-      hover.style.top = `${Math.max(8, Math.min(at.top, innerHeight - t - 8))}px`;
-    },
-    onpointerleave: unhover,
     onclick: (e) => {
-      chosen = e.currentTarget; unhover();
-      panel.replaceChildren(button("Close card", close), ...details(c)); panel.hidden = false;
+      chosen = e.currentTarget;
+      panel.replaceChildren(button("Close card", close), ...details(data, c)); panel.hidden = false;
     } }, cardFace(c));
-  return { card, hover, panel, close, unhover };
+  return { card, panel, close };
+}
+// A window of cards under headings, to read through. `groups` holds [heading, cards] pairs.
+export function cardList(data, title, groups, buttons = (close) => [button("Close", close, "main")]) {
+  const preview = cardPreview(data);
+  const d = dialog(title, h("div.scroll", {}, groups.flatMap(([label, cards]) => [h("h3", {}, label), cards.length
+    ? h("ul.cards", {}, [...cards].sort((a, b) => b.atk - a.atk || a.name.localeCompare(b.name)).map((c) => h("li", {}, preview.card(c))))
+    : h("p.quiet", {}, "None")])), h("div.buttons", {}, buttons(() => d.close())));
+  d.classList.add("wide");
+  d.append(preview.panel);
+  // Escape puts the card away first, and only then the list.
+  d.addEventListener("cancel", (e) => { if (!preview.panel.hidden) { e.preventDefault(); preview.close(); } });
+}
+// The cards a ban list restricts.
+export function showBanList(data, list) {
+  const at = (n) => Object.entries(list.limits).filter(([, limit]) => limit === n).map(([id]) => data.cards[id]);
+  cardList(data, `${list.name} ban list`, [["Forbidden", at(0)], ["Limited to 1", at(1)], ["Limited to 2", at(2)]]);
 }
 // A row of tabs. `entries` are [key, label]; a tab's id is `tab-<key>`, so focus can be put back after a redraw.
 export const tabBar = (label, entries, current, pick) => h("div.tabs", { role: "tablist", "aria-label": label },

@@ -90,7 +90,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     const [id, label, short] = PILE[location], owner = controller === me ? "Your" : `${cpu.name}'s`;
     const active = list.some((c) => c && (prompt?.actions?.has(cardKey(c)) || prompt?.pick?.items.some((x) => x.key === cardKey(c))));
     const top = location === Loc.GRAVE ? list.at(-1) : null, answers = list.some((c) => c && prompt?.lit?.has(cardKey(c)));
-    return h("button.pile", { type: "button", "data-key": `${id}-${controller}`, "data-pile": `${controller}-${location}`, class: `${facing(controller)} ${active ? "can" : ""} ${answers ? "answers" : ""}`, disabled: !list.length,
+    return h("button.pile", { type: "button", onmouseenter: () => { if (top && !drag?.moving && !menu && !compact.matches) showInfo(top); }, "data-key": `${id}-${controller}`, "data-pile": `${controller}-${location}`, class: `${facing(controller)} ${active ? "can" : ""} ${answers ? "answers" : ""}`, disabled: !list.length,
       "aria-label": `${owner} ${label}, ${plural(count, "card")}${active ? ", available" : ""}`,
       onclick: () => { openPile = openPile?.key === `${controller}-${location}` ? null : { key: `${controller}-${location}`, controller, location }; draw(); } },
     top ? cardPicture(data, top) : location === Loc.EXTRA && count ? h("span.back") : null, h("span.count", {}, `${short ?? label.split(" ")[0]} ${count}`));

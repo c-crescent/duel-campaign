@@ -1,7 +1,7 @@
 // The campaign's screens: opponents, shop, collection and deck editor. Their rules are in campaign.js.
 import * as C from "./campaign.js";
 import { deckChoice, deckEditor, deckShelf } from "./deck-ui.js";
-import { NAME, button, cardFace, confirmDialog, deckFacts, deckName, dialog, dropdown, h, isMonster, productArt, rightClick, tabBar, typeLine } from "./card-ui.js";
+import { NAME, button, cardFace, confirmDialog, deckFacts, deckName, dialog, dropdown, h, isMonster, productArt, rightClick, showBanList, tabBar, typeLine } from "./card-ui.js";
 
 const SAVE_KEY = "ygo-campaign-save", LOST_KEY = "ygo-campaign-save-unreadable";
 
@@ -150,7 +150,8 @@ export function campaign(shell) {
     const list = C.listOf(data, row[0]), breaks = C.listBreaks(data, list, C.activeDeck(save)), boss = row.find((o) => o.bestOf);
     const open = row.some((o) => C.opponentOpen(data, save, o));
     const outside = boss && C.listBreaks(data, list, { ...boss.deck, side: boss.side }).length;
-    return [h("p.quiet", {}, `${list.name} ban list${open && outside ? ". The boss's deck is played as recorded, outside it" : ""}`),
+    return [h("p.quiet", {}, h("button.plain", { type: "button", title: "See the cards on this list", onclick: () => showBanList(data, list) }, `${list.name} ban list`),
+      open && outside ? " The boss's deck is played as recorded, outside it." : ""),
       open && breaks.length ? h("p.warn", {}, `Take out ${breaks.map((b) => `${b.remove} ${data.cards[b.id].name}`).join(", ")} `,
         h("button.plain", { type: "button", "aria-label": `Fix your deck for the ${list.name} ban list`, onclick: () => editor(save.active, list) }, "Fix your deck")) : null];
   }
