@@ -562,6 +562,8 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     draw();
   });
 
+  // The card just put on a monster zone, and where it came from. The engine reports the summon next, and that cue shows the whole way.
+  let arrival = null;
   async function onEvents(events, now) {
     if (quitting) return;
     const from = new Map(events.filter((m) => m.type === M.MOVE).map((m) => [m, placeOf(ghost?.key === cardKey(m.from) ? ghost.el.firstElementChild : spot(m.from))]));
@@ -600,7 +602,9 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
             for (const later of together(events, i)) if (later.type === M.DAMAGE && !counted.has(later)) { counted.add(later); waiting.push({ at: landing(later.player, [m, ...together(events, i)], from), amount: later.amount }); }
             struck = strike();
           }
-          if (from.get(m)) ms = await cue(fate, spot(m.to), { from: from.get(m) });
+          arrival = fate === "move" && m.to.location === Loc.MZONE && m.from.location !== Loc.MZONE && from.get(m) ? { key: cardKey(m.to), from: from.get(m) } : null;
+          if (arrival) stage.play(fate, { el: spot(m.to), from: arrival.from }); // not waited for: a summon takes over
+          else if (from.get(m)) ms = await cue(fate, spot(m.to), { from: from.get(m) });
           if (struck) await wait(400); // time to read the number
           if (m.from.location === Loc.HAND && m.from.controller !== me) seen.clear();
           const card = data.cards[m.card]?.name, away = m.to.location === Loc.GRAVE || m.to.location === Loc.REMOVED;
@@ -615,7 +619,8 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
           const how = m.type === M.SUMMONING ? "Summon" : m.type === M.SPSUMMONING ? "Special Summon" : "Flip Summon";
           say(`${verb(m.controller, how, `${how}s`)} ${nameOf(m)}`);
           sounds.play(m.type === M.FLIPSUMMONING ? "flip" : data.cards[m.code]?.type & TOKEN ? "token" : m.type === M.SUMMONING ? "summon" : "specialsummon");
-          await cue(m.type === M.SUMMONING ? "summon" : m.type === M.SPSUMMONING ? "special" : "flip", spot(m), before.get(m));
+          await cue(m.type === M.SUMMONING ? "summon" : m.type === M.SPSUMMONING ? "special" : "flip", spot(m), arrival?.key === cardKey(m) ? { from: arrival.from } : before.get(m));
+          arrival = null;
           await (theirs ? announce(lastEvent, m.code, 900) : null); break;
         }
         case M.CHAINING: source = nameOf(m); sounds.play("activate"); say(`${verb(m.triggering_controller, "activate", "activates")} ${nameOf(m)}`); await cue(data.cards[m.code].type & SPELL ? "spell" : data.cards[m.code].type & TRAP ? "trap" : "effect", spot(m)); await announce(lastEvent, m.code, m.triggering_controller === me ? 650 : 1200); break;

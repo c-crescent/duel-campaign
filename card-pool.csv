@@ -1534,16 +1534,16 @@ passcode,name,era,kind,first_source,tcg_prints
 68005187,Soul Exchange,1,Starter and Structure Decks,SDY-041,CP04-EN012 DT01-EN036 DTP1-EN010 GLD4-EN035 SDRL-EN021 SDY-041 SKE-033 TP7-EN010
 72892473,Card Destruction,1,Starter and Structure Decks,SDY-042,5DS3-EN021 DLG1-EN085 RP01-EN084 SD8-EN018 SDDL-EN030 SDY-042 SDZW-EN031 SYE-032
 69015963,Cyber-Stein,1,"Promos (games, magazines, films, manga, tins, events)",SJC-EN001,DB2-EN100 SJC-EN001
-81059524,Des Volstgalph,1,"Promos (games, magazines, films, manga, tins, events)",SJC-EN002,GLD2-EN002 SJC-EN002
-57728570,Crush Card Virus,1,"Promos (games, magazines, films, manga, tins, events)",SJCS-EN004,DPKB-EN039 GLD1-EN038 SJCS-EN004 TU01-EN006
-78700060,Doomcaliber Knight,1,"Promos (games, magazines, films, manga, tins, events)",SJCS-EN006,GLD4-EN023 SJCS-EN006 TU01-EN001
-88643579,Dark End Dragon,1,"Promos (games, magazines, films, manga, tins, events)",SJCS-EN007,JUMP-EN044 SJCS-EN007
+81059524,Des Volstgalph,2,"Promos (games, magazines, films, manga, tins, events)",SJC-EN002,GLD2-EN002 SJC-EN002
+57728570,Crush Card Virus,2,"Promos (games, magazines, films, manga, tins, events)",SJCS-EN004,DPKB-EN039 GLD1-EN038 SJCS-EN004 TU01-EN006
+78700060,Doomcaliber Knight,2,"Promos (games, magazines, films, manga, tins, events)",SJCS-EN006,GLD4-EN023 SJCS-EN006 TU01-EN001
+88643579,Dark End Dragon,3,"Promos (games, magazines, films, manga, tins, events)",SJCS-EN007,JUMP-EN044 SJCS-EN007
 17444133,Kaiser Sea Horse,1,Starter and Structure Decks,SKE-015,DB2-EN115 DPKB-EN017 RP02-EN087 SDRL-EN008 SKE-015
 29267084,Shadow Spell,1,Starter and Structure Decks,SKE-041,DT03-EN049 SKE-041
 80316585,Cyber Harpie Lady,1,"Tournament, Champion and Turbo Packs",SP1-EN001,DLG1-EN097 RP01-EN096 SP1-EN001
 29654737,Amazoness Chain Master,1,"Tournament, Champion and Turbo Packs",SP1-EN002,DLG1-EN098 GLD3-EN017 RP01-EN097 SP1-EN002
-28649820,Embodiment of Apophis,1,"Tournament, Champion and Turbo Packs",SP1-EN003,DLG1-EN099 RP01-EN098 SP1-EN003
-17484499,Exchange of the Spirit,1,"Tournament, Champion and Turbo Packs",SP1-EN004,DLG1-EN100 RP01-EN099 SP1-EN004
+28649820,Embodiment of Apophis,2,"Tournament, Champion and Turbo Packs",SP1-EN003,DLG1-EN099 RP01-EN098 SP1-EN003
+17484499,Exchange of the Spirit,2,"Tournament, Champion and Turbo Packs",SP1-EN004,DLG1-EN100 RP01-EN099 SP1-EN004
 5405694,Black Luster Soldier,1,Starter and Structure Decks,SYE-024,DPYG-EN017 SYE-024
 55761792,Black Luster Ritual,1,Starter and Structure Decks,SYE-025,DPYG-EN022 SYE-025
 24311372,Zoa,1,"Promos (games, magazines, films, manga, tins, events)",TFK-001,TFK-001
@@ -1565,7 +1565,7 @@ passcode,name,era,kind,first_source,tcg_prints
 53493204,Goddess with the Third Eye,1,"Tournament, Champion and Turbo Packs",TP1-013,DB2-EN097 GLD4-EN004 TP1-013 TP5-EN010
 99426834,Beastking of the Swamps,1,"Tournament, Champion and Turbo Packs",TP1-014,GLD4-EN005 TP1-014 TP5-EN014
 50259460,Versago the Destroyer,1,"Tournament, Champion and Turbo Packs",TP1-015,GLD4-EN006 TP1-015 TP5-EN015
-82065276,Oscillo Hero,1,"Tournament, Champion and Turbo Packs",TP1-016,DB2-EN085 TP1-016 TP1-023 TU04-EN013
+82065276,Oscillo Hero,1,"Tournament, Champion and Turbo Packs",TP1-023,TP1-023 TU04-EN013
 41762634,Giant Flea,1,"Tournament, Champion and Turbo Packs",TP1-017,TP1-017
 84990171,Bean Soldier,1,"Tournament, Champion and Turbo Packs",TP1-018,TP1-018
 10262698,The Statue of Easter Island,1,"Tournament, Champion and Turbo Packs",TP1-019,DB2-EN088 TP1-019
@@ -2580,7 +2580,7 @@ passcode,name,era,kind,first_source,tcg_prints
 50400231,Satellite Cannon,2,"Tournament, Champion and Turbo Packs",CP01-EN001,CP01-EN001 DR04-EN241 TU01-EN007
 15510988,Thunder Kid,2,"Tournament, Champion and Turbo Packs",CP01-EN012,CP01-EN012
 98494543,Magical Stone Excavation,2,"Tournament, Champion and Turbo Packs",CP02-EN001,CP02-EN001 SDMA-EN027 SDZW-EN020 TU02-EN008
-18318842,Abyss Soldier,2,"Tournament, Champion and Turbo Packs",CP02-EN007,CMC-EN001 CP02-EN007
+18318842,Abyss Soldier,1,"Tournament, Champion and Turbo Packs",CP02-EN007,CMC-EN001 CP02-EN007
 99030164,Happy Lover,2,"Tournament, Champion and Turbo Packs",CP02-EN012,CP02-EN012
 36045450,Magicians Unite,2,"Tournament, Champion and Turbo Packs",CP03-EN001,CP03-EN001 SDSC-EN021
 20315854,Fairy Dragon,2,"Tournament, Champion and Turbo Packs",CP03-EN012,CP03-EN012
@@ -2591,26 +2591,26 @@ passcode,name,era,kind,first_source,tcg_prints
 78637313,Call of Darkness,2,"Tournament, Champion and Turbo Packs",CP06-EN006,CP06-EN006
 40044918,Elemental HERO Stratos,2,"Tournament, Champion and Turbo Packs",CP06-EN009,CP06-EN009 CT07-EN006 DT03-EN058 JUMP-EN012
 85448931,Sentinel of the Seas,2,"Tournament, Champion and Turbo Packs",CP06-EN012,CP06-EN012
-93151201,Voltic Kong,2,"Tournament, Champion and Turbo Packs",CP07-EN001,CP07-EN001
+93151201,Voltic Kong,3,"Tournament, Champion and Turbo Packs",CP07-EN001,CP07-EN001
 37195861,Elemental HERO Ocean,2,"Tournament, Champion and Turbo Packs",CP07-EN006,CP07-EN006 CT07-EN018 DT05-EN014 JUMP-EN013
-71950093,Shovel Crusher,2,"Tournament, Champion and Turbo Packs",CP07-EN012,CP07-EN012
+71950093,Shovel Crusher,3,"Tournament, Champion and Turbo Packs",CP07-EN012,CP07-EN012
 83965310,Destiny HERO - Plasma,2,"Promos (games, magazines, films, manga, tins, events)",CT04-EN003,CT04-EN003
 36354007,Gilford the Lightning,2,"Promos (games, magazines, films, manga, tins, events)",CT2-EN001,CT2-EN001 DR04-EN242 SDRL-EN006
 63749102,Exarion Universe,2,"Promos (games, magazines, films, manga, tins, events)",CT2-EN002,CT2-EN002 DR04-EN243
 14898066,Vorse Raider,2,"Promos (games, magazines, films, manga, tins, events)",CT2-EN003,CT2-EN003 DPKB-EN008 DT03-EN001
 30860696,Rocket Warrior,2,"Promos (games, magazines, films, manga, tins, events)",CT2-EN005,CT2-EN005
 42035044,Panther Warrior,2,"Promos (games, magazines, films, manga, tins, events)",CT2-EN006,CT2-EN006 DT02-EN055
-46700124,Machine King,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DB2-EN099,DB2-EN099 DL4-001
-15270885,Toon Goblin Attack Force,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DB2-EN117,DB2-EN117 DL7-EN001
-42386471,Toon Gemini Elf,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DB2-EN119,DB2-EN119 DL6-EN001
+46700124,Machine King,1,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DB2-EN099,DB2-EN099 DL4-001
+15270885,Toon Goblin Attack Force,1,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DB2-EN117,DB2-EN117 DL7-EN001
+42386471,Toon Gemini Elf,1,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DB2-EN119,DB2-EN119 DL6-EN001
 16392422,Toon Masked Sorcerer,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DB2-EN120,DB2-EN120
 43509019,Toon Defense,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DB2-EN122,DB2-EN122
-48579379,Perfectly Ultimate Great Moth,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DB2-EN249,DB2-EN249 TSC-001
+48579379,Perfectly Ultimate Great Moth,1,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DB2-EN249,DB2-EN249 TSC-001
 501000005,Armament of the Lethal Lords,2,World Championship prize cards,DCR,
 501000002,King of Destruction - Xexex,2,World Championship prize cards,DCR,
-501000009,"Lorelei, the Symphonic Arsenal",2,World Championship prize cards,DCR,
+501000009,"Lorelei, the Symphonic Arsenal",3,World Championship prize cards,DCR,
 501000003,Queen of Fate - Eternia,2,World Championship prize cards,DCR,
-501000008,"Tyr, the Vanquishing Warlord",2,World Championship prize cards,DCR,
+501000008,"Tyr, the Vanquishing Warlord",3,World Championship prize cards,DCR,
 85087012,Card Trooper,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DP03-EN009,DLG1-EN107 DP03-EN009 DT02-EN057 SDWS-EN010
 11471117,Light Laser,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DP03-EN025,DP03-EN025
 48976825,Burial from a Different Dimension,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DP03-EN026,CP08-EN010 DP03-EN026 DT03-EN044 SDLS-EN029
@@ -2646,7 +2646,7 @@ passcode,name,era,kind,first_source,tcg_prints
 27191436,Burst Return,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DP1-EN022,DP1-EN022
 53586134,Bubble Blaster,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DP1-EN023,DP1-EN023
 80075749,Bubble Illusion,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DP1-EN024,DP1-EN024
-14315573,Negate Attack,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DP1-EN027,DP1-EN027 DT01-EN050 DTP1-EN020 SD09-EN033 TSC-003 YSDJ-EN039 YSDS-EN037
+14315573,Negate Attack,1,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DP1-EN027,DP1-EN027 DT01-EN050 DTP1-EN020 SD09-EN033 TSC-003 YSDJ-EN039 YSDS-EN037
 22479888,Clay Charge,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DP1-EN030,DP1-EN030
 59464593,Armed Dragon LV10,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DP2-EN013,DP2-EN013 DT05-EN058
 85852291,Magical Mallet,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DP2-EN024,DP2-EN024 DT02-EN094 SD09-EN027 SD7-EN021
@@ -2655,7 +2655,7 @@ passcode,name,era,kind,first_source,tcg_prints
 84136000,The Grave of Enkindling,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DP2-EN030,DP2-EN030
 26701483,Card Ejector,2,"Promos (games, magazines, films, manga, tins, events)",DPCT-EN001,DPCT-EN001 DT05-EN013
 89312388,Elemental HERO Prisma,2,"Promos (games, magazines, films, manga, tins, events)",DPCT-EN002,DPCT-EN002 DT03-EN007 GLD3-EN014
-61257789,Stardust Dragon/Assault Mode,2,"Promos (games, magazines, films, manga, tins, events)",DPCT-EN003,DP09-EN001 DPCT-EN003
+61257789,Stardust Dragon/Assault Mode,3,"Promos (games, magazines, films, manga, tins, events)",DPCT-EN003,DP09-EN001 DPCT-EN003
 48115277,Blockman,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DPK-ENSE1,DPK-ENSE1
 54762426,Treasure Map,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DPK-ENSE2,DPK-ENSE2
 81167171,Hero Spirit,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DPK-ENSE3,DPK-ENSE3
@@ -2671,8 +2671,8 @@ passcode,name,era,kind,first_source,tcg_prints
 67316075,Darklord Nurse Reficule,2,"Promos (games, magazines, films, manga, tins, events)",GX05-EN001,GX05-EN001
 3701074,Dark Cure,2,"Promos (games, magazines, films, manga, tins, events)",GX05-EN002,GX05-EN002
 30155789,Brutal Potion,2,"Promos (games, magazines, films, manga, tins, events)",GX05-EN003,GX05-EN003
-30915572,Gallis the Star Beast,2,"Promos (games, magazines, films, manga, tins, events)",GX06-EN001,GX06-EN001
-93709215,Darkness Destroyer,2,"Promos (games, magazines, films, manga, tins, events)",GX06-EN003,GX06-EN003
+30915572,Gallis the Star Beast,3,"Promos (games, magazines, films, manga, tins, events)",GX06-EN001,GX06-EN001
+93709215,Darkness Destroyer,3,"Promos (games, magazines, films, manga, tins, events)",GX06-EN003,GX06-EN003
 89252153,Elemental HERO Necroshade,2,"Promos (games, magazines, films, manga, tins, events)",GX1-EN001,DT04-EN007 GX1-EN001 YSDJ-EN000
 26647858,Hero Ring,2,"Promos (games, magazines, films, manga, tins, events)",GX1-EN003,GX1-EN003
 14731897,Unity,2,"Promos (games, magazines, films, manga, tins, events)",JUMP-EN006,JUMP-EN006
@@ -2712,14 +2712,14 @@ passcode,name,era,kind,first_source,tcg_prints
 69123138,Zera the Mant,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",PP01-EN011,PP01-EN011
 41182875,Javelin Beetle Pact,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",PP01-EN012,PP01-EN012
 26932788,Javelin Beetle,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",PP01-EN013,PP01-EN013
-68540058,Metalmorph,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",PP01-EN014,DT02-EN046 FMR-003 PP01-EN014 SDMM-EN033
-64335804,Red-Eyes Black Metal Dragon,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",PP01-EN015,FMR-001 PP01-EN015
+68540058,Metalmorph,1,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",PP01-EN014,DT02-EN046 FMR-003 PP01-EN014 SDMM-EN033
+64335804,Red-Eyes Black Metal Dragon,1,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",PP01-EN015,FMR-001 PP01-EN015
 33951077,Super War-Lion,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",PP02-EN001,PP02-EN001
 54539105,War-Lion Ritual,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",PP02-EN002,PP02-EN002
 501000006,"Chimaera, the Master of Beasts",2,World Championship prize cards,PP02-EN003,WCPS-EN701
 501000007,Emperor of Lightning,2,World Championship prize cards,PP02-EN003,WCPS-EN702
 511000561,Get Your Game On!,2,World Championship prize cards,PP02-EN003,WCPS-EN700
-76232340,Sengenjin,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",PP02-EN003,PP02-EN003 WCS-EN403
+76232340,Sengenjin,1,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",PP02-EN003,PP02-EN003 WCS-EN403
 501000004,Testament of the Arcane Lords,2,World Championship prize cards,PP02-EN003,WCPS-EN601
 75434695,Elemental HERO Woodsman,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",PP02-EN004,DT04-EN058 PP02-EN004
 62107981,Elemental HERO Knospe,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",PP02-EN005,PP02-EN005
@@ -2778,7 +2778,7 @@ passcode,name,era,kind,first_source,tcg_prints
 14989021,"Simorgh, Bird of Divinity",2,Starter and Structure Decks,SD8-EN001,SD8-EN001 WCPP-EN016
 40384720,Sonic Shooter,2,Starter and Structure Decks,SD8-EN002,SD8-EN002
 77778835,Hysteric Party,2,Starter and Structure Decks,SD8-EN027,SD8-EN027
-95132338,Aqua Chorus,2,Starter and Structure Decks,SD8-EN028,PCK-002 SD8-EN028
+95132338,Aqua Chorus,1,Starter and Structure Decks,SD8-EN028,PCK-002 SD8-EN028
 9748752,Caius the Shadow Monarch,2,Starter and Structure Decks,SDDE-EN001,GLD2-EN033 SDDE-EN001 TU03-EN000
 36733451,Dimensional Alchemist,2,Starter and Structure Decks,SDDE-EN002,GLD3-EN015 SDDE-EN002
 72237166,Samsara Kaiser,2,Starter and Structure Decks,SDDE-EN003,SDDE-EN003
@@ -2797,7 +2797,7 @@ passcode,name,era,kind,first_source,tcg_prints
 79875176,Toon Cannon Soldier,2,"Tournament, Champion and Turbo Packs",TP6-EN001,DB2-EN118 TP6-EN001
 89997728,Toon Table of Contents,2,"Tournament, Champion and Turbo Packs",TP6-EN002,DB2-EN121 GLD4-EN039 TP6-EN002
 26902560,Fusion Sage,2,"Tournament, Champion and Turbo Packs",TP6-EN003,DB2-EN109 DP1-EN015 TP6-EN003
-99518961,Restructer Revolution,2,"Tournament, Champion and Turbo Packs",TP6-EN005,DB2-EN108 DL5-EN001 TP6-EN005
+99518961,Restructer Revolution,1,"Tournament, Champion and Turbo Packs",TP6-EN005,DB2-EN108 DL5-EN001 TP6-EN005
 75889523,Archfiend Marmot of Nefariousness,2,"Tournament, Champion and Turbo Packs",TP6-EN016,TP6-EN016
 40200834,Sleeping Lion,2,"Tournament, Champion and Turbo Packs",TP6-EN017,TP6-EN017
 1761063,Nekogal #1,2,"Tournament, Champion and Turbo Packs",TP6-EN018,TP6-EN018
@@ -4071,29 +4071,29 @@ passcode,name,era,kind,first_source,tcg_prints
 47766694,Wild Tornado,3,Starter and Structure Decks,5DS3-EN029,5DS3-EN029
 74860293,Junk Destroyer,3,Starter and Structure Decks,5DS3-EN039,5DS3-EN039
 56931015,Gravity Behemoth,3,"Tournament, Champion and Turbo Packs",CP08-EN001,CP08-EN001
-80304126,Magician's Valkyria,3,"Tournament, Champion and Turbo Packs",CP08-EN006,CP08-EN006 CT07-EN022 JUMP-EN009 SDSC-ENSE1
+80304126,Magician's Valkyria,2,"Tournament, Champion and Turbo Packs",CP08-EN006,CP08-EN006 CT07-EN022 JUMP-EN009 SDSC-ENSE1
 14181608,Mushroom Man,3,"Tournament, Champion and Turbo Packs",CP08-EN012,CP08-EN012
-39439590,Cyber Dinosaur,3,"Promos (games, magazines, films, manga, tins, events)",CT07-EN008,CT07-EN008 JUMP-EN024
-57793869,The Wicked Eraser,3,"Promos (games, magazines, films, manga, tins, events)",CT07-EN011,CT07-EN011 JUMP-EN016
+39439590,Cyber Dinosaur,2,"Promos (games, magazines, films, manga, tins, events)",CT07-EN008,CT07-EN008 JUMP-EN024
+57793869,The Wicked Eraser,2,"Promos (games, magazines, films, manga, tins, events)",CT07-EN011,CT07-EN011 JUMP-EN016
 79229522,Chimeratech Fortress Dragon,3,"Promos (games, magazines, films, manga, tins, events)",CT07-EN013,CT07-EN013 JUMP-EN031
-62180201,The Wicked Dreadroot,3,"Promos (games, magazines, films, manga, tins, events)",CT07-EN015,CT07-EN015 JUMP-EN018
+62180201,The Wicked Dreadroot,2,"Promos (games, magazines, films, manga, tins, events)",CT07-EN015,CT07-EN015 JUMP-EN018
 38109772,Dragonic Knight,3,"Promos (games, magazines, films, manga, tins, events)",CT07-EN017,CT07-EN017 JUMP-EN026
 64681432,Gandora the Dragon of Destruction,3,"Promos (games, magazines, films, manga, tins, events)",CT07-EN020,CT07-EN020 JUMP-EN028
-21208154,The Wicked Avatar,3,"Promos (games, magazines, films, manga, tins, events)",CT07-EN023,CT07-EN023 JUMP-EN017
-13893596,Exodius the Ultimate Forbidden Lord,3,"Promos (games, magazines, films, manga, tins, events)",CT07-EN024,CT07-EN024 JUMP-EN025
+21208154,The Wicked Avatar,2,"Promos (games, magazines, films, manga, tins, events)",CT07-EN023,CT07-EN023 JUMP-EN017
+13893596,Exodius the Ultimate Forbidden Lord,2,"Promos (games, magazines, films, manga, tins, events)",CT07-EN024,CT07-EN024 JUMP-EN025
 501000010,"Aggiba, the Malevolent Sh'nn S'yo",3,World Championship prize cards,DCR,
 501000013,"Grizzly, the Red Star Beast",3,World Championship prize cards,DCR,
 501000011,"Skuna, the Leonine Rakan",3,World Championship prize cards,DCR,
 501000012,Stardust Divinity,3,World Championship prize cards,DCR,
 54343893,Vice Dragon,3,"Promos (games, magazines, films, manga, tins, events)",DDY1-EN001,DDY1-EN001 GLD3-EN002
-20101223,Breath of Light,3,"Promos (games, magazines, films, manga, tins, events)",DL10-EN001,DL10-EN001
-90330453,Last Day of Witch,3,"Promos (games, magazines, films, manga, tins, events)",DL9-EN001,DL9-EN001
+20101223,Breath of Light,2,"Promos (games, magazines, films, manga, tins, events)",DL10-EN001,DL10-EN001
+90330453,Last Day of Witch,2,"Promos (games, magazines, films, manga, tins, events)",DL9-EN001,DL9-EN001
 44330098,Gorz the Emissary of Darkness,3,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DLG1-EN000,DLG1-EN000 RP02-EN000 YR01-EN003
 61802346,Blizzard Dragon,3,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DLG1-EN101,DLG1-EN101
 7200041,Metal Shooter,3,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DLG1-EN102,DLG1-EN102
 33695750,Des Mosquito,3,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DLG1-EN103,DLG1-EN103
-46668237,"Green Baboon, Defender of the Forest",3,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DLG1-EN104,CT07-EN010 DLG1-EN104 DT03-EN057 JUMP-EN014 RP02-EN099
-77538567,Dark Bribe,3,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DLG1-EN106,DLG1-EN106 GX04-EN002 SDWS-EN032
+46668237,"Green Baboon, Defender of the Forest",2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DLG1-EN104,CT07-EN010 DLG1-EN104 DT03-EN057 JUMP-EN014 RP02-EN099
+77538567,Dark Bribe,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DLG1-EN106,DLG1-EN106 GX04-EN002 SDWS-EN032
 66288028,Fortress Warrior,3,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DP08-EN010,5DS3-EN014 DP08-EN010
 92676637,Tuningware,3,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DP08-EN011,DP08-EN011
 29071332,Armory Arm,3,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",DP08-EN016,DP08-EN016
@@ -4160,7 +4160,7 @@ passcode,name,era,kind,first_source,tcg_prints
 6588580,Thermal Genex,3,Duel Terminal and Hidden Arsenal,DT02-EN034,DT02-EN034 HA02-EN028
 33972299,Geo Genex,3,Duel Terminal and Hidden Arsenal,DT02-EN035,DT02-EN035 HA02-EN029
 69461394,Ally of Justice Field Marshal,3,Duel Terminal and Hidden Arsenal,DT02-EN036,DT02-EN036 HA02-EN030
-21323861,Acid Rain,3,Duel Terminal and Hidden Arsenal,DT02-EN037,DL8-EN001 DT02-EN037
+21323861,Acid Rain,2,Duel Terminal and Hidden Arsenal,DT02-EN037,DL8-EN001 DT02-EN037
 97651498,Fabled Lurrie,3,Duel Terminal and Hidden Arsenal,DT02-EN061,DT02-EN061 HA02-EN031
 24040093,Fabled Grimro,3,Duel Terminal and Hidden Arsenal,DT02-EN062,DT02-EN062 HA02-EN032
 60434101,Fabled Gallabas,3,Duel Terminal and Hidden Arsenal,DT02-EN063,DT02-EN063 HA02-EN033
@@ -4418,10 +4418,10 @@ passcode,name,era,kind,first_source,tcg_prints
 90953320,T.G. Hyper Librarian,3,"Promos (games, magazines, films, manga, tins, events)",JUMP-EN051,JUMP-EN051
 4545683,Meklord Emperor Granel,3,"Promos (games, magazines, films, manga, tins, events)",JUMP-EN052,JUMP-EN052
 55343236,Malefic Red-Eyes Black Dragon,3,"Promos (games, magazines, films, manga, tins, events)",MOV2-EN001,MOV2-EN001 YMP1-EN001
-52040216,Harpie's Pet Dragon,3,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",RP02-EN093,FMR-002 RP02-EN093
-50287060,Archfiend of Gilfer,3,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",RP02-EN094,CT07-EN014 DT03-EN054 JMP-EN003 RP02-EN094
-44910027,Victory Dragon,3,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",RP02-EN098,JUMP-EN011 RP02-EN098
-66973070,Dreadscythe Harvester,3,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",RP02-EN100,CT07-EN019 JUMP-EN015 RP02-EN100
+52040216,Harpie's Pet Dragon,1,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",RP02-EN093,FMR-002 RP02-EN093
+50287060,Archfiend of Gilfer,1,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",RP02-EN094,CT07-EN014 DT03-EN054 JMP-EN003 RP02-EN094
+44910027,Victory Dragon,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",RP02-EN098,JUMP-EN011 RP02-EN098
+66973070,Dreadscythe Harvester,2,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",RP02-EN100,CT07-EN019 JUMP-EN015 RP02-EN100
 63487632,Dragunity Arma Leyvaten,3,Starter and Structure Decks,SDDL-EN001,SDDL-EN001
 876330,Dragunity Arma Mystletainn,3,Starter and Structure Decks,SDDL-EN002,SDDL-EN002
 36870345,Dragunity Aklys,3,Starter and Structure Decks,SDDL-EN003,SDDL-EN003
@@ -4470,7 +4470,7 @@ passcode,name,era,kind,first_source,tcg_prints
 45037489,Chevalier de Fleur,3,"Promos (games, magazines, films, manga, tins, events)",TF05-EN002,TF05-EN002
 72022087,Liberty at Last!,3,"Promos (games, magazines, films, manga, tins, events)",TF05-EN003,TF05-EN003
 98777036,Tragoedia,3,"Tournament, Champion and Turbo Packs",TU04-EN000,JUMP-EN033 TU04-EN000
-27324313,Wattkid,3,"Tournament, Champion and Turbo Packs",TU04-EN012,TU04-EN012
+27324313,Wattkid,1,"Tournament, Champion and Turbo Packs",TP1-016,DB2-EN085 TP1-016 TU04-EN012
 33093439,Cyber Eltanin,3,"Tournament, Champion and Turbo Packs",TU05-EN008,JUMP-EN038 TU05-EN008
 60417395,Darkness Neosphere,3,"Tournament, Champion and Turbo Packs",TU05-EN016,JUMP-EN036 TU05-EN016
 63804806,Supersonic Skull Flame,3,"Promos (games, magazines, films, manga, tins, events)",WB01-EN001,WB01-EN001
@@ -4511,5 +4511,5 @@ passcode,name,era,kind,first_source,tcg_prints
 8310162,Malefic Paradox Dragon,3,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",YMP1-EN007,YMP1-EN007
 27564031,Malefic World,3,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",YMP1-EN008,YMP1-EN008
 53063039,Malefic Claw Stream,3,"Duelist, Premium, Gold, Retro, Legends and other reprint packs",YMP1-EN009,YMP1-EN009
-24857466,Van'Dalgyon the Dark Dragon Lord,3,"Promos (games, magazines, films, manga, tins, events)",YR01-EN001,CT07-EN007 JUMP-EN023 YR01-EN001
+24857466,Van'Dalgyon the Dark Dragon Lord,2,"Promos (games, magazines, films, manga, tins, events)",YR01-EN001,CT07-EN007 JUMP-EN023 YR01-EN001
 17573739,"Alector, Sovereign of Birds",3,"Promos (games, magazines, films, manga, tins, events)",YR05-EN001,YR05-EN001

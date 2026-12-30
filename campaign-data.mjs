@@ -33,6 +33,10 @@ export const photoCrops = {
 // Given for finishing the campaign. The one card in the game that isn't in card-pool.csv.
 export const reward = { passcode: 75326861, name: "Dark Highlander", era: 3, print: "YF01-EN001" };
 
+// Cards that have been another version, under another number, since a release. A save that holds an old number gets the
+// new one, so nobody loses a card. These three moved to era 1, which plays the 2005 version.
+export const oldNumbers = { "Aqua Chorus": 95132338, "Metalmorph": 511006005, "Toon Gemini Elf": 42386471 };
+
 // `after`: how many different opponents must be beaten before the pack is sold.
 export const packs = [
   { set: "Legend of Blue Eyes White Dragon", code: "LOB", after: 0, era: 1 },
