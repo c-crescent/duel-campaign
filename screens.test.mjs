@@ -34,12 +34,12 @@ function click(seed) {
   return false;
 }
 
-async function open(options, file = "out/index.html") {
+async function open(options, file = "out/index.html", hurry = true) {
   const page = await (await browser.newContext(options)).newPage(), errors = [];
   await page.route(/^https?:/, (r) => r.abort()); // card pictures may be blocked; the game must work without them
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (["error", "warning"].includes(m.type()) && !/ERR_FAILED/.test(m.text())) errors.push(m.text()); });
-  await page.addInitScript(() => { const wait = window.setTimeout; window.setTimeout = (f, ms, ...a) => wait(f, Math.min(ms ?? 0, 5), ...a); }); // skip the pauses
+  if (hurry) await page.addInitScript(() => { const wait = window.setTimeout; window.setTimeout = (f, ms, ...a) => wait(f, Math.min(ms ?? 0, 5), ...a); }); // skip the pauses
   await page.addInitScript(() => { const animate = Element.prototype.animate; window.animated = 0; Element.prototype.animate = function (...a) { if (this.closest(".stage")) window.animated++; return animate.apply(this, a); }; });
   // A log line or a life point change with a hole in it is a fault, wherever it happens.
   await page.addInitScript(() => new MutationObserver((changes) => { for (const c of changes) for (const n of c.addedNodes)
@@ -608,6 +608,60 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     await page.locator("dialog").getByRole("button", { name: "Delete" }).click();
     assert.deepEqual(await names(), ["Deck 1", "New deck"]);
     assert.equal((await saved()).active, 0);
+    assert.deepEqual(errors, []);
+  });
+
+for (const [name, touch, options] of [["a mouse", false, { viewport: { width: 1280, height: 800 } }], ["a finger", true, { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }]])
+  test(`cards can be dragged with ${name} between the parts of a deck and the storage`, { timeout: 60000 }, async () => {
+    const { page, errors } = await open({ ...options, reducedMotion: "reduce" }, undefined, false), drag = await dragger(page, touch);
+    await press(page, "Campaign", "Choose Yugi");
+    await page.locator(".menu").getByRole("button", { name: "Deck Construction", exact: true }).click();
+    await page.getByRole("button", { name: "Edit Yugi" }).click();
+    const sizes = () => page.evaluate(() => { const { main, side, extra } = JSON.parse(localStorage.getItem("ygo-campaign-save")).decks[0]; return [main.length, side.length, extra.length]; });
+    const [main, , extra] = await sizes(), at = (css) => page.locator(css), first = (list) => at(`${list} button.card`).first();
+    // A finger goes up to a tab only after resting on the card, or the list would scroll instead.
+    const carry = async (from, to, held) => {
+      if (!touch) return drag(from, to, held);
+      const cdp = await page.context().newCDPSession(page), finger = (type, b) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: b ? [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }] : [] });
+      await finger("touchStart", await from.boundingBox());
+      await at(".carried").waitFor({ state: "attached" });
+      await finger("touchMove", await to.boundingBox());
+      await held?.();
+      await finger("touchEnd");
+      await cdp.detach();
+    };
+    const tall = async () => (await at("#tab-side").boundingBox()).height, height = await tall();
+    await carry(first("#in-deck"), at("#tab-side"), async () => {
+      assert.equal(await at("#tab-side.drop.aimed").count(), 1, "the tab under the card lights up");
+      assert.equal(await tall(), height, "and stays where it is");
+      assert.equal(await at("#tab-extra.drop").count(), 0, "a card only goes where it can");
+    });
+    assert.deepEqual(await sizes(), [main - 1, 1, extra], "Main to Side");
+    assert.equal(await at(".carried, .drop, .lifted").count(), 0);
+    await at("#tab-side").click();
+    await carry(first("#in-deck"), at("#tab-main"));
+    assert.deepEqual(await sizes(), [main, 0, extra], "Side to Main");
+    await at("#tab-main").click();
+    await carry(first("#in-deck"), at("#spare"));
+    assert.deepEqual(await sizes(), [main - 1, 0, extra], "out of the deck");
+    await drag(first("#spare"), at("#tab-side"));
+    assert.deepEqual(await sizes(), [main - 1, 1, extra], "storage to the Side Deck");
+    await at("#tab-side").click();
+    await carry(first("#in-deck"), at("#spare"));
+    await at("#tab-main").click();
+    await drag(first("#spare"), at("#in-deck"));
+    assert.deepEqual(await sizes(), [main, 0, extra], "storage onto the deck");
+    // Escape puts a carried card back, and leaves the editor open. A drag to nowhere changes nothing.
+    if (!touch) await drag(first("#in-deck"), at("#tab-side"), () => page.keyboard.press("Escape"));
+    await carry(first("#in-deck"), at(".ban-row"));
+    assert.deepEqual(await sizes(), [main, 0, extra]);
+    assert.equal(await at(".builder").count(), 1);
+    // A swipe up a list scrolls it, and picks nothing up.
+    if (touch) {
+      const list = at("#in-deck"), b = await list.boundingBox();
+      await drag(first("#in-deck"), [b.x + 30, b.y - 60]);
+      assert.deepEqual(await sizes(), [main, 0, extra]);
+    }
     assert.deepEqual(errors, []);
   });
 

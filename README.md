@@ -7,7 +7,7 @@ A single-player Yu-Gi-Oh! game that runs in your browser. Play the campaign from
 [PLAN.md](PLAN.md) has the road map and [CHANGELOG.md](CHANGELOG.md) says what each version contains.
 
 ## The campaign
-Press **Campaign** and choose a starter deck. The campaign's menu has **Duel**, **Deck Construction**, **Shop** and **Collection**. Beat opponents to earn DP, spend it on booster packs or single cards, and build a stronger deck. Some bosses are beaten in a best-of-three match: between its games you can swap cards with your Side Deck one for one, and whoever lost the last game chooses who goes first. There are three chapters, Duel Monsters, GX and 5D's, with 45 opponents and 39 boosters that open as you win. Cards that never came in a booster are won from opponents or found in a special pack, so every card can be collected. Your progress is kept in this browser; **Settings** on the main menu downloads a copy, loads one or starts over.
+Press **Campaign** and choose a starter deck. The campaign's menu has **Duel**, **Deck Construction**, **Shop** and **Collection**. Beat opponents to earn DP, spend it on booster packs or single cards, and build a stronger deck. In Deck Construction, cards can also be dragged: from the storage onto the deck or the Main or Side tab, from one deck to another by its tab, and back to the storage. On a touch screen, rest a finger on a card to pick it up. Some bosses are beaten in a best-of-three match: between its games you can swap cards with your Side Deck one for one, and whoever lost the last game chooses who goes first. There are three chapters, Duel Monsters, GX and 5D's, with 45 opponents and 39 boosters that open as you win. Cards that never came in a booster are won from opponents or found in a special pack, so every card can be collected. Your progress is kept in this browser; **Settings** on the main menu downloads a copy, loads one or starts over.
 
 ## How to play
 1. Press **Free Duel**, then **Starter Decks**. Choose your deck, and the deck the computer plays. The decks are the ones sold at the time, so some are stronger than others; each shows its strength. The magnifying glass beside a deck's name lists every card in it with its text.
@@ -78,6 +78,7 @@ Every pull request is tested by `.github/workflows/test.yml`. Each push to `main
 | back.js | Makes the browser's Back button close what is open |
 | menu-ui.js | The menu layout: the menu on the right and the panel that slides in beside it |
 | deck-ui.js | Deck construction: the list of decks, and the editor with the Main, Side and Extra Decks and the storage with its filters |
+| drag.js | Dragging a card from one list to another, with a mouse or a finger |
 | campaign-ui.js | The campaign screens: opponents, shop, collection, deck editor and save files |
 | duel-ui.js | Duel screen: draws the player's view, turns clicks and drags into answers for the engine |
 | sound.js | Sound effects: where the files are and how loud each plays |
