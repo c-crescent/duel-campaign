@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
 import { loadRecord, replayDuel } from "./engine.js";
-import { newSave } from "./campaign.js";
+import { newSave, listBreaks, listOf } from "./campaign.js";
 
 const data = JSON.parse(readFileSync("data.json", "utf8"));
 const local = process.env.CHROME_PATH ?? (existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : null);
@@ -527,6 +527,8 @@ test("on a sideways phone the hand is on screen, and a tap opens a card's detail
     await freeDuel(page);
     await page.getByRole("button", { name: "Start the duel" }).click();
     await page.locator(".hand .card").nth(4).waitFor();
+    // Measure once the deal is over: a frame in the middle of it can be a few pixels taller.
+    await page.waitForFunction(() => !document.querySelector(".away, .stage .actor"));
     const fits = await page.evaluate(() => ({ hand: Math.max(...[...document.querySelectorAll(".hand .card")].map((c) => c.getBoundingClientRect().bottom)), height: innerHeight, scroll: document.querySelector(".duel").scrollHeight }));
     assert.ok(fits.hand <= fits.height && fits.scroll <= fits.height + 1, JSON.stringify({ viewport, ...fits }));
     const panel = page.locator(".info");
@@ -581,6 +583,9 @@ test("on a sideways phone the buttons that matter are on screen without scrollin
 function beforeTheHeadmaster() {
   const save = newSave(data, data.starters[0]), boss = data.opponents.find((o) => o.id === "headmaster");
   for (const o of data.opponents) if (o.tier < boss.tier) save.wins[o.id] = 1;
+  // The starter's cards that The Headmaster's ban list forbids come out, or there is no duel.
+  const banned = new Set(listBreaks(data, listOf(data, boss), save.deck).map((b) => b.id));
+  save.deck.main = save.deck.main.filter((id) => !banned.has(id));
   const side = save.deck.main.slice(0, 2); // two of the deck's own cards, with spare copies to side in
   for (const card of side) save.owned[card]++;
   save.deck.side = side;

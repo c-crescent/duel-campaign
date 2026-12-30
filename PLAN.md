@@ -20,7 +20,7 @@ All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,21
 
 - Versions: the 2005 version for era 1 cards, the pre-errata version for later cards where EDOPro has one, otherwise the current one.
 - Rules: a duel with any era 2 or 3 card uses MODE_MR1, otherwise MODE_GOAT.
-- Limits: era 1 cards follow the April 2005 list. Later cards allow 3 copies; no list is applied to them yet.
+- Limits: a duel follows the ban list of the opponent's checkpoint (see Ban lists). A card's own limit in data.json is the most any of those lists allows. Free Duel applies no list.
 - Free Duel also offers a random deck from any era for both sides.
 - Every card is in data.sets under each pre-YF01 product card-pool.csv names, with its rarity. Cards with no rarity on record count as commons, and the World Championship prize cards as Secret Rares.
 - The CPU's roles for the new Spells and Traps come from their scripts and card text. They are not checked card by card, so expect some poor plays.
@@ -30,9 +30,12 @@ All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,21
 - Single-player only. Open source is fine. No plans to charge.
 - The boss at the end of an era is beaten in a best-of-three match (30 December 2026).
 - Duel Monsters has checkpoints, each ending in a mini-boss who is beaten best-of-three and plays a tournament deck of that time (30 December 2026).
-- Bosses play their tournament decks as recorded, even over the April 2005 limits. Ban lists are to be enforced later (30 December 2026).
+- Bosses play their tournament decks as recorded, even over copy limits. Ban lists bind the player and every other opponent, not the bosses' recorded decks (30 December 2026).
 - The CPU's strength comes from the deck lists, not from how it plays. Every opponent is at least competent (30 December 2026).
 - 0.4 also rebuilds the other 17 Duel Monsters decks, makes the CPU smarter and fixes the engine crash. The reward target stays at about 300 wins to own every card (30 December 2026).
+- GX and 5D's get three checkpoints each, as Duel Monsters has, with the six boss decks of the 0.5 and 0.6 plan (30 December 2026).
+- A duel uses the ban list of the opponent's checkpoint, for both sides. Moving between checkpoints may mean changing the deck; with so many cards, that is welcome (30 December 2026).
+- 15 opponents an era, 5 a checkpoint, and the opponent selection screen changes to match (30 December 2026).
 - Semi-adventure structure: starter decks, packs, CPU ladder, collection.
 - Three eras, ending with 5D's at YF01 (Dark Highlander, 5D's manga vol. 1, North America, 5 July 2011).
 - Every unique card released in the TCG before YF01 must be available in the game, not only booster cards (29 December 2026). card-pool.csv is the checklist.
@@ -60,7 +63,7 @@ All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,21
 - Dark Highlander is the final reward of the game.
 - Opponents are original characters, not characters from the show.
 - Ultimate and Gold Rares count as Ultra Rares, and Ghost Rares as Secret Rares. A pack from a set without the rarity it rolled gives the next one down.
-- Deck limits in era 1: EDOPro's April 2005 Goat list, but cards forbidden there are allowed at 1 copy.
+- Ban lists are the TCG lists in force when each checkpoint's boss deck was played (banlists.mjs). Free Duel applies none. Duel Monsters' third checkpoint uses October 2004, in force when its boss deck was played in February 2005, although its boosters run to March 2005.
 - Images are linked from YGOResources (small, blank text box), so the interface must show card text itself.
 - Menus (29 December 2026): Free Duel holds Starter Decks and Random Decks. Settings holds the duel options and the campaign save file. Every menu's top button sits in the same place.
 - Deck construction (29 December 2026): the whole window, with Main, Side and Extra Deck tabs and the storage with filters and sorts. The deck gets more room than the storage, and copy counts are badges at the bottom left of a card (the owner, 30 December 2026). Side by side, the deck view is exactly as wide as its columns of cards (at most 10) and the storage takes the rest. A card list elsewhere keeps no room for card details: a mouse previews a card, and choosing it opens a panel.
@@ -70,6 +73,7 @@ All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,21
 - Buying packs (30 December 2026): the shop's button says Buy and asks how many, 1 by default, up to what the player can pay for. Pack results show each card once, with copies badged bottom left, its rarity as a badge bottom right, and a light sparkle on new cards, with no text under the cards.
 - Boss matches (built for 0.4): a boss with `bestOf: 3` is beaten over a match, and the Side Deck is used between its games. A drawn or broken game counts for neither side. Chance decides the first game; after that the loser chooses, and the CPU always chooses to go first. DP and rewards are paid once, for the match. A card that wins the Match ends it. Giving up or leaving ends the match with no result, and a match isn't kept over a reload. The CPU makes its boss's hand-written swap from game 2 on. Free duels stay single games.
 - The shop and the opponent list have a tab for each era (29 December 2026). Tabs stay put; only the list under them scrolls.
+- Each era is to have 15 opponents, five to a checkpoint (the owner, 30 December 2026). The opponent list shows a row of five tiles for each checkpoint, boss last. All 15 fit a 1280 by 800 window; a shorter one scrolls and opens at the next opponent to beat. An opponent's `checkpoint` names its row; without one, a row ends at each boss.
 
 ## Scope
 | Era | Boosters | Booster cards | Other cards | Total | Engine rules |
@@ -108,8 +112,8 @@ Each version is playable. Card counts are cumulative. 0.3 shipped the cards and 
 | **0.2** Six decks | The other era 1 starter decks: Joey, Pegasus, Yugi Evolution, Kaiba Evolution. A CPU that uses its cards on the right side | 196 | Released 29 December 2026 |
 | **0.3** The campaign | Opponent ladder, DP, shop, packs, collection, deck editor, saved progress. LOB to PSV, 8 opponents | 4,515 | Released 30 December 2026, with all three eras and 40 opponents |
 | **0.4** Duel Monsters complete | Three checkpoints, each ending in a best-of-three boss with a tournament deck. See 0.4 plan | 1,620 | The three bosses can be beaten in matches, and the chapter has been played through |
-| **0.5** GX | 13 boosters, GX products, about 16 opponents | 2,837 | Every era 2 card can be obtained. The CPU plays archetype decks |
-| **0.6** 5D's | 12 boosters, Hidden Arsenal, about 16 opponents | 4,514 | Every card in card-pool.csv can be obtained. The CPU uses Synchro Monsters |
+| **0.5** GX | 13 boosters, GX products, 15 opponents | 2,837 | Every era 2 card can be obtained. The CPU plays archetype decks |
+| **0.6** 5D's | 12 boosters, Hidden Arsenal, 15 opponents | 4,514 | Every card in card-pool.csv can be obtained. The CPU uses Synchro Monsters |
 | **1.0** Finished game | Dark Highlander as the final reward, balance across all eras, public release | 4,515 | A full playthrough on desktop and on a phone held sideways, with the grind target met |
 
 **Possibility for later, not committed (29 December 2026): an Xyz era after 5D's.** Xyz Summoning is not in the game, because the first Xyz Monsters came out in the TCG after the YF01 cut-off, which stays as it is. Adding it would mean moving the cut-off, then building the Xyz controls and teaching the CPU to use them.
@@ -169,17 +173,17 @@ In 1,200 more duels, when both sides had a monster to choose, the CPU used Castl
 
 ### Already in (shipped with 0.3)
 - All 1,620 Duel Monsters cards can be obtained, through the 14 boosters, the special pack and rewards.
-- 20 Duel Monsters opponents.
+- 15 Duel Monsters opponents, five to a checkpoint (20 until the owner's answer of 30 December 2026).
 - The CPU can Fusion Summon and Ritual Summon.
 
 ### Checkpoints (decided)
 | Checkpoint | Boosters | Opponents | Boss slot (proposed) |
 |---|---|---|---|
-| 1. 2002 | LOB MRD MRL PSV | 1 to 8 | 8, now Ovid |
-| 2. 2003 | LON LOD PGD MFC DCR | 9 to 14 | 14, now Madame Oriel |
-| 3. 2004 to March 2005 | IOC AST SOD RDS FET | 15 to 20 | 20, The Founder, who is also the era boss |
+| 1. 2002 | LOB MRD MRL PSV | 1 to 5 | 5, Ovid |
+| 2. 2003 | LON LOD PGD MFC DCR | 6 to 10 | 10, Madame Oriel |
+| 3. 2004 to March 2005 | IOC AST SOD RDS FET | 11 to 15 | 15, The Founder, who is also the era boss |
 
-A boss opens once the other opponents of its checkpoint are beaten, and the next checkpoint opens once the boss is. Invasion of Chaos opens after 14 opponents, so it arrives with checkpoint 3.
+A boss opens once the other opponents of its checkpoint are beaten, and the next checkpoint opens once the boss is. Invasion of Chaos opens after 10 opponents, so it arrives with checkpoint 3.
 
 Before checkpoint 2 ends, a deck that is not a boss's uses only cards from the boosters and starter decks out by its checkpoint (checked by `npm test`). Ash and Ember, Vesper and Professor Cog use Fusion Summons, and Captain Brine a Ritual.
 
@@ -190,13 +194,13 @@ All cards in these three lists are in the game.
 |---|---|---|---|
 | 2002 | Beatdown and flip monsters by "Azn2002", 3rd of about 30, unsanctioned shop tournament, Kirkland, Washington, 14 December 2002 | 45, no Side Deck | [Pojo tournament report](https://www.pojo.com/yu-gi-oh/KillerDecks/2002/Dec2002/yugi-kdr-16/Tournament%20Report%20Dec.%2014%202002%20Kirkland%20Sportscards.htm). The weakest source: no list from a large TCG event of 2002 was found |
 | 2003 | Ng Yu Leung, winner of the World Championship, New York, 10 August 2003 | 41 + 15 | [Konami's card database](https://www.db.yugioh-card.com/yugiohdb/member_deck.action?cgid=f0c55c298e3a0a11f765b703bd233848&dno=8&request_locale=en). Official. Played before Magician's Force and Dark Crisis came out |
-| 2005 | Patrick Smith, winner of Shonen Jump Championship Columbus, February 2005, 723 players | 39 + 15 | [Yugioh Top Decks](https://yugiohtopdecks.com/deck/3160). A fan archive, and it records one card short. Add Mirror Force to make 40 (our choice) |
+| 2005 | Patrick Smith, winner of Shonen Jump Championship Columbus, February 2005, 723 players | 39 + 15 | [Yugioh Top Decks](https://yugiohtopdecks.com/deck/3160). A fan archive, and it records one card short. Add Bottomless Trap Hole to make 40 (our choice) |
 
 The Side Decks and swaps for the 2002 boss, and the swaps for the other two, are our own.
 
 A win against a 2002 local list says more about its time than its strength. Another candidate is a list that [won a 24-player shop tournament in November 2002](https://www.pojo.com/yu-gi-oh/KillerDecks/2002/November2002/dg-25/Yu-Gi-Oh%20Tournament%20Report..htm), which plays Black Luster Soldier's Ritual but is loosely written.
 
-- **Limits:** the game uses the April 2005 list, which these decks predate. The 2003 deck has 3 Mystical Space Typhoon and the 2005 deck 3 D.D. Warrior Lady, both limited to 1 here. Bosses play their decks as recorded and the player keeps the April 2005 list, for now. Later: a ban list for each checkpoint.
+- **Limits:** these decks predate the April 2005 list the game first used. Each checkpoint now has its own list (see Ban lists), under which the 2002 and 2003 decks are legal. The third checkpoint uses October 2004, under which every card recorded in the 2005 deck is legal. Mirror Force, which we added as the 40th card, is not.
 - **Size:** the build accepts exactly 40 cards. Bosses need 40 to 60.
 - **The CPU:** it may not pilot these well. Magical Scientist, Painful Choice and Yata-Garasu depend on planning. Each list is measured with the CPU playing it before the ladder order and rewards are set.
 
@@ -250,15 +254,79 @@ Most of the gain is in choosing attacks. Tried and dropped, because they made no
 - **The engine itself can hang (contained):** in 1 of about 3,500 duels under MODE_MR1 the engine never returned from a battle where Great Dezard was on the field. The cause isn't known yet, and it hasn't happened with the 527 cards now in the game. The engine runs in a Web Worker, so the page keeps working: after 5 seconds of silence it offers to end the duel, and the duel record can still be saved.
 - **Size:** all 4,514 cards make 8.5 MB of data, 1.4 MB compressed. Loading per era isn't needed.
 
+## 0.5 and 0.6 plan (approved, 30 December 2026)
+GX and 5D's get what Duel Monsters gets in 0.4. The owner approved the boss decks, the ban lists and 15 opponents an era. Their cards, 25 boosters and 10 opponents each are already in the game.
+
+### Checkpoints
+Booster dates are North American, from [Yu-Gi-Oh! Card Guide](https://www.yugiohcardguide.com/yugioh-sets-by-date.html). Its date for Shadow of Infinity looks wrong; that set stays in GX checkpoint 1, as its place in the set order says.
+
+| Version | Checkpoint | Boosters | Released | Boss deck | Ban list then |
+|---|---|---|---|---|---|
+| 0.5 GX | 1 | TLM CRV EEN SOI EOJ | June 2005 to May 2006 | Dario Longo, World Champion, August 2006 | April 2006 |
+| 0.5 GX | 2 | POTD CDIP STON FOTB TAEV | August 2006 to August 2007 | Andres Toro, World Champion, August 2007 | June 2007 |
+| 0.5 GX | 3, era boss | GLAS PTDN LODT | November 2007 to May 2008 | Kazuki Mutsuoka, World Champion, August 2008 | May 2008 |
+| 0.6 5D's | 1 | TDGS CSOC CRMS RGBT | September 2008 to May 2009 | Benjamin Tan, World Champion, August 2009 | March 2009 |
+| 0.6 5D's | 2 | ANPR SOVR ABPF TSHD | September 2009 to May 2010 | Jeff Jones, winner of SJC Edison, April 2010 | March 2010 |
+| 0.6 5D's | 3, era boss | DREV STBL STOR EXVC | August 2010 to May 2011 | Elijah Gersten, 5th to 8th at YCS Charlotte 2011 | March 2011 |
+
+| Boss deck | Main, Extra, Side | Source and how far to trust it |
+|---|---|---|
+| 2006 Chaos | 40, 13, 15 | [Road of the King](https://roadoftheking.wordpress.com/2006/08/08/yu-gi-oh-world-championship-2006/), a fan blog. [OTK-Expert](https://otk-expert.com/yugioh/decks/world-championship-2006/) has a list of the same shape, uploaded by a user |
+| 2007 Monarch | 40, 0, 15 | [Konami's card database](https://www.db.yugioh-card.com/yugiohdb/member_deck.action?cgid=f0c55c298e3a0a11f765b703bd233848&dno=28&request_locale=en). Official |
+| 2008 Gladiator Beast | 41, 7, 15 | [Konami's card database](https://www.db.yugioh-card.com/yugiohdb/member_deck.action?cgid=6658315e2c5601caf90cd7ae30f8f679&dno=11&request_locale=en). Official |
+| 2009 Blackwing | 40, 15, 15 | [Konami's card database](https://www.db.yugioh-card.com/yugiohdb/member_deck.action?cgid=f0c55c298e3a0a11f765b703bd233848&dno=32&request_locale=en). Official |
+| 2010 Quickdraw Plant | 40, 15, 15 | [YGOPRODeck](https://ygoprodeck.com/deck/quickdraw-dandywarrior-718272), a fan archive |
+| 2011 Gravekeeper's | 40, 13, 15 | Elijah Gersten, 5th to 8th at YCS Charlotte 2011: [Konami's coverage](https://yugiohblog.konami.com/2011/ycs/top-32-decklists-from-ycs-charlotte/), with the placing from [Yugioh Top Decks](https://yugiohtopdecks.com/tournament/2011+YCS+Charlotte) |
+
+The 2010 World Champion's deck is left out: it was a Frog deck that wins on its first turn, which is no fun to face.
+
+The lists are in the game. Two Fusion Monsters of the 2006 list are left out because they are not. Each was measured with the CPU playing it, because the CPU doesn't plan past the current turn. A boss that plays weaker than the opponents before it gets another list of its time.
+
+### Measured, 30 December 2026
+The CPU on both sides, 40 duels for each pair of opponents of an era and 30 against each starter. "Field" is how often the opponent beats the rest of its era. The bosses:
+
+| Boss | Ovid | Madame Oriel | The Founder | Magpie | Chairman Ashby | The Headmaster | Jackdaw | Mister Thorne | The Night Printer |
+|---|---|---|---|---|---|---|---|---|---|
+| Field | 46% | 63% | 58% | 44% | 76% | 58% | 34% | 42% | 58% |
+| Beats starters | 90% | 89% | 88% | 71% | 92% | 92% | 73% | 77% | 93% |
+
+The Night Printer first played Sean Coovert's Six Samurai deck, which won 18% and 57%, so it was swapped. Jackdaw (Blackwing) is the weakest of its checkpoint, and Magpie and Mister Thorne are behind some decks before them; they keep their approved lists until the owner says otherwise.
+
+### Ban lists (decided, built)
+| Checkpoint | Duel Monsters | GX | 5D's |
+|---|---|---|---|
+| 1 | December 2002 | April 2006 | March 2009 |
+| 2 | July 2003 | June 2007 | March 2010 |
+| 3 | October 2004 | May 2008 | March 2011 |
+
+- A duel uses the list of the opponent's checkpoint, for both sides. The opponent screen names it for each checkpoint and says which cards to take out. Deck construction checks the deck against the next duel's list, or any other reached. The Side Deck counts.
+- `npm run data` stops if a deck that isn't a boss's breaks its list. Bosses play their recorded decks.
+- The lists are in banlists.mjs, each with its Yugipedia page.
+- Starter decks are legal at the start and lose cards later (Dark Hole, Change of Heart and Monster Reborn among them).
+- Free Duel applies no list (proposed).
+
+### Opponents
+15 an era, 5 a checkpoint. The fifth of a checkpoint is its boss. GX and 5D's get 5 new ones each; The Headmaster and The Night Printer stay the era bosses with new decks. Other decks use only cards out by their checkpoint, and every one is competent.
+
+Duel Monsters has 20 today. Reading "5 a checkpoint" as covering all three eras cuts it to 15, keeping its three bosses (Claude's reading; the owner can correct it). Saves must keep working.
+
+In the data, each opponent has `era` (1 to 3) and `checkpoint` (1 to 3).
+
+### Order
+1. Ban lists.
+2. GX: the three boss decks, measured, then the other 12, then booster unlocks and rewards.
+3. 5D's, the same way.
+4. A playthrough of each by the owner, keeping about 300 wins to own every card.
+
 ## Status
 | # | Workstream | State | Next step |
 |---|---|---|---|
 | A | Engine and rules | Working for all 4,515 cards. The hangs seen in random duels all came from Last Turn used during a Battle Phase, so our copy of the card can't be used then. The crash seen in 1 random duel in 20,000 was two copy cards asking each other without end (Double Spell with Double Spell, Trap of Darkness with Fake Feather), which overflowed the engine's 64 KB stack; our copies can't do that. 40,000 random duels then ran with no crash | None |
 | B | CPU player | Working at one strength, full skill, for every opponent. Judges cards by role, plans attacks, and Fusion, Ritual and Synchro Summons | No plan beyond the current turn: it can't set up combos. Check roles of cards that opponent decks use |
 | C | Campaign logic | Working: saves, packs, special packs, unlocks, rewards, shop, deck checks | Balance with real play (see Risks) |
-| D | Content, era 1 | Cards and campaign in: 14 boosters, 6 starters, 20 opponents | 0.4: matches, boss decks, then a playthrough (see 0.4 plan) |
+| D | Content, era 1 | Cards and campaign in: 14 boosters, 6 starters, 15 opponents in three checkpoints | The owner plays it through |
 | E | Interface | Deck choice, duel, result and the campaign screens (opponents, shop, collection, deck editor, save files) | 0.4: the owner plays it through |
-| F | Content, eras 2 and 3 | Cards and campaign in: 13 GX and 12 5D's boosters, a special pack each, 10 opponents each | 0.5 and 0.6: play them through; more opponents (about 16 an era were planned) |
+| F | Content, eras 2 and 3 | Cards and campaign in: 13 GX and 12 5D's boosters, a special pack each, 15 opponents each in three checkpoints | Play them through |
 
 Order: follow the road map above. B and D can run beside E.
 
@@ -297,7 +365,7 @@ Each can be a separate chat in this project. Start it with: "Read PLAN.md and RE
 - **Rewards (29 December 2026, a working assumption):** set for the target of about 300 wins to own every card: first wins pay 400 to 6,000 DP, repeat wins 150 to 1,125, a loss 100. `npm test` plays the economy through without duels, counting every duel as won, and gets there in 304 wins (it fails outside 250 to 400). Half of all cards arrive in about the first 30 wins and 90% in about 180.
 - **Cards outside boosters (29 December 2026, a working assumption):** of the Duel Monsters cards, 151 are in no booster or starter deck the game sells. Every win gives one tournament card (68). A first win over an opponent gives 3 promo cards (50), and beating The Founder gives the rest and the 2 prize cards. A special pack of 3 cards you lack, for 100 DP after 4 opponents, holds the 31 reprint-set and deck cards. This replaces buying whole decks and tournament packs from the table above. None of these can be bought singly. GX and 5D's work the same way: each opponent hands out their own era's cards, each era has its own special pack (176 and 401 cards), and its last opponent gives its prize cards. Dark Highlander comes from the last opponent of all.
 - **GX and 5D's in the campaign (29 December 2026, a working assumption):** an era opens when every opponent before it is beaten. Its boosters open two or three at a time, as in Duel Monsters. There are no GX or 5D's starter decks to choose; a player carries their deck on. The 40 decks were written by hand and have not been played by a person. Filling the 5D's special pack alone takes about 13,400 DP.
-- **Difficulty:** a simulated player with simple deck building, played by the CPU, got through 20 to 36 of the 40 opponents in 500 duels and won fewer than 1 in 10. A person builds and plays better than that, so how hard the ladder is can only be settled by real play.
+- **Difficulty:** a simulated player with simple deck building, played by the CPU, got through 20 to 36 of the 40 opponents there then were in 500 duels and won fewer than 1 in 10. A person builds and plays better than that, so how hard the ladder is can only be settled by real play.
 - **CPU quality:** hundreds of era 2 and 3 cards only work in combos. The CPU is the part of the road map most likely to take longer than planned.
 - **Difficulty curve:** it now comes from the deck lists alone. The first opponents beat an unchanged starter about 40% of the time (measured with the CPU); real play decides whether that is right.
 - **Card wording by era:** default scripts use modern errata. Only some cards have period versions (about 190 Goat, 69 Pre-Errata overall), so eras 2 and 3 will not be perfectly period-accurate.

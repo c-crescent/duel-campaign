@@ -1,6 +1,9 @@
 # Changelog
 
 ## Not yet released
+- Each chapter now has 15 opponents, five to a checkpoint, the fifth a best-of-three boss with a tournament deck of its time. GX and 5D's get five new opponents and new boss decks each; five Duel Monsters opponents are gone. A saved campaign keeps what it had open.
+- Each checkpoint has the Forbidden and Limited list of its time, for you and your opponent. The opponent screen and Deck Construction say which cards to take out. Cards that were forbidden, such as Raigeki or Dark Hole, can no longer be played from the third Duel Monsters checkpoint on.
+- Opponents are laid out in a row for each checkpoint, with its boss last.
 - Duel Monsters has three checkpoints (2002, 2003, 2004 to 2005), each ending in a boss who plays a tournament deck of that time, best of three.
 - Every opponent plays at full skill; the decks alone set how hard they are.
 - The computer plays better. It picks which monster to attack with which, goes for a winning attack, sizes up Dark Hole and its like by the monsters on each side, keeps its better cards when it has to give one up, and uses Rush Recklessly to save its own attack.

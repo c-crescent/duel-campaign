@@ -281,14 +281,39 @@ test("a record saved in the middle of a duel replays up to that point", async ()
 const rich = () => { const s = C.newSave(data, data.starters[0]); data.opponents.forEach((o) => { s.wins[o.id] = 1; }); s.dp = 1e6; return s; };
 const total = (s) => Object.values(s.owned).reduce((a, b) => a + b, 0);
 
-test("every starter and opponent deck is legal", () => {
-  for (const starter of data.starters) { const s = C.newSave(data, starter); assert.deepEqual(C.deckProblems(data, s), []); }
-  for (const o of data.opponents) {
-    const owned = {}; for (const c of [...o.deck.main, ...o.deck.extra]) owned[c] = 3;
-    // A boss plays a tournament deck as recorded, over the April 2005 limits (build-data.mjs holds it to 3 copies).
-    const problems = C.deckProblems(data, { owned }, o.deck).filter((p) => !o.bestOf || !/limit is/.test(p));
-    assert.deepEqual(problems, [], o.name);
+test("every starter is legal at the start, and every opponent but a boss keeps to its checkpoint's ban list", () => {
+  const first = C.listOf(data, data.opponents[0]);
+  for (const starter of data.starters) {
+    const s = C.newSave(data, starter);
+    assert.deepEqual(C.deckProblems(data, s), []);
+    assert.deepEqual(C.listBreaks(data, first, s.deck), [], starter);
   }
+  for (const o of data.opponents) {
+    const owned = {}, deck = { ...o.deck, side: o.side }; for (const c of [...o.deck.main, ...o.deck.extra, ...(o.side ?? [])]) owned[c] = 3;
+    // A boss plays a tournament deck as recorded: the list is not held against it (build-data.mjs holds it to 3 copies).
+    if (o.bestOf) continue;
+    assert.deepEqual(C.deckProblems(data, { owned }, o.deck), [], o.name);
+    assert.deepEqual(C.listBreaks(data, C.listOf(data, o), deck), [], o.name);
+  }
+});
+
+test("each checkpoint has a ban list, and a deck is told what to take out for it", () => {
+  assert.deepEqual(data.lists.map((l) => `${l.era}-${l.checkpoint}`), ["1-1", "1-2", "1-3", "2-1", "2-2", "2-3", "3-1", "3-2", "3-3"]);
+  for (const o of data.opponents) assert.ok(C.listOf(data, o), o.name);
+  const id = (name) => +Object.keys(data.cards).find((k) => data.cards[k].name === name), list = (name) => data.lists.find((l) => l.name === name);
+  const raigeki = id("Raigeki"), heavy = id("Heavy Storm");
+  const deck = { main: [raigeki, heavy, heavy], extra: [], side: [heavy] };
+  assert.deepEqual(C.listBreaks(data, list("December 2002"), deck), [{ id: heavy, limit: 2, remove: 1 }]);
+  assert.deepEqual(C.listBreaks(data, list("October 2004"), deck), [{ id: raigeki, limit: 0, remove: 1 }, { id: heavy, limit: 1, remove: 2 }]);
+  assert.deepEqual(C.listBreaks(data, list("March 2011"), deck), [{ id: raigeki, limit: 0, remove: 1 }, { id: heavy, limit: 0, remove: 3 }]);
+  // A card's own limit is the most any list allows.
+  assert.equal(data.cards[raigeki].limit, 1);
+  assert.equal(data.cards[heavy].limit, 2);
+  const s = rich();
+  assert.equal(C.nextList(data, s), C.listOf(data, data.opponents.at(-1)));
+  s.wins = {};
+  assert.equal(C.nextList(data, s).name, "December 2002");
+  assert.deepEqual(C.openLists(data, s).map((l) => l.name), ["December 2002"]);
 });
 
 test("a pack costs its price and adds nine cards from its set", () => {
@@ -383,18 +408,44 @@ test("every card can be had in the campaign, each era from its own opponents", (
   assert.equal(C.progress(data, s).total, 1620 + 1217 + 1678);
 });
 
-test("each Duel Monsters checkpoint ends in a boss, and earlier decks use only cards out by then", () => {
-  const era = data.opponents.filter((o) => o.era === 1), bosses = era.filter((o) => o.bestOf);
-  assert.deepEqual(bosses.map((o) => era.indexOf(o) + 1), [8, 14, 20]);
-  for (const boss of bosses) assert.equal(era.filter((o) => o.tier === boss.tier).length, 1, `${boss.name} opens alone`);
-  // The boosters and starter decks of 2002, then those of 2003. From 2004 every Duel Monsters card is allowed.
-  const codes = (list) => data.packs.filter((p) => list.includes(p.code)).map((p) => p.set);
-  const first = [...codes(["LOB", "MRD", "MRL", "PSV"]), "Starter Deck: Yugi", "Starter Deck: Kaiba"];
-  const second = [...first, ...codes(["LON", "LOD", "PGD", "MFC", "DCR"]), "Starter Deck: Joey", "Starter Deck: Pegasus"];
-  for (const [sets, from, to] of [[first, 0, 7], [second, 8, 13]]) {
-    const out = new Set(sets.flatMap((set) => data.sets[set].map((c) => c.id)));
-    for (const o of era.slice(from, to)) assert.deepEqual(o.deck.main.filter((c) => !out.has(c)).map((c) => data.cards[c].name), [], o.name);
+test("each era has three checkpoints of five, each ending in a boss who opens alone", () => {
+  assert.equal(data.opponents.length, 45);
+  data.opponents.forEach((o, i) => {
+    assert.deepEqual([o.era, o.checkpoint], [1 + Math.floor(i / 15), 1 + Math.floor((i % 15) / 5)], o.name);
+    assert.equal(!!o.bestOf, i % 5 === 4, o.name);
+    if (o.bestOf) assert.equal(data.opponents.filter((x) => x.tier === o.tier).length, 1, `${o.name} opens alone`);
+    if (i) assert.ok(o.tier >= data.opponents[i - 1].tier, o.name);
+  });
+});
+
+test("a deck before a boss uses no card from a later checkpoint", () => {
+  // The boosters of each checkpoint, in the order they are listed.
+  const sizes = [[4, 5, 5], [5, 5, 3], [4, 4, 4]], last = new Map(); // card -> the first checkpoint it is out by
+  let n = 0;
+  sizes.forEach((era, e) => era.forEach((count, c) => {
+    for (const pack of data.packs.slice(n, n + count)) for (const { id } of data.sets[pack.set]) if (!last.has(id)) last.set(id, e * 3 + c);
+    n += count;
+  }));
+  assert.equal(n, data.packs.length);
+  for (const set of data.starters) for (const { id } of data.sets[set]) if (!(last.get(id) < 3)) last.set(id, /Yugi$|Kaiba$/.test(set) ? 0 : 1);
+  for (const o of data.opponents.filter((o) => !o.bestOf)) {
+    const at = (o.era - 1) * 3 + o.checkpoint - 1;
+    const late = [...o.deck.main, ...o.deck.extra].filter((id) => data.cards[id].era > o.era || last.get(id) > at);
+    assert.deepEqual([...new Set(late)].map((id) => data.cards[id].name), [], o.name);
   }
+});
+
+test("a save from before the ladder changed keeps what it had open", () => {
+  const save = (...ids) => ({ ...C.newSave(data, data.starters[0]), wins: Object.fromEntries(ids.map((id) => [id, 1])) });
+  const find = (id) => data.opponents.find((o) => o.id === id);
+  // Beaten The Headmaster, but not the opponents added before them: 5D's stays open.
+  const gx = save("pim", "founder", "otto", "headmaster", "marrow");
+  assert.ok(C.eraOpen(data, gx, 3) && C.opponentOpen(data, gx, find("dot")) && C.opponentOpen(data, gx, find("fen")));
+  assert.ok(!C.opponentOpen(data, gx, find("jackdaw")));
+  assert.ok(C.packOpen(data, gx, data.packs.find((p) => p.code === "TDGS")));
+  // Part way into Duel Monsters: nothing later opens.
+  const early = save("pim", "bramble", "vesper");
+  assert.ok(C.opponentOpen(data, early, find("cog")) && !C.opponentOpen(data, early, find("ovid")) && !C.eraOpen(data, early, 2));
 });
 
 test("deck problems name what is wrong", () => {
