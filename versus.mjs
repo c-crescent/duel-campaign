@@ -11,7 +11,7 @@ const data = JSON.parse(readFileSync("data.json", "utf8"));
 const OLD = "./.sources/old-bot.mjs";
 
 const decks = () => [
-  ...data.starters.map((s) => ({ name: s, set: "starters", deck: C.newSave(data, s).deck })),
+  ...data.starters.map((s) => ({ name: s, set: "starters", deck: C.activeDeck(C.newSave(data, s)) })),
   // A boss is measured with the deck it duels with, over the copy limits and all.
   ...data.opponents.map((o) => ({ name: o.name, set: o.bestOf ? "bosses" : `${["Duel Monsters", "GX", "5D's"][o.era - 1]} opponents`, deck: o.deck })),
 ];

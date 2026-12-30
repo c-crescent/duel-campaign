@@ -1,5 +1,5 @@
 // Entry point: the main menu, free duels and settings. The duel itself is in duel-ui.js.
-import { newSave, randomDeck } from "./campaign.js";
+import { activeDeck, newSave, randomDeck } from "./campaign.js";
 import { NAME, button, cardFace, cardPreview, confirmDialog, deckFacts, deckName, dialog, dropdown, h, isMonster } from "./card-ui.js";
 import { holdBack } from "./back.js";
 import { campaign } from "./campaign-ui.js";
@@ -15,7 +15,7 @@ const remember = () => { try { localStorage.setItem(KEY, JSON.stringify(settings
 
 const SITE = "https://c-crescent.github.io/duel-campaign/";
 const decks = data.starters.map((set) => {
-  const deck = newSave(data, set).deck, cards = [...deck.main, ...deck.extra].map((id) => data.cards[id]);
+  const deck = activeDeck(newSave(data, set)), cards = [...deck.main, ...deck.extra].map((id) => data.cards[id]);
   return { set, name: set.replace("Starter Deck: ", ""), deck, cards, facts: deckFacts(data, deck), strength: data.strengths[set],
     stars: cards.filter(isMonster).sort((a, b) => b.atk - a.atk || b.def - a.def).slice(0, 3) };
 });

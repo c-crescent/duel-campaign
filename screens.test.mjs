@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
 import { loadRecord, replayDuel } from "./engine.js";
-import { newSave, listBreaks, listOf } from "./campaign.js";
+import { activeDeck, newSave, listBreaks, listOf } from "./campaign.js";
 
 const data = JSON.parse(readFileSync("data.json", "utf8"));
 const local = process.env.CHROME_PATH ?? (existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : null);
@@ -465,21 +465,24 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     assert.ok(await page.locator("ul.cards li .copies").count() > 0);
 
     await tab("Deck Construction");
-    const deck = (await saved()).deck.main.length;
+    assert.equal(await page.locator("[data-deck]").count(), 1);
+    assert.deepEqual(await overflowing(page), [], "the list of decks");
+    await page.getByRole("button", { name: "Edit Yugi" }).click();
+    const deck = (await saved()).decks[0].main.length;
     await page.locator("#in-deck button").first().click();
     await page.getByRole("button", { name: "Take out" }).click();
-    assert.equal((await saved()).deck.main.length, deck - 1);
+    assert.equal((await saved()).decks[0].main.length, deck - 1);
     await page.getByRole("button", { name: "Add to deck" }).click();
-    assert.equal((await saved()).deck.main.length, deck);
+    assert.equal((await saved()).decks[0].main.length, deck);
     // To the Side Deck and back, then the storage's search and filters.
     await page.getByRole("button", { name: "Take out" }).click();
     await page.getByRole("button", { name: "Add to side" }).click();
-    assert.equal((await saved()).deck.side.length, 1);
+    assert.equal((await saved()).decks[0].side.length, 1);
     await page.getByRole("tab", { name: "Side 1" }).click();
     assert.equal(await page.locator("#in-deck li").count(), 1);
     await page.getByRole("button", { name: "Take out" }).click();
     await page.getByRole("button", { name: "Add to deck" }).click();
-    assert.equal((await saved()).deck.main.length, deck);
+    assert.equal((await saved()).decks[0].main.length, deck);
     await page.getByRole("tab", { name: `Main ${deck}` }).click();
     await page.getByRole("button", { name: "Take out" }).click();
     const stored = await page.locator("#spare li").count();
@@ -517,6 +520,59 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     await press(page, "Back", "Settings");
     assert.equal(await page.getByRole("button", { name: "Download", exact: true }).isEnabled(), true);
     assert.deepEqual(await overflowing(page), [], "the settings");
+    assert.deepEqual(errors, []);
+  });
+
+for (const [name, options] of [["computer", { viewport: { width: 1280, height: 800 } }], ["phone", { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }]])
+  test(`several decks on a ${name}: add, copy, rename, delete, give ban lists and pick one to duel with`, { timeout: 90000 }, async () => {
+    const { page, errors } = await open(options);
+    const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("ygo-campaign-save")));
+    const names = async () => (await saved()).decks.map((d) => d.name);
+    await press(page, "Campaign", "Choose Yugi");
+    // A save from before there were several decks opens with its deck.
+    await page.evaluate(() => {
+      const { decks, active, ...old } = JSON.parse(localStorage.getItem("ygo-campaign-save"));
+      localStorage.setItem("ygo-campaign-save", JSON.stringify({ ...old, deck: { main: decks[0].main, extra: decks[0].extra } }));
+    });
+    await page.reload();
+    await press(page, "Campaign", "Deck Construction");
+    assert.match(await page.locator('[data-deck="Deck 1"]').innerText(), /40 Main|50 Main/);
+
+    await page.getByRole("button", { name: "Copy Deck 1" }).click();
+    await page.getByRole("button", { name: "Rename Deck 1 2" }).click();
+    await page.locator("#deck-name").fill("Deck 1");
+    await page.locator("dialog").getByRole("button", { name: "Rename" }).click();
+    assert.match(await page.locator("dialog [role=alert]").innerText(), /Another deck has that name/);
+    await page.locator("#deck-name").fill("Second");
+    await page.locator("#deck-name").press("Enter");
+    await page.getByRole("button", { name: "New deck" }).click();
+    assert.match(await page.locator(".ribbon ~ .panel h1").innerText(), /new deck/i);
+    await page.getByRole("button", { name: "Close panel" }).click();
+    assert.deepEqual(await names(), ["Deck 1", "Second", "New deck"]);
+    assert.match(await page.locator('[data-deck="New deck"]').innerText(), /Add 40 more cards/);
+    assert.deepEqual(await overflowing(page), [], "the list of decks");
+
+    const list = await page.locator("#list-1").getAttribute("aria-label");
+    assert.equal(list.startsWith("Ban list for Second: Next opponent's"), true, list);
+    await page.locator("#list-1").click();
+    await page.locator("#list-1-list [role=option]").nth(1).click();
+    assert.equal((await saved()).decks[1].list, "1-1");
+    await page.getByRole("button", { name: "Use to duel: Second" }).click();
+    assert.equal((await saved()).active, 1);
+
+    await page.locator(".menu").getByRole("button", { name: "Duel", exact: true }).click();
+    await choose(page, "#duel-deck", "New deck");
+    assert.match(await page.getByRole("alert").innerText(), /can't duel yet/);
+    assert.equal(await page.getByRole("button", { name: "Duel Pim" }).isDisabled(), true);
+    await choose(page, "#duel-deck", "Second");
+    assert.equal(await page.getByRole("button", { name: "Duel Pim" }).isEnabled(), true);
+    assert.deepEqual(await overflowing(page), [], "the opponents with several decks");
+
+    await page.locator(".menu").getByRole("button", { name: "Deck Construction", exact: true }).click();
+    await page.getByRole("button", { name: "Delete Second" }).click();
+    await page.locator("dialog").getByRole("button", { name: "Delete" }).click();
+    assert.deepEqual(await names(), ["Deck 1", "New deck"]);
+    assert.equal((await saved()).active, 0);
     assert.deepEqual(errors, []);
   });
 
@@ -602,11 +658,11 @@ function beforeTheHeadmaster() {
   const save = newSave(data, data.starters[0]), boss = data.opponents.find((o) => o.id === "headmaster");
   for (const o of data.opponents) if (o.tier < boss.tier) save.wins[o.id] = 1;
   // The starter's cards that The Headmaster's ban list forbids come out, or there is no duel.
-  const banned = new Set(listBreaks(data, listOf(data, boss), save.deck).map((b) => b.id));
-  save.deck.main = save.deck.main.filter((id) => !banned.has(id));
-  const side = save.deck.main.slice(0, 2); // two of the deck's own cards, with spare copies to side in
+  const deck = activeDeck(save), banned = new Set(listBreaks(data, listOf(data, boss), deck).map((b) => b.id));
+  deck.main = deck.main.filter((id) => !banned.has(id));
+  const side = deck.main.slice(0, 2); // two of the deck's own cards, with spare copies to side in
   for (const card of side) save.owned[card]++;
-  save.deck.side = side;
+  deck.side = side;
   return save;
 }
 for (const [name, options] of [["computer", { viewport: { width: 1280, height: 800 } }], ["phone", { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }]])
@@ -647,6 +703,6 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("ygo-campaign-save")));
     const before = beforeTheHeadmaster();
     assert.equal((saved.wins.headmaster ?? 0) + saved.losses, 1, "the match is recorded once, not each game");
-    assert.deepEqual(saved.deck, before.deck, "siding lasts only for the match");
+    assert.deepEqual(saved.decks, before.decks, "siding lasts only for the match");
     assert.deepEqual(errors, []);
   });

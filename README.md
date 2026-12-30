@@ -76,7 +76,7 @@ Every pull request is tested by `.github/workflows/test.yml`. Each push to `main
 | ui.js | Main menu, free duels, settings and result screens. Entry point of the page |
 | back.js | Makes the browser's Back button close what is open |
 | menu-ui.js | The menu layout: the menu on the right and the panel that slides in beside it |
-| deck-ui.js | Deck construction: the Main, Side and Extra Decks, and the storage with its filters |
+| deck-ui.js | Deck construction: the list of decks, and the editor with the Main, Side and Extra Decks and the storage with its filters |
 | campaign-ui.js | The campaign screens: opponents, shop, collection, deck editor and save files |
 | duel-ui.js | Duel screen: draws the player's view, turns clicks and drags into answers for the engine |
 | sound.js | Sound effects: where the files are and how loud each plays |
