@@ -350,7 +350,7 @@ dialog .log { max-height: 34dvh; }
 .seat.you .lp { background: var(--you); } .lp span { font-weight: 700; line-height: 1.1; }
 .lp strong { font: 700 22px/1 var(--display); }
 .lp em { position: absolute; left: 8px; bottom: 100%; z-index: 4; font: 700 28px/1 var(--display); text-shadow: 0 2px 0 var(--shadow), 0 0 6px var(--shadow); animation: rise .9s both; }
-.seat.rival em { bottom: auto; top: 100%; } .lp em.down { color: var(--warn); } .lp em.up { color: var(--go); }
+.seat.rival em { bottom: auto; top: 100%; } .lp em { color: var(--go); }
 .phases { grid-area: phases; --side: var(--you); display: flex; flex-direction: column; gap: 3px; } .phases.rival { --side: var(--rival); }
 .phases p { display: grid; line-height: 1.15; font-size: 14px; padding: 2px 0 4px; text-align: center; } .phases p span { color: var(--soft); }
 .phase { flex: 1 1 0; min-height: 26px; padding: 2px 4px; border: 2px solid transparent; border-radius: 4px; background: var(--felt); color: var(--soft); font-weight: 700; font-size: 15px; line-height: 1.1; }
@@ -361,6 +361,8 @@ dialog .log { max-height: 34dvh; }
 .card.drags { cursor: grab; touch-action: none; } .strip .card.drags { touch-action: pan-x; }
 .card.lifted { opacity: .3; } .away { opacity: 0; }
 .stage { position: fixed; inset: 0; z-index: 9; pointer-events: none; overflow: clip; }
+/* Lost life points, over the monster or hand that was hit and above any card in motion there. */
+.hit { position: absolute; z-index: 1; translate: -50% -50%; white-space: nowrap; font: 700 clamp(30px, 6vh, 52px)/1 var(--display); color: var(--warn); -webkit-text-stroke: 4px var(--shadow); paint-order: stroke fill; text-shadow: 0 0 10px var(--shadow); }
 .ghost, .actor { position: absolute; left: 0; top: 0; } .ghost > *, .actor > * { position: absolute; left: 0; top: 0; translate: -50% -50%; } .ghost > .face, .actor > * { box-shadow: 0 8px 18px #0009; }
 /* Shapes around an animated card; motion.js says where, how big and in which colour. */
 .fx { position: absolute; }

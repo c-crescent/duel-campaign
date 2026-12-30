@@ -129,5 +129,15 @@ export function createStage({ settings }) {
     acting.finished.then(done, done);
     return delay + hold;
   }
-  return { layer, play, isAway: (key) => away.has(key) };
+  // Life points lost, written where the blow lands. It shows under reduced motion too, standing still.
+  function hit(place, amount) {
+    const el = h("strong.hit", {}, `−${amount}`), y = Math.min(Math.max(place.y, 30), innerHeight - 30); // a hand can reach past the window's edge
+    Object.assign(el.style, { left: `${place.x}px`, top: `${y}px` });
+    layer.append(el);
+    const ms = settings.fast ? 700 : 1300;
+    if (still.matches) return void setTimeout(() => el.remove(), ms);
+    el.animate([{ opacity: 0, scale: 1.8 }, { opacity: 1, scale: 1, offset: 0.15 }, { opacity: 1, translate: "-50% -60%", offset: 0.7 }, { opacity: 0, translate: "-50% -110%" }], { duration: ms, fill: "both" })
+      .finished.catch(() => {}).then(() => el.remove());
+  }
+  return { layer, play, hit, isAway: (key) => away.has(key) };
 }
