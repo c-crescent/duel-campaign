@@ -98,6 +98,8 @@ Each version is playable. Card counts are cumulative.
 | **0.6** 5D's | 12 boosters, Hidden Arsenal, about 16 opponents | 4,514 | Every card in card-pool.csv can be obtained. The CPU uses Synchro Monsters |
 | **1.0** Finished game | Dark Highlander as the final reward, balance across all eras, public release | 4,515 | A full playthrough on desktop and phone, with the grind target met |
 
+**Possibility for later, not committed (29 December 2026): an Xyz era after 5D's.** Xyz Summoning is not in the game, because the first Xyz Monsters came out in the TCG after the YF01 cut-off, which stays as it is. Adding it would mean moving the cut-off, then building the Xyz controls and teaching the CPU to use them.
+
 What to build, in order:
 
 **0.2** (agreed and released 29 December 2026)
