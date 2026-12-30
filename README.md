@@ -21,6 +21,7 @@ You win when the computer's life points reach 0 or it has to draw from an empty 
 **Random decks.** Press **Free Duel**, then **Random Decks**, and choose Duel Monsters, GX or 5D's. Both sides get a random deck of that era's cards. Look through yours, deal again if you like, and start the duel.
 
 Good to know:
+- **Sound effects** play in duels and when you open packs. Turn them off in the menu or in **Settings**.
 - **Fast duels** in the menu shortens the animations. They're off if your device asks for reduced motion.
 - Choose any card you can see to read it. On a phone its details open at the side; tap anywhere else to close them. Choose a Graveyard to look through it.
 - **Menu** holds the duel log, faster duels, a setting to be asked at every chance to respond, one to take a target without **Confirm**, and **Give up**.
@@ -75,9 +76,10 @@ Every pull request is tested by `.github/workflows/test.yml`. Each push to `main
 | ui.js | Main menu, free duels, settings and result screens. Entry point of the page |
 | back.js | Makes the browser's Back button close what is open |
 | menu-ui.js | The menu layout: the menu on the right and the panel that slides in beside it |
-| deck-ui.js | Deck construction: the Main, Side and Extra Decks, and the storage with its filters |
+| deck-ui.js | Deck construction: the list of decks, and the editor with the Main, Side and Extra Decks and the storage with its filters |
 | campaign-ui.js | The campaign screens: opponents, shop, collection, deck editor and save files |
 | duel-ui.js | Duel screen: draws the player's view, turns clicks and drags into answers for the engine |
+| sound.js | Sound effects: where the files are and how loud each plays |
 | motion.js | Card animations: one recipe for each thing that can happen to a card |
 | icons.js | The icons for Summon, Set, Activate and so on |
 | card-ui.js | Draws cards and card facts. A drawn card shows when its picture can't load |
@@ -89,6 +91,14 @@ Every pull request is tested by `.github/workflows/test.yml`. Each push to `main
 | build.mjs | Bundles everything into one HTML file |
 | .claude/skills/ui-ux-pro-max | UI UX Pro Max (MIT, licence inside), a design reference Claude reads when working on screens. Copied from github.com/nextlevelbuilder/ui-ux-pro-max-skill at c5bf3c9. Not part of the game |
 | .github/workflows/ | test.yml tests pull requests; pages.yml tests, builds and publishes the site |
+
+## Sound effects
+The sounds are not part of this repository. The game links to them in [Lahrenheit's EDOPro sound pack](https://github.com/Lahrenheit/EDOPRO-Soundpack), at one fixed commit. Its [credits](https://github.com/Lahrenheit/EDOPRO-Soundpack/blob/master/CREDITS.md.txt) say:
+
+- CC BY 3.0: the draw sound ([MTJohnson](https://freesound.org/people/MTJohnson/sounds/444431/)), the coin toss ([bone666138](https://freesound.org/people/bone666138/sounds/198877/)), the dice roll ([Aiwha](https://freesound.org/people/Aiwha/sounds/250714/)) and removing a counter ([MikeOscarFoxtrot](https://freesound.org/people/MikeOscarFoxtrot/sounds/484380/)).
+- CC0: adding a counter, attack, damage, equip, flip, gaining life points, the next turn, a phase, Set, shuffle and Summon, all from freesound.org.
+- Activate, destroyed and Special Summon come from "YGOPro Percy sound effects", with no licence stated.
+- Banished, direct attack and token have no credit.
 
 ## Licence
 The code is AGPL-3.0-or-later; see [LICENSE](LICENSE). This is an unofficial fan project. Card names, text and art belong to Konami and its partners.

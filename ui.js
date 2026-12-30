@@ -1,23 +1,25 @@
 // Entry point: the main menu, free duels and settings. The duel itself is in duel-ui.js.
-import { newSave, randomDeck } from "./campaign.js";
+import { activeDeck, newSave, randomDeck } from "./campaign.js";
 import { NAME, button, cardFace, cardPreview, confirmDialog, deckFacts, deckName, dialog, dropdown, h, isMonster } from "./card-ui.js";
 import { holdBack } from "./back.js";
 import { campaign } from "./campaign-ui.js";
 import { playDuel } from "./duel-ui.js";
 import { createMenu } from "./menu-ui.js";
+import { createSounds } from "./sound.js";
 import { saveRecord } from "./engine.js";
 
 const data = JSON.parse(document.getElementById("data").textContent), root = document.getElementById("app");
-const KEY = "ygo-campaign-settings", settings = { fast: false, askAlways: false, confirmTargets: true, deck: 0, rival: 1 };
+const KEY = "ygo-campaign-settings", settings = { sound: true, fast: false, askAlways: false, confirmTargets: true, deck: 0, rival: 1 };
 try { Object.assign(settings, JSON.parse(localStorage.getItem(KEY))); } catch { /* storage may be blocked */ }
 const remember = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* play on without it */ } };
 
 const SITE = "https://c-crescent.github.io/duel-campaign/";
 const decks = data.starters.map((set) => {
-  const deck = newSave(data, set).deck, cards = [...deck.main, ...deck.extra].map((id) => data.cards[id]);
+  const deck = activeDeck(newSave(data, set)), cards = [...deck.main, ...deck.extra].map((id) => data.cards[id]);
   return { set, name: set.replace("Starter Deck: ", ""), deck, cards, facts: deckFacts(data, deck), strength: data.strengths[set],
     stars: cards.filter(isMonster).sort((a, b) => b.atk - a.atk || b.def - a.def).slice(0, 3) };
 });
+const sounds = createSounds(settings);
 if (!decks[settings.deck]) settings.deck = 0;
 if (!decks[settings.rival]) settings.rival = settings.deck ? 0 : 1;
 
@@ -52,7 +54,8 @@ function home(panel = null) {
 }
 
 const option = (key, label, note) => h("label.option", {}, h("input", { type: "checkbox", id: `set-${key}`, checked: settings[key], onchange: (e) => { settings[key] = e.target.checked; remember(); } }), h("span", {}, h("b", {}, label), h("small", {}, note)));
-const duelOptions = () => [option("fast", "Fast duels", "Shorter pauses when cards are played."),
+const duelOptions = () => [option("sound", "Sound effects", "Sounds for cards, attacks and life points. They come from the internet."),
+  option("fast", "Fast duels", "Shorter pauses when cards are played."),
   option("askAlways", "Ask at every chance to respond", "Normally you're only asked when something happens that your cards answer."),
   option("confirmTargets", "Confirm chosen cards", "Turn off to have a target taken as soon as you pick it.")];
 const settingsPanel = () => ({ key: "settings", title: "Settings", close: () => home(),
@@ -135,7 +138,8 @@ async function duel(you = decks[settings.deck], cpu = decks[settings.rival]) {
   root.querySelector(".act").focus();
 }
 
-const campaignMenu = campaign({ data, root, show, leave: () => home(), showCards: (set) => showCards(decks.find((d) => d.set === set)), duel: play });
+const campaignMenu = campaign({ data, root, show, leave: () => home(), showCards: (set) => showCards(decks.find((d) => d.set === set)), duel: play,
+  packSound: () => sounds.play("shuffle") });
 // Back closes what is on top: a dialog, then a duel's menu, a result or a panel. On the main menu it leaves.
 holdBack(() => {
   const top = [...document.querySelectorAll("dialog[open]")].at(-1), out = root.querySelector("[data-back]");
