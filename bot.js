@@ -1,6 +1,7 @@
 // The CPU player. It only sees what `context.view` shows it, so it never peeks at your cards.
 import { OcgResponseType as R, SelectBattleCMDAction as Battle, SelectIdleCMDAction as Idle } from "ocgcore-wasm";
 import { Loc, M, Pos, declarable, isFaceDown, sumIsValid } from "./engine.js";
+import { makePlanner } from "./planner.js";
 
 const T = { MONSTER: 1, SPELL: 2, TRAP: 4, EFFECT: 0x20, RITUAL: 0x80, QUICK: 0x10000, EQUIP: 0x40000, FIELD: 0x80000, FLIP: 0x200000, TUNER: 0x1000, SYNCHRO: 0x2000 };
 // What a card is for is in data.cards[…].role, worked out by card-roles.mjs. These roles point at the other side's cards.
@@ -12,7 +13,9 @@ const KEEP = { draw: 3000, sweep: 2700, removal: 2300, revive: 2200, storm: 2000
 
 const PATIENCE = 120; // questions in one turn before the CPU stops starting anything new
 
-export function makeBot(data, rand) {
+// `plan: false` leaves out looking ahead, for the players inside the planner's own trial duels.
+export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.warn("The CPU stopped looking ahead:", e.message) } = {}) {
+  const planner = plan ? makePlanner(data, onPlanError) : null;
   const card = (c) => (c?.code ? data.cards[c.code] : null);
   const roll = (n) => Math.floor(rand() * n);
   const best = (list, score) => list.reduce((a, b) => (score(b) > score(a) ? b : a));
@@ -281,6 +284,15 @@ export function makeBot(data, rand) {
   }
   return async (m, ctx) => {
     if (ctx.retries) return m.type === M.ANNOUNCE_CARD ? { type: R.ANNOUNCE_CARD, card: anyName(m) } : decline(m) ?? fallback(m, rand);
+    // In its own Main Phase, try the turn's lines out before taking the usual choice.
+    if (planner && m.type === M.SELECT_IDLECMD) {
+      const before = { ...used }, usual = answer(m, ctx);
+      const planned = await planner.idle(m, ctx.view, { usual, used: { ...used }, asked, patience: PATIENCE });
+      if (!planned) return usual;
+      used = before; // the usual choice was not made after all
+      if (planned.action === Idle.SELECT_ACTIVATE) { const c = m.activates[planned.index].code; used[c] = (used[c] ?? 0) + 1; }
+      return planned;
+    }
     return answer(m, ctx);
   };
 }
