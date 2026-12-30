@@ -213,7 +213,7 @@ The GX and 5D's era bosses (The Headmaster and The Night Printer) get matches to
 
 ### Other work (decided)
 - Rebuild the other 17 decks so that each uses only cards out at its checkpoint. Some early ones use Fusion or Ritual Monsters, which no Duel Monsters opponent has today.
-- A smarter CPU (deeper strategy was moved to 0.4).
+- A smarter CPU (built for 0.4; see CPU measurement below).
 - Find the cause of the crash seen in 1 of 20,000 random duels.
 - A playthrough by the owner, then tune difficulty and rewards, keeping about 300 wins to own every card.
 
@@ -228,6 +228,11 @@ Every opponent at full skill, with the CPU of 0.3 on both sides. "Starters" is h
 | Beats the other 19 | 9% | 13% | 18% | 30% | 32% | 33% | 31% | 47% | 51 to 68% | 64% | 68 to 82% | 54% |
 
 The Founder's real deck is weaker in the CPU's hands than some decks before it (The Juggler wins 82% against the others). Measure again with the smarter CPU. Its Magical Scientist can't work, because the record lists no Fusion Deck.
+
+### CPU measurement, 30 December 2026
+`node versus.mjs 400` plays the 0.4 CPU against the 0.3 CPU with the same deck on both sides, each shuffle twice with the seats swapped. Over 18,400 duels, one row per starter and opponent deck, the new CPU won 54.5% against the old one at full skill (50% would be no change), and about 65% against it at skill 0.3, where the first opponents were.
+
+Most of the gain is in choosing attacks. Tried and dropped, because they made no difference or lost: other limits on how many cards to Set, other rules for Tribute Summons, attacking Set monsters only with stronger monsters, and Setting every Spell.
 
 ### Order
 1. Matches and side decking.
@@ -249,7 +254,7 @@ The Founder's real deck is weaker in the CPU's hands than some decks before it (
 | # | Workstream | State | Next step |
 |---|---|---|---|
 | A | Engine and rules | Working for all 4,515 cards. The hangs seen in random duels all came from Last Turn used during a Battle Phase, so our copy of the card can't be used then. The crash seen in 1 random duel in 20,000 was two copy cards asking each other without end (Double Spell with Double Spell, Trap of Darkness with Fake Feather), which overflowed the engine's 64 KB stack; our copies can't do that. 40,000 random duels then ran with no crash | None |
-| B | CPU player | Working; simple rules of thumb with a skill setting. Judges cards by role. Makes Synchro Summons | It Fusion and Ritual Summons (checked). Check roles of cards that opponent decks use |
+| B | CPU player | Working at one strength, full skill, for every opponent. Judges cards by role, plans attacks, and Fusion, Ritual and Synchro Summons | No plan beyond the current turn: it can't set up combos. Check roles of cards that opponent decks use |
 | C | Campaign logic | Working: saves, packs, special packs, unlocks, rewards, shop, deck checks | Balance with real play (see Risks) |
 | D | Content, era 1 | Cards and campaign in: 14 boosters, 6 starters, 20 opponents | 0.4: matches, boss decks, then a playthrough (see 0.4 plan) |
 | E | Interface | Deck choice, duel, result and the campaign screens (opponents, shop, collection, deck editor, save files) | 0.4: the owner plays it through |

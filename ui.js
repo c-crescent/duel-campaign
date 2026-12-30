@@ -13,7 +13,6 @@ try { Object.assign(settings, JSON.parse(localStorage.getItem(KEY))); } catch { 
 const remember = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* play on without it */ } };
 
 const SITE = "https://c-crescent.github.io/duel-campaign/";
-const CPU_SKILL = 1;
 const decks = data.starters.map((set) => {
   const deck = newSave(data, set).deck, cards = [...deck.main, ...deck.extra].map((id) => data.cards[id]);
   return { set, name: set.replace("Starter Deck: ", ""), deck, cards, facts: deckFacts(data, deck), strength: data.strengths[set],
@@ -124,7 +123,7 @@ async function play(you, cpu, { first, match } = {}) {
 }
 
 async function duel(you = decks[settings.deck], cpu = decks[settings.rival]) {
-  const r = await play(you, { name: "CPU", deck: cpu.deck, skill: CPU_SKILL });
+  const r = await play(you, { name: "CPU", deck: cpu.deck });
   const again = () => (decks.includes(you) ? free("starters") : free("random"));
   if (r.result === "quit") return again();
   const star = (r.result === "loss" ? cpu : you).stars[0];

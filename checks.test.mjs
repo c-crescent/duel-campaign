@@ -12,7 +12,7 @@ const id = (name) => Object.values(data.cards).find((c) => c.name === name).id;
 const forty = (...names) => ({ main: Array.from({ length: 40 }, (_, i) => id(names[i % names.length])), extra: [] });
 const deckOf = (starter) => C.newSave(data, starter).deck;
 const starters = data.starters.slice(0, 2).map(deckOf);
-const bots = (seed) => { const r = rng(seed); return [makeBot(data, 1, r), makeBot(data, 1, r)]; };
+const bots = (seed) => { const r = rng(seed); return [makeBot(data, r), makeBot(data, r)]; };
 
 // ---- Engine and card data ------------------------------------------------------------------
 test("every card loads", async () => {
@@ -32,7 +32,7 @@ test("Double Spell in both GYs doesn't crash the engine", async () => {
 
 // Runs a duel where `act(question, view)` answers when it wants to; otherwise both players pass.
 async function scripted({ decks, act, turns = 4 }) {
-  const seen = [], passing = [0, 1].map(() => makeBot(data, 1, rng(1)));
+  const seen = [], passing = [0, 1].map(() => makeBot(data, rng(1)));
   const ask = [0, 1].map((p) => async (m, ctx) => {
     assert.equal(ctx.retries, 0, `rejected answer to ${M[m.type]}`);
     seen.push({ p, m, view: ctx.view });
@@ -174,7 +174,7 @@ test("the CPU leaves a loop of its own making, and attacks when it must", () => 
   const view = { turn: 1, player: 0, me: { monsters: [{ code: id("Battle Ox"), position: 1, atk: 1700 }], spells: [], hand: [] }, opp: { monsters: [], spells: [], hand: [] } };
   const attack = { controller: 0, location: Loc.MZONE, sequence: 0, code: id("Battle Ox"), can_direct: true };
   return (async () => {
-    const bot = makeBot(data, 1, rng(1)), battle = { type: M.SELECT_BATTLECMD, chains: [], attacks: [attack], to_m2: true, to_ep: true };
+    const bot = makeBot(data, rng(1)), battle = { type: M.SELECT_BATTLECMD, chains: [], attacks: [attack], to_m2: true, to_ep: true };
     let asked = 0, a;
     do { a = await bot(battle, { view, hint: "", retries: 0 }); asked++; } while (a.action === Battle.SELECT_BATTLE && asked < 5000);
     assert.ok(asked > 1 && asked < 5000, `still attacking after ${asked} questions`);
@@ -183,8 +183,22 @@ test("the CPU leaves a loop of its own making, and attacks when it must", () => 
   })();
 });
 
+test("the CPU picks its attacks", async () => {
+  const mon = (name, sequence) => ({ code: id(name), controller: 0, location: Loc.MZONE, sequence, position: 1, atk: data.cards[id(name)].atk, def: data.cards[id(name)].def });
+  const attacks = async (mine, theirs, lp = 8000) => {
+    const view = { turn: 1, player: 0, me: { monsters: mine.map(mon), spells: [], hand: [] }, opp: { lp, monsters: theirs.map((n, i) => ({ ...mon(n, i), controller: 1 })), spells: [], hand: [] } };
+    const m = { type: M.SELECT_BATTLECMD, chains: [], attacks: mine.map((n, sequence) => ({ code: id(n), sequence, can_direct: !theirs.length })), to_m2: true, to_ep: true };
+    const a = await makeBot(data, rng(1))(m, { view, hint: "", retries: 0 });
+    return a.action === Battle.SELECT_BATTLE ? mine[a.index] : null;
+  };
+  assert.equal(await attacks(["Summoned Skull", "Battle Ox"], ["Mystical Elf"]), "Battle Ox", "the smallest monster that wins");
+  assert.equal(await attacks(["Battle Ox", "Summoned Skull"], [], 2000), "Summoned Skull", "the attack that ends the duel");
+  assert.equal(await attacks(["Battle Ox"], ["Battle Ox"]), null, "an even trade gains nothing");
+  assert.equal(await attacks(["Battle Ox", "Mystical Elf"], ["Battle Ox"]), "Battle Ox", "an even trade leaves it the only one with a monster");
+});
+
 test("the CPU doesn't cancel a card choice before choosing", async () => {
-  const bot = makeBot(data, 1, rng(1)), card = { controller: 0, location: Loc.GRAVE, sequence: 0, code: id("Battle Ox") };
+  const bot = makeBot(data, rng(1)), card = { controller: 0, location: Loc.GRAVE, sequence: 0, code: id("Battle Ox") };
   const view = { turn: 1, player: 0, me: { monsters: [], spells: [] }, opp: { monsters: [], spells: [] } };
   const ask = (select_cards, unselect_cards) => bot({ type: M.SELECT_UNSELECT_CARD, can_finish: true, can_cancel: true, select_cards, unselect_cards }, { view, hint: "", retries: 0 });
   assert.equal((await ask([card], [])).index, 0);
@@ -226,7 +240,7 @@ test("the CPU uses Megamorph, Toon World and Rituals only when they help", async
     const none = { spells: [], hand: [] }, me = { ...none, lp: lp[0], monsters: mine, hand: hand.map((n) => ({ code: id(n) })) };
     const view = { turn: 1, player: 0, me, opp: { ...none, lp: lp[1], monsters: theirs } };
     const m = { type: M.SELECT_IDLECMD, summons: [], monster_sets: [], special_summons: [], pos_changes: [], spell_sets: [], activates: [{ code: id(name) }], to_bp: false, to_ep: true };
-    return (await makeBot(data, 1, rng(1))(m, { view, hint: "", retries: 0 })).action === Idle.SELECT_ACTIVATE;
+    return (await makeBot(data, rng(1))(m, { view, hint: "", retries: 0 })).action === Idle.SELECT_ACTIVATE;
   };
   const ox = mon("Battle Ox");
   assert.equal(await plays("Megamorph", { mine: [ox], lp: [4000, 8000] }), true);

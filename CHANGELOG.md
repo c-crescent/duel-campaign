@@ -3,6 +3,7 @@
 ## Not yet released
 - Duel Monsters has three checkpoints (2002, 2003, 2004 to 2005), each ending in a boss who plays a tournament deck of that time, best of three.
 - Every opponent plays at full skill; the decks alone set how hard they are.
+- The computer plays better. It picks which monster to attack with which, goes for a winning attack, sizes up Dark Hole and its like by the monsters on each side, keeps its better cards when it has to give one up, and uses Rush Recklessly to save its own attack.
 - The bosses at the end of GX and 5D's are beaten in a best-of-three match, with your Side Deck and theirs used between games. The loser of a game chooses who goes first. Rewards are paid once, for the match.
 - The phase buttons stay full width on the computer's turn.
 - A rare crash is fixed. Double Spell can't copy another Double Spell, and Trap of Darkness can't copy Fake Feather.

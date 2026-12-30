@@ -605,7 +605,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
   const listening = new AbortController();
   const surrender = () => leave("quit");
   showInfo(null);
-  const duel = hostDuel({ data, decks, human: me, skill: cpu.skill, ask, onEvents, onStuck: (value) => { stuck = value; if (value) drawPrompts(); else draw(); } });
+  const duel = hostDuel({ data, decks, human: me, ask, onEvents, onStuck: (value) => { stuck = value; if (value) drawPrompts(); else draw(); } });
   const keys = (e) => {
     if (e.key === "Escape" && !document.querySelector("dialog[open]") && (drag?.moving || selected || openPile || compact.matches && !info.classList.contains("empty"))) { cancelDrag(); unselect(); }
   };
