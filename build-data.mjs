@@ -4,6 +4,7 @@ import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import initSqlJs from "sql.js";
 import { starters, strengths, packs, opponents, reward, productArt, photoCrops } from "./campaign-data.mjs";
+import { banLists } from "./banlists.mjs";
 import { makeCatalog } from "./catalog.mjs";
 import { byHand, fitsOf, roleOf } from "./card-roles.mjs";
 
@@ -27,14 +28,12 @@ for (const file of ["cards.cdb", "cards-unofficial.cdb", "goat-entries.cdb"]) {
 }
 
 // The Goat list is a whitelist: it names the exact card versions used in the format.
-// Campaign rule: cards forbidden in Goat are allowed at one copy, since the first sets and
-// starter decks are full of them.
-const limits = new Map(), goat = new Map();
+const goat = new Map(), goatLimits = new Map();
 for (const [, id, n] of readFileSync(".sources/lf/GOAT.lflist.conf", "utf8").matchAll(/^(\d+) (-?\d+)/gm)) {
   const card = db.get(+id);
   if (!card || goat.has(card.name)) continue;
   goat.set(card.name, +id);
-  limits.set(+id, Math.max(1, +n));
+  if (+n < 3) goatLimits.set(card.name, Math.max(0, +n));
 }
 // Where a card's text or rules changed later, EDOPro often has the earlier version too.
 const early = new Map([...db.values()].filter((c) => c.pre && c.alias).map((c) => [c.alias, c.id]));
@@ -60,7 +59,7 @@ const PATCHES = {
   "c79766336.lua": ["c:IsNormalTrap() and not c:IsCode(id)", "c:IsNormalTrap() and not c:IsCode(id,22628574)"],
 };
 const cards = {}, scripts = {};
-const add = (id, era) => { if (db.has(id) && !cards[id]) cards[id] = { ...db.get(id), pre: undefined, era, limit: limits.get(id) ?? 3 }; };
+const add = (id, era) => { if (db.has(id) && !cards[id]) cards[id] = { ...db.get(id), pre: undefined, era }; };
 const byName = new Map(), byPasscode = new Map(); // the version of each card that is in the game
 for (const c of pool) {
   const id = (c.era === 1 ? goat.get(c.name) : undefined) ?? early.get(c.passcode) ?? c.passcode;
@@ -68,6 +67,24 @@ for (const c of pool) {
   add(id, c.era);
   byName.set(c.name, id); byName.set(db.get(id).name, id); byPasscode.set(c.passcode, id);
 }
+
+// The ban list of each checkpoint: how many copies of a card it allows, where that is under 3.
+const lists = Object.entries(banLists).map(([key, { name, source, ...groups }]) => {
+  const [era, checkpoint] = key.split("-").map(Number), limits = {};
+  const set = (card, n) => {
+    const id = byName.get(card);
+    if (!id) throw new Error(`${name} list: "${card}" is not in the game`);
+    if (limits[id] !== undefined) throw new Error(`${name} list: ${card} is named twice`);
+    limits[id] = n;
+  };
+  for (const [n, group] of ["forbidden", "limited", "semi"].entries())
+    for (const card of (groups[group] ?? "").split("|").map((x) => x.trim()).filter(Boolean)) set(card, n);
+  // The April 2005 list is EDOPro's, which also names cards that came later.
+  if (key === "1-3") for (const [card, n] of goatLimits) if (byName.has(card)) set(card, n);
+  return { era, checkpoint, name, source, limits };
+});
+// A card's own limit is the most any checkpoint allows: how many copies are worth keeping.
+for (const c of Object.values(cards)) c.limit = Math.max(...lists.map((l) => l.limits[c.id] ?? 3));
 
 // Set lists and rarities come from yaml-yugi. The result is cached in catalog.json;
 // delete that file to rebuild it.
@@ -102,6 +119,7 @@ for (const c of pool) {
 // Dark Highlander is a prize of the last era, so its last opponent gives it.
 extras[3].prize.push(byPasscode.get(reward.passcode));
 // An opponent's era says which era's cards they hand out.
+const broken = [];
 const outOpponents = opponents.map((o) => {
   const read = (text = "") => text.split("|").map((s) => s.trim()).filter(Boolean).flatMap((s) => {
     const [, n, name] = s.match(/^(\d) (.+)$/), id = byName.get(name);
@@ -110,12 +128,13 @@ const outOpponents = opponents.map((o) => {
   });
   if (![1, 2, 3].includes(o.era) || ![1, 2, 3].includes(o.checkpoint)) throw new Error(`${o.name}: era ${o.era}, checkpoint ${o.checkpoint}, expected 1 to 3`);
   const main = read(o.deck), extra = read(o.extra);
-  // A boss met in a best-of-three match may play a tournament deck of its time: up to 60 cards, and up to 3 copies of a
-  // card the April 2005 list limits.
+  // A boss met in a best-of-three match may play a tournament deck of its time: up to 60 cards, and played as recorded,
+  // even where that breaks its checkpoint's ban list. Everyone else follows the list.
+  const list = lists.find((l) => l.era === o.era && l.checkpoint === o.checkpoint);
   const all = [...main, ...extra, ...(o.bestOf ? read(o.side) : [])];
   for (const id of new Set(all)) {
-    const n = all.filter((x) => x === id).length, limit = o.bestOf ? 3 : cards[id].limit;
-    if (n > limit) throw new Error(`${o.name}: ${n} copies of ${cards[id].name}, limit is ${limit}`);
+    const n = all.filter((x) => x === id).length, limit = o.bestOf ? 3 : list.limits[id] ?? 3;
+    if (n > limit) broken.push(`${o.name}: ${n} of ${cards[id].name}, the ${list.name} list allows ${limit}`);
   }
   if (main.length < 40 || main.length > (o.bestOf ? 60 : 40)) throw new Error(`${o.name}: ${main.length} cards, expected 40`);
   if (extra.length > 15) throw new Error(`${o.name}: ${extra.length} Extra Deck cards`);
@@ -133,6 +152,7 @@ const outOpponents = opponents.map((o) => {
   }
   return { ...o, extra: undefined, side: o.side && side, swap, deck: { main, extra } };
 });
+if (broken.length) throw new Error(`Decks that break their ban list:\n${broken.join("\n")}`);
 for (const f of readdirSync(".sources/scripts")) if (f.endsWith(".lua")) scripts[f] = readFileSync(`.sources/scripts/${f}`, "utf8");
 // Download the scripts of the cards in the game, and no others. Period versions are preferred over current ones.
 const git = (...args) => execFileSync("git", ["-C", ".sources/scripts", ...args], { encoding: "utf8", maxBuffer: 1e8 });
@@ -193,6 +213,6 @@ for (const [set, key] of [...packs.map((p) => [p.set, p.code]), ...starters.map(
   if (!productArt[key]) throw new Error(`No product photo for ${set}. Add it to productArt in campaign-data.mjs`);
   art[set] = { src: `https://tcgplayer-cdn.tcgplayer.com/product/${productArt[key]}_200w.jpg`, crop: photoCrops[key] };
 }
-const out = JSON.stringify({ art,  cards, refs, scripts, system, sets: setLists, starters, strengths, packs, opponents: outOpponents, extras, reward: byPasscode.get(reward.passcode) });
+const out = JSON.stringify({ art,  cards, refs, scripts, system, sets: setLists, starters, strengths, packs, opponents: outOpponents, extras, reward: byPasscode.get(reward.passcode), lists });
 writeFileSync("data.json", out);
 console.log(`${Object.keys(cards).length} cards, ${Object.keys(scripts).length} scripts, ${(out.length / 1e6).toFixed(2)} MB`);
