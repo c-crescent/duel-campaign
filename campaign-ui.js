@@ -128,7 +128,7 @@ export function campaign(shell) {
   function ladder(era, list, problems) {
     const rows = checkpoints(list), current = list.find((o) => !save.wins[o.id]);
     return h("div.list.ladder", { "data-list": `duel-${era}` }, rows.map(([key, row]) => h("section", { class: row.includes(current) ? "next" : "" },
-      rows.length > 1 ? h("h2", {}, `Checkpoint ${key} · ${YEARS[era][key - 1]}`) : null,
+      rows.length > 1 ? h("h2", {}, YEARS[era][key - 1]) : null,
       h("ul", {}, row.map((o) => offerDuel(o, problems))))));
   }
   function offerDuel(o, problems) {
