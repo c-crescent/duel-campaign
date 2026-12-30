@@ -304,6 +304,12 @@ export function parseSave(data, text) {
     delete s.deck;
     s.decks[0].side ??= []; // and from before the Side Deck
   }
+  // Cards that have changed number since the save was made. A save too damaged for this fails the checks below.
+  for (const [old, id] of Object.entries(data.renumbered)) {
+    if (s?.owned?.[old] !== undefined) { s.owned[id] = (s.owned[id] ?? 0) + s.owned[old]; delete s.owned[old]; }
+    for (const deck of Array.isArray(s?.decks) ? s.decks : []) for (const part of ["main", "extra", "side"])
+      if (Array.isArray(deck?.[part])) deck[part] = deck[part].map((x) => (x === +old ? id : x));
+  }
   const sound = (d) => typeof d?.name === "string" && (d.list === null || typeof d.list === "string")
     && [d.main, d.extra, d.side].every((pile) => Array.isArray(pile) && pile.every((id) => data.cards[id]));
   const ok = s?.version === 1 && Number.isFinite(s.dp) && s.owned && Array.isArray(s.decks) && s.decks.every(sound) && s.decks[s.active]

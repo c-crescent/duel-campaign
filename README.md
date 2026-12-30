@@ -65,6 +65,7 @@ Every pull request is tested by `.github/workflows/test.yml`. Each push to `main
 |---|---|
 | PLAN.md, CHANGELOG.md | Scope, decisions, road map and status; what each version contains |
 | card-pool.csv | The 4,514 TCG cards released before YF01. Every one is in the game |
+| releases.csv | When each set number came out. A card's era in card-pool.csv has to agree with it |
 | catalog.mjs, catalog.json | Which sets hold which cards, at what rarity, and each card's picture |
 | campaign-data.mjs | Content: packs, opponents, decks, rewards. Edit this to add content |
 | build-data.mjs | Checks content; exports cards, scripts, set lists and image links to data.json |
