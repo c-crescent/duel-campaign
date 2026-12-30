@@ -34,7 +34,9 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
   const log = [], seen = new Map(); // `seen`: cards in the opponent's hand that an effect has shown us
 
   const board = h("div.board"), hand = h("div.hand"), rivalHand = h("div.rival-hand"), info = h("section.info", { "aria-label": "Card details" });
-  const dock = h("section.dock", { "aria-label": "Your move" }), status = h("p.status", { "aria-live": "polite" }), history = h("ol.log", { "aria-label": "Duel log", tabindex: 0 });
+  // Nothing is written under the player's hand. A question shows over the board (`popup`); a choice made on the
+  // table has its line over the computer's hand (`bar`). `status` says either to screen readers.
+  const status = h("p.status.unseen", { "aria-live": "polite" }), bar = h("div.prompt"), history = h("ol.log", { "aria-label": "Duel log", tabindex: 0 });
   const callout = h("button.callout", { type: "button", hidden: true, onclick: () => skipWait?.() });
   const popup = h("div.ask"); // a question that holds up the game, over the middle of the board
   const banner = h("button.banner", { type: "button", hidden: true, onclick: () => skipWait?.() }); // the phase that begins, in the same place
@@ -43,7 +45,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
   const screen = h("main.duel", {},
     info,
     h("div.table", {}, h("header.top", {}, h("h1", {}, `${you.name} against ${cpu.name}`), h("button.plain", { type: "button", id: "menu", onclick: () => openMenu({ log, surrender, record: duel.record }) }, "Menu")),
-      h("div.arena", {}, seats[0], rivalHand, callout, board, seats[1], phases, popup, banner)), hand, dock, h("aside.story", {}, h("h2.log-title", {}, "Duel log"), history), near, stage.layer);
+      h("div.arena", {}, seats[0], rivalHand, callout, bar, board, seats[1], phases, popup, banner), status), hand, h("aside.story", {}, h("h2.log-title", {}, "Duel log"), history), near, stage.layer);
   root.replaceChildren(screen);
 
   // ---- Drawing -------------------------------------------------------------------------------
@@ -112,9 +114,9 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
     hand.replaceChildren(...a.hand.filter(Boolean).map((c) => cardButton(c)));
     rivalHand.replaceChildren(...b.hand.filter(Boolean).map((c) => (c.code || prompt?.pick?.items.some((x) => x.key === cardKey(c)) ? cardButton(visible(c)) : h("span.slot", { "data-key": cardKey(c) }, h("span.back")))));
     rivalHand.setAttribute("aria-label", `${cpu.name} holds ${plural(b.hand.length, "card")}`); rivalHand.setAttribute("role", "group");
-    drawDock();
+    drawPrompts();
     if (focus) screen.querySelector(`button[data-key="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
-    if (inScreen && !screen.contains(document.activeElement)) (near.querySelector("button") ?? popup.querySelector("button.act") ?? dock.querySelector("button, input") ?? screen.querySelector(".can") ?? phases.querySelector("button:enabled"))?.focus({ preventScroll: true });
+    if (inScreen && !screen.contains(document.activeElement)) (near.querySelector("button") ?? popup.querySelector("button.act, input") ?? bar.querySelector("button") ?? screen.querySelector(".can") ?? phases.querySelector("button:enabled"))?.focus({ preventScroll: true });
   }
 
   // Every phase of the turn, top to bottom. The ones the player can move to now are buttons that work.
@@ -136,43 +138,49 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
   }
 
   const button = (label, act, cls = "", sign = null) => h("button.act", { type: "button", class: cls, onclick: act }, sign ? icon(sign) : null, label);
-  function drawDock() {
-    near.replaceChildren(); near.anchor = null; popup.replaceChildren();
+  function drawPrompts() {
+    const scrolled = popup.querySelector(".strip")?.scrollTop ?? 0;
+    near.replaceChildren(); near.anchor = null; popup.replaceChildren(); bar.replaceChildren();
+    const box = (...parts) => popup.replaceChildren(h("div.box", { role: "dialog", "aria-labelledby": "question" }, ...parts));
     if (stuck) { // the engine has stopped talking to us
       status.textContent = "The duel has stopped responding. You can wait, or end it.";
-      dock.replaceChildren(status, h("div.buttons", {}, button("End this duel", () => leave("stuck"), "main")));
+      box(h("p", { id: "question" }, status.textContent), h("div.buttons", {}, button("End this duel", () => leave("stuck"), "main")));
       return;
     }
-    const rows = [], buttons = [], beside = [];
-    let anchor = null;
-    if (openPile) {
-      const side = openPile.controller === me ? view.me : view.opp, list = side[{ [Loc.GRAVE]: "grave", [Loc.REMOVED]: "banished", [Loc.EXTRA]: "extra" }[openPile.location]].filter(Boolean);
-      rows.push(h("div.strip", { role: "group", "aria-label": PILE[openPile.location][1] }, [...list].reverse().map((c) => cardButton(c))));
-    } else if (prompt?.strip) rows.push(h("div.strip", { role: "group", "aria-label": "Choices" }, prompt.strip.map((c) => cardButton(c))));
-    if (prompt?.extra) rows.push(prompt.extra);
-    status.textContent = openPile && !prompt?.pick ? `${openPile.controller === me ? "Your" : `${cpu.name}'s`} ${PILE[openPile.location][1]}` : prompt?.message() ?? "";
-    status.classList.toggle("unseen", !openPile && Boolean(prompt?.plain)); // the screen already shows it, so it is only for screen readers
+    const side = openPile && (openPile.controller === me ? view.me : view.opp);
+    const pile = side && side[{ [Loc.GRAVE]: "grave", [Loc.REMOVED]: "banished", [Loc.EXTRA]: "extra" }[openPile.location]].filter(Boolean).reverse();
+    const laid = pile ?? prompt?.strip, p = prompt?.pick; // cards to show in the popup
+    const message = openPile ? `${openPile.controller === me ? "Your" : `${cpu.name}'s`} ${PILE[openPile.location][1]}` : prompt?.message() ?? "";
+    status.textContent = message;
     const acts = menu ? null : prompt?.actions?.get(selected); // a dropped card shows its choices where it was dropped
-    const others = (prompt?.buttons ?? []).map((b) => button(b.label, b.act, b.main ? "main" : "")), p = prompt?.pick;
+    const others = (prompt?.buttons ?? []).map((b) => button(b.label, b.act, b.main ? "main" : "")), beside = [];
+    let anchor = null, rest = others; // `rest`: the buttons that don't sit beside a card
     if (acts) {
       anchor = selected;
       beside.push(...acts.map((a, i) => button(a.label, a.act, i ? "" : "main", a.icon)), h("button.act.cancel", { type: "button", "aria-label": "Back", onclick: unselect }, icon("cancel")));
+      if (!prompt.popup) rest = [];
     } else if (p?.chosen.size && (p.instant || p.valid([...p.chosen].map((k) => p.items.findIndex((x) => x.key === k))))) {
       anchor = [...p.chosen].at(-1); // the last card picked
       if (!p.instant) beside.push(button(p.confirm ?? "Confirm", () => p.done([...p.chosen]), "main"));
       beside.push(...others);
-    } else if (!prompt?.popup) buttons.push(...others);
-    if (prompt?.popup && !prompt.hidden && !prompt.choosing) {
-      popup.replaceChildren(h("div.box", { role: "dialog", "aria-labelledby": "question" }, h("p", { id: "question" }, prompt.message()),
-        prompt.cards.length ? h("div.asked", {}, prompt.cards.map(askedCard)) : null, h("div.buttons", {}, others),
-        h("button.plain.look", { type: "button", onclick: () => peek(true) }, "Look at the board")));
-      status.classList.add("unseen"); // the popup shows it
-    } else if (prompt?.popup) {
-      if (prompt.choosing) buttons.push(...others.slice(1)); // all but "Respond"
-      buttons.push(button("Show the question", () => peek(false), prompt.choosing ? "show" : "main show"));
+      rest = [];
     }
-    if (openPile) buttons.push(button("Close pile", () => { openPile = null; draw(); }));
-    dock.replaceChildren(status, ...rows, h("div.buttons", {}, buttons));
+    // The popup is for what can't be done on the table: questions, lists of cards, and a pile being looked through.
+    const asking = prompt && !prompt.hidden && !prompt.plain && !prompt.choosing && (prompt.popup || !prompt.pick);
+    const modal = openPile || asking || Boolean(prompt?.strip && !prompt.hidden);
+    if (prompt?.popup && prompt.choosing) rest = others.slice(1); // all but "Respond"
+    if (prompt?.popup && (prompt.choosing || prompt.hidden)) rest = [...rest, button("Show the question", () => peek(false), prompt.choosing ? "show" : "main show")];
+    else if (prompt?.hidden) rest = [button("Show the question", () => peek(false), "main show")];
+    if (modal) {
+      box(h("p", { id: "question" }, message),
+        prompt?.popup && asking && prompt.cards.length ? h("div.asked", {}, prompt.cards.map(askedCard)) : null,
+        laid ? h("div.strip", { role: "group", "aria-label": openPile ? PILE[openPile.location][1] : "Choices" }, laid.map((c) => cardButton(c))) : null,
+        openPile ? null : prompt.extra,
+        h("div.buttons", {}, openPile ? button("Close pile", () => { openPile = null; draw(); }, "main") : rest),
+        openPile ? null : h("button.plain.look", { type: "button", onclick: () => peek(true) }, "Look at the board"));
+      const strip = popup.querySelector(".strip");
+      if (strip) strip.scrollTop = scrolled;
+    } else if (prompt && !prompt.plain && (message || rest.length)) bar.replaceChildren(h("p", {}, message), ...rest);
     if (anchor && beside.length) { near.anchor = anchor; near.replaceChildren(...beside); placeNear(); }
   }
   // A card the question is about. Choosing it only shows its details, so that reading it can't activate it.
@@ -185,7 +193,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
     prompt.hidden = hidden;
     if (!hidden && prompt.choosing) { prompt.choosing = false; prompt.strip = null; selected = openPile = null; }
     draw();
-    screen.querySelector(hidden ? ".dock .show" : ".ask .look")?.focus({ preventScroll: true });
+    screen.querySelector(hidden ? ".prompt .show" : ".ask .look")?.focus({ preventScroll: true });
   }
   // The player will respond: the popup makes way, and they choose one of the lit cards. Cards that are
   // neither on the field nor in the hand are laid out to be chosen.
@@ -197,13 +205,13 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
     draw();
     (near.querySelector("button") ?? screen.querySelector("button.card.answers"))?.focus({ preventScroll: true });
   }
-  const cardAt = (key) => dock.querySelector(`.card[data-key="${key}"]`) ?? screen.querySelector(`.card[data-key="${key}"]`);
+  const cardAt = (key) => popup.querySelector(`.card[data-key="${key}"]`) ?? screen.querySelector(`.card[data-key="${key}"]`);
   // Beside the card, on the side away from the middle of the board, so the other cards stay free to choose.
   function placeNear() {
     const el = near.anchor && cardAt(near.anchor);
     if (!el) return;
     const q = (el.querySelector(".face, .back") ?? el).getBoundingClientRect(), tall = near.offsetHeight, wide = near.offsetWidth, [controller, location] = near.anchor.split("-").map(Number);
-    const over = dock.contains(el) || (location === Loc.HAND ? controller === me : controller !== me), top = over ? q.top - tall - 8 : q.bottom + 8;
+    const over = popup.contains(el) || (location === Loc.HAND ? controller === me : controller !== me), top = over ? q.top - tall - 8 : q.bottom + 8;
     const side = phases.getBoundingClientRect(), y = Math.max(8, Math.min(top, innerHeight - tall - 8)), room = y < side.bottom && y + tall > side.top && q.x < side.left ? side.left + 2 : innerWidth; // never over the phases
     near.style.left = `${Math.max(8, Math.min(q.x + q.width / 2 - wide / 2, room - wide - 8))}px`;
     near.style.top = `${y}px`;
@@ -288,7 +296,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
     if (menu && !menu.contains(e.target)) { // leave the page's elements alone, so that this press can still become a click
       closeMenu(); dropGhost(); selected = null;
       for (const el of screen.querySelectorAll(".card.selected")) el.classList.remove("selected");
-      if (!dock.contains(e.target) && !near.contains(e.target)) drawDock();
+      if (!popup.contains(e.target) && !bar.contains(e.target) && !near.contains(e.target)) drawPrompts();
     }
     const el = e.target.closest?.(".card.drags");
     if (el && !drag && e.button === 0 && e.isPrimary) drag = { el, key: el.dataset.key, id: e.pointerId, x: e.clientX, y: e.clientY, slack: e.pointerType === "mouse" ? 5 : 9 };
@@ -561,7 +569,8 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
         }
         case M.CHAINING: source = nameOf(m); say(`${verb(m.triggering_controller, "activate", "activates")} ${nameOf(m)}`); await cue(data.cards[m.code].type & SPELL ? "spell" : data.cards[m.code].type & TRAP ? "trap" : "effect", spot(m)); await announce(lastEvent, m.code, m.triggering_controller === me ? 650 : 1200); break;
         case M.CHAIN_NEGATED: case M.CHAIN_DISABLED: say("The effect is negated"); await announce(lastEvent, 0, 700); break;
-        case M.ATTACK: say(`${nameOf(lookup(m.card))} attacks ${m.target ? nameOf(lookup(m.target)) : m.card.controller === me ? `${cpu.name} directly` : "you directly"}`); await cue("attack", spot(m.card), { to: m.target ? placeOf(spot(m.target)) : middleOf(m.card.controller === me ? rivalHand : hand) }) // a direct attack goes for the hand || await wait(520); break;
+        // A direct attack goes for the hand.
+        case M.ATTACK: say(`${nameOf(lookup(m.card))} attacks ${m.target ? nameOf(lookup(m.target)) : m.card.controller === me ? `${cpu.name} directly` : "you directly"}`); await cue("attack", spot(m.card), { to: m.target ? placeOf(spot(m.target)) : middleOf(m.card.controller === me ? rivalHand : hand) }) || await wait(520); break;
         case M.DAMAGE: case M.PAY_LPCOST: say(m.type === M.DAMAGE ? `${verb(m.player, "take", "takes")} ${m.amount} damage` : `${verb(m.player, "pay", "pays")} ${m.amount} life points`, "damage"); lifeChange(m.player, -m.amount); await wait(600); break;
         case M.RECOVER: say(`${verb(m.player, "gain", "gains")} ${m.amount} life points`); lifeChange(m.player, m.amount); await wait(500); break;
         case M.TOSS_COIN: say(`Coin toss: ${m.results.map((x) => (x ? "heads" : "tails")).join(", ")}`); await announce(lastEvent, 0, 900); break;
@@ -586,7 +595,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu }) {
   const listening = new AbortController();
   const surrender = () => leave("quit");
   showInfo(null);
-  const duel = hostDuel({ data, decks, human: me, skill: cpu.skill, ask, onEvents, onStuck: (value) => { stuck = value; if (value) drawDock(); else draw(); } });
+  const duel = hostDuel({ data, decks, human: me, skill: cpu.skill, ask, onEvents, onStuck: (value) => { stuck = value; if (value) drawPrompts(); else draw(); } });
   const keys = (e) => {
     if (e.key === "Escape" && !document.querySelector("dialog[open]") && (drag?.moving || selected || openPile)) { cancelDrag(); unselect(); }
   };
