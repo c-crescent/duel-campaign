@@ -40,6 +40,23 @@ function banChoice(data, save, deck, id, onpick) {
 const faults = (data, save, deck) => [...C.deckProblems(data, save, deck), ...C.listBreaks(data, C.deckList(data, save, deck), deck).map((b) =>
   `${data.cards[b.id].name}: ${b.limit ? `the list allows ${b.limit}` : "forbidden"}, take out ${b.remove}`)];
 
+// A deck's name, which opens the box to change it; `done` redraws the screen once it has.
+const nameButton = (id, save, i, done) => h("button.rename-name", { type: "button", id, title: "Rename this deck", onclick: () => renameDialog(save, i, done) }, save.decks[i].name);
+function renameDialog(save, i, done) {
+  const error = h("p.warn", { role: "alert", id: "deck-name-error" });
+  const name = h("input", { type: "text", id: "deck-name", maxlength: C.NAME_MAX, value: save.decks[i].name, autocomplete: "off", "aria-describedby": "deck-name-error",
+    oninput: () => { error.textContent = ""; name.removeAttribute("aria-invalid"); } });
+  const d = dialog("Rename deck", h("form.quantity", { novalidate: true, onsubmit: (e) => {
+    e.preventDefault();
+    if (C.renameDeck(save, i, name.value)) { d.close(); done(); return; }
+    error.textContent = name.value.trim() ? "Another deck has that name." : "Type a name for the deck.";
+    name.setAttribute("aria-invalid", "true");
+    name.focus();
+  } }, h("label", { for: "deck-name" }, "Deck name"), name, error,
+  h("div.buttons", {}, h("button.act.main", { type: "submit" }, "Rename"), button("Cancel", () => d.close()))));
+  name.select();
+}
+
 // The list of decks: add, copy, rename and delete them, give each a ban list, and pick the one to duel with.
 // `ui` is what campaign-ui.js lends, and `edit(i)` opens a deck in the editor.
 export function deckShelf(ui) {
@@ -47,32 +64,18 @@ export function deckShelf(ui) {
   return function shelf(focus = null) {
     const save = ui.save(), full = save.decks.length >= C.DECKS_MAX;
     const redraw = (to) => { ui.remember(); shelf(to); };
-    const rename = (i) => {
-      const error = h("p.warn", { role: "alert", id: "deck-name-error" });
-      const name = h("input", { type: "text", id: "deck-name", maxlength: C.NAME_MAX, value: save.decks[i].name, autocomplete: "off", "aria-describedby": "deck-name-error",
-        oninput: () => { error.textContent = ""; name.removeAttribute("aria-invalid"); } });
-      const d = dialog("Rename deck", h("form.quantity", { novalidate: true, onsubmit: (e) => {
-        e.preventDefault();
-        if (C.renameDeck(save, i, name.value)) { d.close(); redraw(`rename-${i}`); return; }
-        error.textContent = name.value.trim() ? "Another deck has that name." : "Type a name for the deck.";
-        name.setAttribute("aria-invalid", "true");
-        name.focus();
-      } }, h("label", { for: "deck-name" }, "Deck name"), name, error,
-      h("div.buttons", {}, h("button.act.main", { type: "submit" }, "Rename"), button("Cancel", () => d.close()))));
-      name.select();
-    };
     const row = (deck, i) => {
       const mine = i === save.active, wrong = faults(data, save, deck);
       const act = (key, text, onclick, label, cls = "", disabled = false) => h("button.act", { type: "button", id: `${key}-${i}`, class: cls, disabled, "aria-label": label, onclick }, text);
       return h("li.deck-row", { class: mine ? "mine" : "", "data-deck": deck.name },
-        h("div.words", {}, h("h2", {}, deck.name),
+        h("div.words", {}, h("h2", {}, nameButton(`name-${i}`, save, i, () => redraw(`name-${i}`))),
           h("p.quiet", {}, `${deck.main.length} Main, ${deck.side.length} Side, ${deck.extra.length} Extra`),
           h("p", { class: wrong.length ? "warn" : "ready" }, wrong.length ? `${wrong[0]}${wrong.length > 1 ? `, and ${wrong.length - 1} more` : ""}` : "✓ Ready")),
         banChoice(data, save, deck, `list-${i}`, () => redraw()),
         h("div.buttons", {},
           mine ? h("p.using", { id: `use-${i}`, tabindex: -1 }, "✓ Used to duel") : act("use", "Use to duel", () => { save.active = i; redraw(`use-${i}`); }, `Use to duel: ${deck.name}`),
           act("edit", "Edit", () => ui.edit(i), `Edit ${deck.name}`, "main"),
-          act("rename", "Rename", () => rename(i), `Rename ${deck.name}`),
+          act("rename", "Rename", () => renameDialog(save, i, () => redraw(`rename-${i}`)), `Rename ${deck.name}`),
           act("copy", "Copy", () => { const at = C.addDeck(save, i); redraw(`edit-${at}`); }, `Copy ${deck.name}`, "", full),
           act("delete", "Delete", () => confirmDialog({ title: `Delete ${deck.name}?`, text: "The deck is gone for good. Its cards stay in your collection.",
             yes: "Delete", no: "Keep it", cls: "danger", act: () => { C.deleteDeck(save, i); redraw("new-deck"); } }), `Delete ${deck.name}`, "", save.decks.length < 2)));
@@ -181,7 +184,8 @@ export function deckEditor(ui) {
     const banList = banChoice(data, save, deck, "ban-list", () => { ui.remember(); editor(editing, null, chosen); });
     const problems = faults(data, save, deck);
     const places = [...document.querySelectorAll(".builder [data-list]")].map((l) => [l.dataset.list, l.scrollTop]);
-    ui.show({ key: "deck-edit", title: `Deck: ${deck.name}`, full: true, close: ui.leave, body: [
+    const rename = nameButton("deck-title", save, editing, () => { ui.remember(); redraw(chosen, "deck-title"); });
+    ui.show({ key: "deck-edit", title: `Deck: ${deck.name}`, heading: ["Deck: ", rename], full: true, close: ui.leave, body: [
       ui.warning(),
       h("div.ban-row", {}, banList, problems.length ? h("ul.warn", { role: "alert" }, problems.map((p) => h("li", {}, p))) : null),
       h("div.builder", {}, box,
