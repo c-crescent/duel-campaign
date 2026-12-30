@@ -11,7 +11,7 @@ const extras = all.filter((id) => C.isExtra(data, id)), mains = all.filter((id) 
 async function play({ starter, opponent, rival, i, era, decks: given }) {
   let decks, seed = i, mySide = 0;
   if (starter) {
-    const o = rival ? { deck: C.newSave(data, rival).deck } : data.opponents.find((x) => x.id === opponent), mine = C.newSave(data, starter).deck;
+    const o = rival ? { deck: C.activeDeck(C.newSave(data, rival)) } : data.opponents.find((x) => x.id === opponent), mine = C.activeDeck(C.newSave(data, starter));
     mySide = i % 2 ? 0 : 1; seed = 1000 + i;
     decks = mySide ? [o.deck, mine] : [mine, o.deck];
   } else if (given) {

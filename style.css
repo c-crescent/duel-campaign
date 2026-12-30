@@ -195,6 +195,19 @@ input[type=search]::-webkit-search-cancel-button { appearance: none; width: 14px
 .ban-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
 .ban-row .dropdown { flex: 0 1 240px; min-height: 36px; padding-block: 2px; font-size: 15px; }
 .ban-row ul.warn { display: flex; flex: 1 1 300px; flex-wrap: wrap; gap: 0 16px; margin: 0; max-height: 3.2em; overflow-y: auto; font-size: 14px; }
+/* The list of decks: what each holds, its ban list, and what can be done with it. */
+ul.decks { display: flex; flex-direction: column; gap: 8px; }
+.deck-row { display: grid; flex: none; grid-template-columns: minmax(0, 1fr) minmax(0, 270px); align-items: center; gap: 8px 16px; padding: 10px 14px; background: var(--felt); border-left: 3px solid var(--line); }
+.deck-row.mine { border-left-color: var(--go); background: #16d3a014; }
+.deck-row .words { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
+.deck-row h2 { font: 700 19px/1.2 var(--display); text-transform: uppercase; letter-spacing: .03em; }
+.panel .deck-row h2 { color: var(--ink); }
+.deck-row .buttons { grid-column: 1 / -1; gap: 8px; }
+.deck-row .dropdown { font-size: 15px; }
+.ready, .using { color: var(--go); font-weight: 700; }
+.using { display: flex; align-items: center; min-height: 44px; }
+.duel-deck { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.duel-deck .select { display: flex; flex: 0 1 260px; }
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; } .filters input { flex: 1; }
 .cards.list { display: grid; grid-template-columns: repeat(auto-fill, 84px); grid-auto-rows: max-content; align-content: start; justify-content: start; padding: 4px; }
 .cards li { display: grid; justify-items: center; align-content: start; gap: 3px; }
@@ -447,6 +460,8 @@ dialog .log { max-height: 34dvh; }
   .between { gap: 4px; padding-block: 6px; } .between h1 { font-size: 18px; } .between header p, .between > footer p { font-size: 13px; line-height: 1.2; }
   .between footer .act { min-height: 34px; padding-block: 2px; font-size: 14px; } .siding h2 { font-size: 13px; padding-bottom: 2px; }
   .siding .cards.list { --w: 48px; grid-template-columns: repeat(auto-fill, 48px); }
+  .deck-row { grid-template-columns: minmax(0, 1fr) minmax(0, 250px); padding: 6px 10px; gap: 6px 12px; } .deck-row h2 { font-size: 15px; } .deck-row .words { font-size: 13px; line-height: 1.2; }
+  .deck-row :is(.act, .dropdown), .using, .duel-deck .dropdown, #new-deck { min-height: 34px; padding-block: 2px; font-size: 14px; }
   .bar { padding-top: 6px; } .bar :is(.dropdown, .act) { min-height: 36px; padding-block: 2px; font-size: 15px; }
 }
 /* In a short window the storage's filters stay folded behind a button and open over the cards. */
