@@ -49,7 +49,7 @@ All 4,515 cards are in data.json and can be duelled with: 1,628 from era 1, 1,21
 - Nothing is written under the player's hand (30 December 2026), which replaces the line that was kept there for a choice. Questions, lists of cards, piles being looked through and the offer to end a stuck duel are popups over the board. A choice made on the table has its line, with Cancel or Done, over the computer's hand.
 - The computer's cards face it (30 December 2026): on the board, in its piles and in its hand they are turned 180 degrees, not mirrored. ATK, DEF and counters stay upright. A direct attack is animated towards the defender's hand, not their life points.
 - A choice between attack and defense is shown as the card itself (30 December 2026): upright for attack, sideways for defense, on its back when face-down. That covers the position question, Summon and Set for a monster, and switching position.
-- Animations (29 December 2026): draw, Set, Normal Summon, Special Summon, Spell, Trap, destroyed, banished, returned to hand or deck, flipped face-up, changed position.
+- Animations (29 December 2026): draw, Set, Normal Summon, Special Summon, Spell, Trap, destroyed, banished, returned to hand or deck, flipped face-up, changed position. Tribute and discard (30 December 2026).
 - Lost life points (the owner, 30 December 2026): the minus amount shows at the target, a hand or a monster, and together with the destroyed animation when a monster is destroyed. Claude's choices: the target is the damaged player's monster in the battle or the one being destroyed, otherwise their hand (direct attacks, effects and costs). Gained life points still show at the life total.
 - Menus and theme (29 December 2026): sleek and minimal, after the owner's reference picture (slate, pale steel, a teal accent, cut corners). The main menu is Campaign, Free Duel and Settings. Campaign and Free Duel use the same layout, named by the title in the strip across the top, with Back at the right end of the same strip (the owner moved both there from the bottom, 30 December 2026); Campaign holds Duel, Deck Construction, Shop and Collection. A menu's screens slide in from the left and the menu stays on the right. Only lists scroll.
 
@@ -230,7 +230,7 @@ The GX and 5D's era bosses (The Headmaster and The Night Printer) get matches to
 - Find the cause of the crash seen in 1 of 20,000 random duels.
 - A playthrough by the owner, then tune difficulty and rewards, keeping about 300 wins to own every card.
 
-Left for later: more animations (attack, Tribute, discard).
+Left for later: more animations (attack).
 
 ### Measured, 30 December 2026
 Every opponent at full skill, with the CPU of 0.3 on both sides. "Starters" is how often the opponent beats an unchanged starter deck (300 duels each); a person should do better than the CPU does.
@@ -246,6 +246,14 @@ The Founder's real deck is weaker in the CPU's hands than some decks before it (
 `node versus.mjs 400` plays the 0.4 CPU against the 0.3 CPU with the same deck on both sides, each shuffle twice with the seats swapped. Over 18,400 duels, one row per starter and opponent deck, the new CPU won 54.5% against the old one at full skill (50% would be no change), and about 65% against it at skill 0.3, where the first opponents were.
 
 Most of the gain is in choosing attacks. Tried and dropped, because they made no difference or lost: other limits on how many cards to Set, other rules for Tribute Summons, attacking Set monsters only with stronger monsters, and Setting every Spell.
+
+### Planning a turn, 30 December 2026
+The CPU now tries lines of play before moving in its Main Phase (planner.js). It builds a trial duel from what it can see, with harmless stand-ins for hidden cards and its own deck in no particular order, plays up to 70 lines there out to the end of the turn, and leaves its usual choice only for a line that ends clearly better. This finds orders of Summons, and Synchro lines such as taking a monster with Mind Control to use as material. It does not plan the next turn, and does not choose Synchro materials or Tributes differently.
+
+- `node versus.mjs 100`: it won 56.5% of 5,100 duels against the CPU without it, same deck on both sides (55% with Duel Monsters opponents' decks, 60% with GX and 5D's, 52% with starters and bosses).
+- Against the other 14 opponents of its era, both sides with the same CPU (560 duels each): Magpie 44% to 49%, Mister Thorne 43% to 50%, Jackdaw 33% to 33%. Jackdaw's weakness is not one of planning a turn.
+- Tried and dropped, none measurably different over 1,600 duels each: a larger or smaller margin for leaving the usual choice, 200 lines, more caution against Set cards, a higher value for cards held, ending the phase when that looks best, and leaving Spells to the usual choice.
+- In Chromium a Main Phase choice took about 40 ms on average and 250 ms at most. `npm test` takes about twice as long, and plays most of its duels without looking ahead.
 
 ### Order
 1. Matches and side decking.
@@ -300,7 +308,7 @@ Booster dates are North American, from [Yu-Gi-Oh! Card Guide](https://www.yugioh
 
 The 2010 World Champion's deck is left out: it was a Frog deck that wins on its first turn, which is no fun to face.
 
-The lists are in the game. Two Fusion Monsters of the 2006 list are left out because they are not. Each was measured with the CPU playing it, because the CPU doesn't plan past the current turn. A boss that plays weaker than the opponents before it gets another list of its time.
+The lists are in the game. Two Fusion Monsters of the 2006 list are left out because they are not. Each was measured with the CPU playing it, because the CPU then didn't plan past its next move. A boss that plays weaker than the opponents before it gets another list of its time.
 
 ### Measured, 30 December 2026
 The CPU on both sides, 40 duels for each pair of opponents of an era and 30 against each starter. "Field" is how often the opponent beats the rest of its era. The bosses:
@@ -343,7 +351,7 @@ In the data, each opponent has `era` (1 to 3) and `checkpoint` (1 to 3).
 | # | Workstream | State | Next step |
 |---|---|---|---|
 | A | Engine and rules | Working for all 4,515 cards. The hangs seen in random duels all came from Last Turn used during a Battle Phase, so our copy of the card can't be used then. The crash seen in 1 random duel in 20,000 was two copy cards asking each other without end (Double Spell with Double Spell, Trap of Darkness with Fake Feather), which overflowed the engine's 64 KB stack; our copies can't do that. 40,000 random duels then ran with no crash | None |
-| B | CPU player | Working at one strength, full skill, for every opponent. Judges cards by role, plans attacks, and Fusion, Ritual and Synchro Summons | No plan beyond the current turn: it can't set up combos. Check roles of cards that opponent decks use |
+| B | CPU player | Working at one strength, full skill, for every opponent. Judges cards by role, plans attacks, and tries out lines of play before moving in its Main Phase | Looks ahead within a turn (planner.js), not to the next one. Jackdaw stays weak. Check roles of cards that opponent decks use |
 | C | Campaign logic | Working: saves, packs, special packs, unlocks, rewards, shop, deck checks | Balance with real play (see Risks) |
 | D | Content, era 1 | Cards and campaign in: 14 boosters, 6 starters, 15 opponents in three checkpoints | The owner plays it through |
 | E | Interface | Deck choice, duel, result and the campaign screens (opponents, shop, collection, deck editor, save files) | 0.4: the owner plays it through |
@@ -360,7 +368,7 @@ Each can be a separate chat in this project. Start it with: "Read PLAN.md and RE
 - Dragging gives the same answers as clicking. `dropsFor()` in duel-ui.js says where a card can go, and `planned()` answers the engine's follow-up questions (zone, Tribute, target) from where it was dropped.
 - In a window shorter than 500px (a phone on its side) the computer's hand is cut to a strip, so the board and your hand fit without scrolling. Below 900px wide, or that short, card details are a panel opened by a tap. The log is in the menu on windows narrower than 1180 pixels.
 - Where a viewer blocks workers, duel-host.js runs the engine on the page instead, without protection against a freeze. Where WebAssembly is blocked too, the result screen says to open the game in a browser.
-- Animations live in motion.js: `onEvents` in duel-ui.js names a cue, and `RECIPES` says how it looks. Add one there; Tribute, discard and life points already have cues without a recipe.
+- Animations live in motion.js: `onEvents` in duel-ui.js names a cue, and `RECIPES` says how it looks. Add one there; life points already have cues without a recipe.
 - Reuse `automatic()` from bot.js for zone choice and sorting. Prompts needing real UI: idle, battle, chain, card, tribute, sum, unselect, yes/no, option, position, declare Type, declare card name.
 - Do not prompt on every possible chain: pass silently when `spe_count` is 0 and the choice is not forced. A setting turns every prompt on.
 - Engine prompts and events name every card, hidden ones included. duel-ui.js passes them through `visible()`; keep doing that for anything new.

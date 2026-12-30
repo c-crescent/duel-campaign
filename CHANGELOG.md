@@ -1,6 +1,7 @@
 # Changelog
 
 ## Not yet released
+- A Tributed monster rises into light, and a discarded card is pulled from the hand and tossed onto the Graveyard.
 - Monsters that can be Special Summoned from your Deck now can be: your Deck opens to show them. This was so for the Familiar-Possessed monsters, Metalzoa and Red-Eyes Black Metal Dragon, which only the computer could use.
 - Painful Choice and cards like it show you the cards you are choosing from, not their backs.
 - The computer no longer freezes the duel over an effect such as Stardust Shimmer, when there are dozens of cards to choose from.

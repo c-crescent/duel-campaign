@@ -70,21 +70,30 @@ export function replayDuel({ data, record, onEvents }) {
   return createDuel({ ...record, data, ask: [ask, ask], onEvents }).then((d) => { duel = d; return d.run(); });
 }
 
+// A second engine for trying moves out, apart from the one running the real duel. Loading the card scripts is most of the
+// cost of starting a duel, so where the engine's memory can be reached, one loaded duel is copied and put back for each try.
+export async function createSimulator(data) {
+  let memory = null;
+  const real = WebAssembly.instantiate;
+  WebAssembly.instantiate = (bytes, imports, ...rest) => {
+    memory ??= Object.values(imports ?? {}).flatMap((m) => Object.values(m)).find((x) => x instanceof WebAssembly.Memory) ?? null;
+    return real.call(WebAssembly, bytes, imports, ...rest);
+  };
+  let core;
+  try { core = await createCore({ sync: true }); } finally { WebAssembly.instantiate = real; }
+  return { core, data, memory, problems: [], key: "", handle: null, empty: null };
+}
+
 const FLAGS = Q.CODE | Q.POSITION | Q.ATTACK | Q.DEFENSE | Q.IS_PUBLIC | Q.COUNTERS;
 let corePromise;
 
 // Decks of Duel Monsters cards play by the 2005 rules. Any GX or 5D's card brings the 2008 ones, which have Synchros.
 export const rulesFor = (data, decks) => (decks.some((d) => [...d.main, ...d.extra].some((id) => data.cards[id].era > 1)) ? "MODE_MR1" : "MODE_GOAT");
 
-// `rules`: MODE_GOAT (2005), MODE_MR1 (2008, adds Synchros) or MODE_MR2 (2011). Left out, the decks decide.
-// `setup` puts cards on the table before the first turn, for tests: { team, code, location, sequence, position }.
-// The result's `winner` is 0, 1, 2 for a draw, or null if the duel broke off. `stopped` names the limit that ended it.
-export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = Date.now(), rules = rulesFor(data, decks), limits = LIMITS, setup = [] }) {
-  const core = await (corePromise ??= createCore({ sync: true }));
-  const rand = rng(seed), problems = [], record = { seed, rules, limits, decks, setup, answers: [] };
-  const team = { startingLP: 8000, startingDrawCount: 5, drawCountPerTurn: 1 };
+// Loads a duel with no cards in it yet.
+function newDuel(core, data, { rules, rand, team, problems }) {
   const handle = core.createDuel({
-    flags: OcgDuelMode[rules], team1: team, team2: team,
+    flags: OcgDuelMode[rules], team1: team[0], team2: team[1],
     seed: [0, 0, 0, 0].map(() => BigInt(Math.floor(rand() * 2 ** 32)) + 1n),
     cardReader: (code) => {
       const record = data.cards[code] ?? data.refs[code];
@@ -97,15 +106,66 @@ export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = 
   });
   if (!handle) throw new Error("The duel engine could not start");
   for (const f of ["constant.lua", "utility.lua"]) core.loadScript(handle, f, data.scripts[f]);
-  decks.forEach((deck, t) => {
-    const put = (code, location) => core.duelNewCard(handle, {
-      team: t, controller: t, duelist: 0, code, location, sequence: 2, position: Pos.FACEDOWN_DEFENSE });
-    shuffle(deck.main, rand).forEach((c) => put(c, Loc.DECK)); // the engine does not shuffle opening decks
-    deck.extra.forEach((c) => put(c, Loc.EXTRA));
+  return handle;
+}
+
+// Only the part of the engine's memory in use is copied. What it takes later is beyond that, and is simply reused.
+function copy(memory) {
+  const all = new Uint32Array(memory.buffer);
+  let end = all.length;
+  while (end && !all[end - 1]) end--;
+  return new Uint8Array(memory.buffer, 0, end * 4).slice();
+}
+const putBack = (memory, saved) => new Uint8Array(memory.buffer).set(saved);
+
+// A duel to try moves in: both life totals, and cards where they are given, with nothing drawn. Player 0 moves first.
+// Returns a function that starts it afresh each time it is called. A simulator runs one such duel at a time.
+export function simulation(simulator, { rules, lp, cards }) {
+  const { core, data, memory, problems } = simulator;
+  const team = lp.map((startingLP) => ({ startingLP, startingDrawCount: 0, drawCountPerTurn: 0 }));
+  const load = () => newDuel(core, data, { rules, rand: rng(1), team, problems });
+  const fill = (handle) => cards.forEach((c) => core.duelNewCard(handle, { team: c.controller, controller: c.controller, duelist: 0, code: c.code, location: c.location, sequence: c.sequence, position: c.position }));
+  let ready = null; // the duel with its cards, so that only the first trial pays for loading their scripts
+  if (memory) {
+    const key = `${rules} ${lp}`;
+    if (simulator.key) putBack(memory, simulator.empty);
+    if (simulator.key !== key) {
+      if (simulator.key) core.destroyDuel(simulator.handle);
+      simulator.key = "";
+      simulator.handle = load();
+      simulator.empty = copy(memory);
+      simulator.key = key;
+    }
+    fill(simulator.handle);
+    ready = copy(memory);
+  }
+  return (ask, onEvents) => {
+    problems.length = 0;
+    let handle = simulator.handle;
+    if (ready) putBack(memory, ready);
+    else fill((handle = load()));
+    return createDuel({ data, ask, onEvents, rules, limits: { turns: 1, stepsPerTurn: 300 },
+      board: { core, lp, handle, problems, keep: Boolean(ready) } });
+  };
+}
+
+// `rules`: MODE_GOAT (2005), MODE_MR1 (2008, adds Synchros) or MODE_MR2 (2011). Left out, the decks decide.
+// `setup` puts cards on the table before the first turn, for tests: { team, code, location, sequence, position }.
+// The result's `winner` is 0, 1, 2 for a draw, or null if the duel broke off. `stopped` names the limit that ended it.
+export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = Date.now(), rules = rulesFor(data, decks), limits = LIMITS, setup = [], board }) {
+  const core = board?.core ?? await (corePromise ??= createCore({ sync: true }));
+  const rand = rng(seed), problems = board?.problems ?? [], record = { seed, rules, limits, decks, setup, answers: [] };
+  const team = { startingLP: 8000, startingDrawCount: 5, drawCountPerTurn: 1 };
+  const handle = board?.handle ?? newDuel(core, data, { rules, rand, team: [team, team], problems });
+  const put = (code, controller, location, sequence, position) =>
+    core.duelNewCard(handle, { team: controller, controller, duelist: 0, code, location, sequence, position });
+  decks?.forEach((deck, t) => {
+    shuffle(deck.main, rand).forEach((c) => put(c, t, Loc.DECK, 2, Pos.FACEDOWN_DEFENSE)); // the engine does not shuffle opening decks
+    deck.extra.forEach((c) => put(c, t, Loc.EXTRA, 2, Pos.FACEDOWN_DEFENSE));
   });
   for (const c of setup) core.duelNewCard(handle, { duelist: 0, controller: c.team, ...c });
 
-  const state = { lp: [8000, 8000], turn: 0, turnPlayer: 0, phase: 0, lastActor: -1, source: 0 }, chain = []; // source: the card whose effect is being used, if any
+  const state = { rules, lp: [...(board?.lp ?? [8000, 8000])], turn: 0, turnPlayer: 0, phase: 0, lastActor: -1, source: 0 }, chain = []; // source: the card whose effect is being used, if any
   let stopped = false;
 
   // What player p is allowed to know. Hidden cards carry no code.
@@ -122,6 +182,8 @@ export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = 
       lp: state.lp[who], hand: list(who, Loc.HAND), monsters: list(who, Loc.MZONE).slice(0, 5),
       spells: list(who, Loc.SZONE).slice(0, 6), grave: list(who, Loc.GRAVE), banished: list(who, Loc.REMOVED),
       deck: core.duelQueryCount(handle, who, Loc.DECK),
+      // A player knows which cards are left in their own deck, but not their order.
+      deckList: who === p ? list(who, Loc.DECK).flatMap((c) => (c ? [c.code] : [])).sort((a, b) => a - b) : [],
       extra: who === p ? list(who, Loc.EXTRA) : [], extraCount: core.duelQueryCount(handle, who, Loc.EXTRA),
     });
     return { ...state, player: p, me: side(p), opp: side(1 - p) };
@@ -176,17 +238,17 @@ export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = 
         else if (++retries > 30) throw new Error(`No valid answer for ${M[question.type]}`);
         const answer = await ask[question.player](question, { hint, view: view(question.player), retries });
         if (stopped) break;
-        record.answers.push(answer);
+        if (!board) record.answers.push(answer);
         onAnswer?.(answer);
         core.duelSetResponse(handle, answer);
         if (!rejected) hint = "";
       }
       return result(null);
     } catch (e) {
-      corePromise = null; // a crash leaves the engine's memory damaged, so the next duel starts a fresh one
+      if (!board) corePromise = null; // a crash leaves the engine's memory damaged, so the next duel starts a fresh one
       throw e;
     } finally {
-      core.destroyDuel(handle);
+      if (!board?.keep) core.destroyDuel(handle);
     }
   }
   // Only call stop() while a question or event is pending; run() then cleans up when that settles.

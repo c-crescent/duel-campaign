@@ -277,7 +277,7 @@ export async function play(job) {
   const cpu = job.kind === "random" ? 1 : [0.1, 0.5, 1][job.seed % 3];
   const lastAnswers = [];
   const ask = [0, 1].map(() => {
-    const bot = makeBot(data, rand), wild = explorer(rand, code);
+    const bot = makeBot(data, rand, { onPlanError: (e) => note(`the CPU stopped looking ahead: ${e.message.split("\n")[0]}`) }), wild = explorer(rand, code);
     return async (m, ctx) => {
       if (job.kind === "card") inspect(m, ctx.view, note);
       let fromBot = null;
