@@ -235,6 +235,9 @@ dialog .log { max-height: 34dvh; }
 .zone.field { --w: calc(var(--z) * .62); }
 .pile .back, .pile .face { --w: calc(var(--z) * .5); } .count { font-size: 13px; line-height: 1; white-space: nowrap; color: var(--soft); }
 .card.defense .face, .card.defense .back { rotate: 90deg; }
+/* The computer's cards face it, as across a table. ATK, DEF and counters stay upright, to be read. */
+:is(.theirs, .rival-hand) :is(.face, .back) { rotate: 180deg; }
+.theirs .card.defense :is(.face, .back) { rotate: 270deg; }
 .stats { position: absolute; bottom: 0; left: 50%; translate: -50% 0; display: flex; gap: 5px; padding: 1px 5px; background: var(--shadow); border-radius: 3px; font-size: clamp(12px, calc(var(--z) * .16), 17px); line-height: 1.15; font-variant-numeric: tabular-nums; }
 .stats b { color: var(--soft); } .stats .on { color: var(--ink); }
 .counters { position: absolute; top: -4px; right: -4px; min-width: 20px; text-align: center; background: var(--shadow); color: var(--go); box-shadow: 0 0 0 1.5px var(--go); border-radius: 10px; font-size: 13px; font-weight: 700; line-height: 20px; }

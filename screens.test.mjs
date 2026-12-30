@@ -286,6 +286,9 @@ test("the notice of what the computer does stays off the board", { timeout: 6000
     const { page, errors } = await open({ viewport });
     await freeDuel(page);
     await page.getByRole("button", { name: "Start the duel" }).click();
+    await page.locator(".hand .face").first().waitFor();
+    const turned = await page.evaluate(() => [".rival-hand .back", ".pile.theirs .back", ".hand .face"].map((s) => getComputedStyle(document.querySelector(s)).rotate));
+    assert.deepEqual(turned, ["180deg", "180deg", "none"], "the computer's cards face it");
     await page.locator(".callout").evaluate((el) => { el.textContent = "CPU activates The Inexperienced Spy"; el.hidden = false; });
     const [notice, board, held] = await Promise.all([".callout", ".board", ".rival-hand"].map((s) => page.locator(s).boundingBox()));
     assert.ok(notice.y + notice.height <= board.y && notice.y > held.y + held.height / 2 && notice.height < 50, JSON.stringify({ notice, board, held }));
