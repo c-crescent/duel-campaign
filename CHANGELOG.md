@@ -13,6 +13,8 @@ The campaign: start with a starter deck, beat eight opponents, open packs and bu
 - The shop and the opponent list have a tab for each era.
 - Deck construction takes the whole window, with Main, Side and Extra Deck tabs, and a storage you can search, filter and sort. The Side Deck holds up to 15 cards, which sit out of duels.
 - In duels, a question whether to respond is a popup in the middle of the board, which you can put away to look around. Each phase is announced there as it begins. A setting turns off the Confirm on chosen targets.
+- The computer's cards on the board and in its hand are upside down, facing it as across a table.
+- A direct attack flies at the defender's hand, not at their life points.
 - A starter deck's card list previews a card under the mouse and opens it in a panel when chosen.
 - Rewards are set so that a player owns every card after about 300 wins.
 - Last Turn can't be used during a Battle Phase, where it froze the duel.
