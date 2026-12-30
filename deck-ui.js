@@ -3,6 +3,19 @@
 import * as C from "./campaign.js";
 import { attributeName, button, dropdown, h, raceName, tabBar } from "./card-ui.js";
 
+// Side by side, the deck is exactly as wide as a whole number of its card columns, and the storage gets the rest.
+const DECK_SHARE = 0.62, DECK_COLUMNS = 10; // of the width beside the chosen card, and the most columns
+function fitColumns(builder, list) {
+  builder.style.removeProperty("--deck");
+  const [box, deck] = builder.children, row = getComputedStyle(builder), cards = getComputedStyle(list);
+  if (deck.offsetTop > box.offsetTop) return; // a narrow window stacks them
+  const card = parseFloat(cards.getPropertyValue("--w")), gap = parseFloat(cards.columnGap);
+  const around = list.offsetWidth - list.clientWidth + parseFloat(cards.paddingLeft) + parseFloat(cards.paddingRight);
+  const share = (builder.clientWidth - box.offsetWidth - 2 * parseFloat(row.columnGap)) * DECK_SHARE;
+  const columns = Math.max(2, Math.min(DECK_COLUMNS, Math.floor((share - around + gap) / (card + gap))));
+  builder.style.setProperty("--deck", `${Math.ceil(columns * (card + gap) - gap + around)}px`);
+}
+
 const PILES = [["main", "Main", C.DECK_MAX], ["side", "Side", C.SIDE_MAX], ["extra", "Extra", C.EXTRA_MAX]];
 
 // `ui` is what campaign-ui.js lends: the data and save, how to draw and read a card, and how to show the panel.
@@ -78,6 +91,9 @@ export function deckEditor(ui) {
           h("div.search-row", {}, h("input", { type: "search", id: "find", "aria-label": "Find a card by name or text", placeholder: "Find by name or text", value: filters.search, oninput: (e) => set("search", e.target.value) }), toggle),
           more, spare))].filter(Boolean) });
     list();
+    const builder = inDeck.closest(".builder");
+    new ResizeObserver(() => builder.isConnected && fitColumns(builder, inDeck)).observe(builder);
+    fitColumns(builder, inDeck);
     // A card is always on show, so its column is never empty.
     chosen ??= counted(deck[tab])[0]?.[0] ?? C.storage(data, save)[0]?.[0] ?? null;
     if (chosen) show(chosen);
