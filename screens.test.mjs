@@ -122,7 +122,7 @@ for (const [name, touch, options] of [["a mouse", false, { viewport: { width: 12
         }
         await drag(monster, zone(4, n));
         const choices = await menu.locator("button").allInnerTexts();
-        assert.ok(choices.length > 1 && await menu.locator(".icon").count() === choices.length && choices.every((t) => /Summon|Set|Activate|^$/.test(t)), choices.join());
+        assert.ok(choices.length > 1 && await menu.locator(".icon, .stance").count() === choices.length && choices.every((t) => /Summon|Set|Activate|^$/.test(t)), choices.join());
         const tribute = choices[0].startsWith("Tribute");
         await menu.locator("button").first().click();
         if (tribute) continue; // the Tribute is asked for next

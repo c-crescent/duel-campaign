@@ -345,6 +345,11 @@ dialog .log { max-height: 34dvh; }
 .drop-menu .act:hover, .drop-menu .act:focus-visible { background: var(--go); border-color: var(--go); color: var(--shadow); }
 .near { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; z-index: 7; max-width: min(330px, calc(100vw - 16px)); } .near:empty { display: none; }
 .near .act { flex-direction: row; gap: 6px; padding: 6px 12px; } .near .act.main { min-width: 104px; }
+/* A choice of battle position is shown as the card itself: upright for attack, sideways for defense. */
+.stance { --w: 38px; display: grid; place-items: center; flex: none; width: calc(var(--w) * 1.45); height: calc(var(--w) * 1.45); }
+.stance.sideways > * { rotate: 90deg; }
+.act.act:has(.stance) { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.ask .buttons:has(.stance) { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; } .ask .act:has(.stance) { flex: 1; min-width: 140px; padding-inline: 8px; white-space: nowrap; }
 /* The phase that begins, over the middle of the board. */
 .banner { position: absolute; grid-area: board; inset: 0; margin: auto; width: max-content; height: max-content; max-width: 100%; z-index: 6; padding: 0; border: 0; background: none; animation: banner var(--ms) ease-in-out both; }
 .banner[hidden] { display: none; }

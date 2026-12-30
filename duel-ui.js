@@ -3,7 +3,7 @@ import { OcgResponseType as R, SelectBattleCMDAction as Battle, SelectIdleCMDAct
 import { Loc, M, Pos, cardKey, declarable, describe, isFaceDown, sumIsValid } from "./engine.js";
 import { automatic, bits } from "./bot.js";
 import { hostDuel } from "./duel-host.js";
-import { attributeName, cardBack, cardPicture, h, isMonster, positionText, raceName, stat, typeLine } from "./card-ui.js";
+import { attributeName, cardBack, cardPicture, h, isMonster, positionText, raceName, stance, stat, typeLine } from "./card-ui.js";
 import { icon } from "./icons.js";
 import { createStage, moveCue, middleOf, placeOf } from "./motion.js";
 
@@ -140,7 +140,9 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
       h("button.plain.close", { type: "button", "aria-label": "Close card details", onclick: () => { showInfo(null); placeNear(); } }, "Close"));
   }
 
-  const button = (label, act, cls = "", sign = null) => h("button.act", { type: "button", class: cls, onclick: act }, sign ? icon(sign) : null, label);
+  // `sign` is the name of an icon, or a picture to put above the label.
+  const button = (label, act, cls = "", sign = null) => h("button.act", { type: "button", class: cls, onclick: act }, typeof sign === "string" ? icon(sign) : sign, label);
+  const actionButton = (a, run, cls) => button(a.label, run, cls, a.stands ? stance(data, a.code, a.stands) : a.icon);
   function drawPrompts() {
     const scrolled = popup.querySelector(".strip")?.scrollTop ?? 0;
     near.replaceChildren(); near.anchor = null; popup.replaceChildren(); bar.replaceChildren();
@@ -156,11 +158,11 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     const message = openPile ? `${openPile.controller === me ? "Your" : `${cpu.name}'s`} ${PILE[openPile.location][1]}` : prompt?.message() ?? "";
     status.textContent = message;
     const acts = menu ? null : prompt?.actions?.get(selected); // a dropped card shows its choices where it was dropped
-    const others = (prompt?.buttons ?? []).map((b) => button(b.label, b.act, b.main ? "main" : "")), beside = [];
+    const others = (prompt?.buttons ?? []).map((b) => button(b.label, b.act, b.main ? "main" : "", b.sign)), beside = [];
     let anchor = null, rest = others; // `rest`: the buttons that don't sit beside a card
     if (acts) {
       anchor = selected;
-      beside.push(...acts.map((a, i) => button(a.label, a.act, i ? "" : "main", a.icon)), h("button.act.cancel", { type: "button", "aria-label": "Cancel", onclick: unselect }, icon("cancel")));
+      beside.push(...acts.map((a, i) => actionButton(a, a.act, i ? "" : "main")), h("button.act.cancel", { type: "button", "aria-label": "Cancel", onclick: unselect }, icon("cancel")));
       if (!prompt.popup) rest = [];
     } else if (p?.chosen.size && (p.instant || p.valid([...p.chosen].map((k) => p.items.findIndex((x) => x.key === k))))) {
       anchor = [...p.chosen].at(-1); // the last card picked
@@ -344,7 +346,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     moveGhost(q.x + q.width / 2, q.y + q.height / 2);
     selected = d.key;
     showSigns([]);
-    menu = h("div.drop-menu", { role: "group", "aria-label": "What to do with this card" }, t.acts.map((a, i) => button(a.label, () => choose(a), i ? "" : "main", a.icon)),
+    menu = h("div.drop-menu", { role: "group", "aria-label": "What to do with this card" }, t.acts.map((a, i) => actionButton(a, () => choose(a), i ? "" : "main")),
       h("button.act.cancel", { type: "button", "aria-label": "Cancel", onclick: unselect }, icon("cancel")));
     screen.append(menu); // on top of the card
     const fit = (v, size, room) => Math.max(8, Math.min(v - size / 2, room - size - 8));
@@ -387,7 +389,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     // `kind` says how a drag can start the action; without one it is only a button.
     const actions = new Map(), act = (c, label, answer, sign, kind = null, more = {}) => {
       const k = cardKey(c);
-      actions.set(k, [...(actions.get(k) ?? []), { label, icon: sign, kind, ...more, act: () => reply(answer), play: (where) => { plan = where && { ...where }; reply(answer); } }]);
+      actions.set(k, [...(actions.get(k) ?? []), { label, icon: sign, code: c.code, kind, ...more, act: () => reply(answer), play: (where) => { plan = where && { ...where }; reply(answer); } }]);
     };
     const activateLabel = (c, all) => { const t = all.filter((x) => cardKey(x) === cardKey(c)).length > 1 ? text(c.description, c) : ""; return t ? `Activate: ${t}` : "Activate"; };
     // Choose cards. Ones on the table are picked there; anything else is laid out above the buttons.
@@ -410,12 +412,16 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
         m.summons.forEach((c, i) => {
           // A Gemini Monster already on the field is Normal Summoned a second time, with no Tribute.
           const again = c.location === Loc.MZONE, tribute = !again && data.cards[c.code].level > 4;
-          act(c, again ? "Summon again" : tribute ? "Tribute Summon" : "Summon", answer(Idle.SELECT_SUMMON, i), tribute ? "tribute" : "summon", again ? null : "summon");
+          act(c, again ? "Summon again" : tribute ? "Tribute Summon" : "Summon", answer(Idle.SELECT_SUMMON, i), tribute ? "tribute" : "summon", again ? null : "summon", again ? {} : { stands: Pos.FACEUP_ATTACK });
         });
         m.special_summons.forEach((c, i) => act(c, data.cards[c.code].type & SYNCHRO ? "Synchro Summon" : "Special Summon", answer(Idle.SELECT_SPECIAL_SUMMON, i), "special", "special"));
-        m.monster_sets.forEach((c, i) => act(c, data.cards[c.code].level > 4 ? "Tribute Set" : "Set", answer(Idle.SELECT_MONSTER_SET, i), data.cards[c.code].level > 4 ? "tributeSet" : "setMonster", "summon"));
+        m.monster_sets.forEach((c, i) => act(c, data.cards[c.code].level > 4 ? "Tribute Set" : "Set", answer(Idle.SELECT_MONSTER_SET, i), data.cards[c.code].level > 4 ? "tributeSet" : "setMonster", "summon", { stands: Pos.FACEDOWN_DEFENSE }));
         m.spell_sets.forEach((c, i) => act(c, "Set", answer(Idle.SELECT_SPELL_SET, i), "set", "set"));
-        m.pos_changes.forEach((c, i) => { const now = lookup(c); act(c, isFaceDown(now.position) ? "Flip Summon" : now.position & Pos.ATTACK ? "Switch to defense" : "Switch to attack", answer(Idle.SELECT_POS_CHANGE, i), isFaceDown(now.position) ? "flip" : now.position & Pos.ATTACK ? "defend" : "attack"); });
+        m.pos_changes.forEach((c, i) => {
+          const now = lookup(c).position, down = isFaceDown(now), defend = !down && now & Pos.ATTACK;
+          act(c, down ? "Flip Summon" : defend ? "Switch to defense" : "Switch to attack", answer(Idle.SELECT_POS_CHANGE, i), down ? "flip" : defend ? "defend" : "attack", null,
+            { stands: defend ? Pos.FACEUP_DEFENSE : Pos.FACEUP_ATTACK });
+        });
         const phases = { [BATTLE]: m.to_bp && (() => reply(answer(Idle.TO_BP))), [END]: m.to_ep && (() => reply(answer(Idle.TO_EP))) };
         return { actions, phases, plain: true, message: () => "Your move" };
       }
@@ -468,7 +474,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
         return { buttons: m.options.map((o, index) => ({ label: text(o) || `Option ${index + 1}`, act: () => reply({ type: R.SELECT_OPTION, index }) })), message: () => hinted("Choose one") };
       case M.SELECT_POSITION: {
         const names = [[Pos.FACEUP_ATTACK, "Attack position"], [Pos.FACEUP_DEFENSE, "Defense position"], [Pos.FACEDOWN_DEFENSE, "Face-down defense"], [Pos.FACEDOWN_ATTACK, "Face-down attack"]];
-        return { buttons: names.filter(([p]) => m.positions & p).map(([position, label], i) => ({ label, main: !i, act: () => reply({ type: R.SELECT_POSITION, position }) })), message: () => `Choose a position for ${nameOf(m)}` };
+        return { buttons: names.filter(([p]) => m.positions & p).map(([position, label], i) => ({ label, main: !i, sign: stance(data, m.code, position), act: () => reply({ type: R.SELECT_POSITION, position }) })), message: () => `Choose a position for ${nameOf(m)}` };
       }
       case M.ANNOUNCE_RACE: case M.ANNOUNCE_ATTRIB: {
         const race = m.type === M.ANNOUNCE_RACE, chosen = [];
