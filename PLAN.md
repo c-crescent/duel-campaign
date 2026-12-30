@@ -28,6 +28,8 @@ All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,21
 
 ## Decided by the owner
 - Single-player only. Open source is fine. No plans to charge.
+- The boss at the end of an era is beaten in a best-of-three match (30 December 2026).
+- Duel Monsters has checkpoints, each ending in a mini-boss who is beaten best-of-three and plays a tournament deck of that time (30 December 2026).
 - Semi-adventure structure: starter decks, packs, CPU ladder, collection.
 - Three eras, ending with 5D's at YF01 (Dark Highlander, 5D's manga vol. 1, North America, 5 July 2011).
 - Every unique card released in the TCG before YF01 must be available in the game, not only booster cards (29 December 2026). card-pool.csv is the checklist.
@@ -59,7 +61,7 @@ All 4,515 cards are in data.json and can be duelled with: 1,620 from era 1, 1,21
 - Images are linked from YGOResources (small, blank text box), so the interface must show card text itself.
 - Menus (29 December 2026): Free Duel holds Starter Decks and Random Decks. Settings holds the duel options and the campaign save file. Every menu's top button sits in the same place.
 - Deck construction (29 December 2026): the whole window, with Main, Side and Extra Deck tabs and the storage with filters and sorts. The deck gets more room than the storage, and copy counts are badges at the bottom left of a card (the owner, 30 December 2026). Side by side, the deck view is exactly as wide as its columns of cards (at most 10) and the storage takes the rest. A card list elsewhere keeps no room for card details: a mouse previews a card, and choosing it opens a panel.
-- Side Deck (29 December 2026, a working assumption): up to 15 cards that count towards copy limits and stay out of duels, because a duel here is a single game. Best-of-three matches are to be added later (the owner, 29 December 2026).
+- Side Deck (29 December 2026, a working assumption): up to 15 cards that count towards copy limits and stay out of duels, because a duel here is a single game. Best-of-three matches come with 0.4 (see 0.4 plan).
 - The game is called "Last Draw" (the owner, 30 December 2026). The repository and its address keep their names. The title is one line inside the striped strip at the top.
 - Dropdowns and checkboxes are drawn by the game, never the browser's own. Deck construction's buttons are -1, +1 (deck) and +1 (Side Deck, amber), in that order (30 December 2026).
 - Buying packs (30 December 2026): the shop's button says Buy and asks how many, 1 by default, up to what the player can pay for. Pack results show each card once, with copies badged bottom left, its rarity as a badge bottom right, and a light sparkle on new cards, with no text under the cards.
@@ -101,7 +103,7 @@ Each version is playable. Card counts are cumulative. 0.3 shipped the cards and 
 | **0.1** Two decks | Yugi or Kaiba against the CPU | 87 | Released 29 December 2026 |
 | **0.2** Six decks | The other era 1 starter decks: Joey, Pegasus, Yugi Evolution, Kaiba Evolution. A CPU that uses its cards on the right side | 196 | Released 29 December 2026 |
 | **0.3** The campaign | Opponent ladder, DP, shop, packs, collection, deck editor, saved progress. LOB to PSV, 8 opponents | 4,515 | Released 30 December 2026, with all three eras and 40 opponents |
-| **0.4** Duel Monsters complete | The other 10 boosters and 205 other cards, about 12 more opponents | 1,620 | Every era 1 card can be obtained. The CPU uses Fusion and Ritual Monsters |
+| **0.4** Duel Monsters complete | Three checkpoints, each ending in a best-of-three boss with a tournament deck. See 0.4 plan | 1,620 | The three bosses can be beaten in matches, and the chapter has been played through |
 | **0.5** GX | 13 boosters, GX products, about 16 opponents | 2,837 | Every era 2 card can be obtained. The CPU plays archetype decks |
 | **0.6** 5D's | 12 boosters, Hidden Arsenal, about 16 opponents | 4,514 | Every card in card-pool.csv can be obtained. The CPU uses Synchro Monsters |
 | **1.0** Finished game | Dark Highlander as the final reward, balance across all eras, public release | 4,515 | A full playthrough on desktop and on a phone held sideways, with the grind target met |
@@ -159,6 +161,62 @@ In 1,200 more duels, when both sides had a monster to choose, the CPU used Castl
 1. Balance the whole campaign with simulated playthroughs, then a real one.
 2. Publish it.
 
+## 0.4 plan
+
+### Already in (shipped with 0.3)
+- All 1,620 Duel Monsters cards can be obtained, through the 14 boosters, the special pack and rewards.
+- 20 Duel Monsters opponents.
+- The CPU can Fusion Summon and Ritual Summon.
+
+### Checkpoints (decided)
+| Checkpoint | Boosters | Opponents | Boss slot (proposed) |
+|---|---|---|---|
+| 1. 2002 | LOB MRD MRL PSV | 1 to 8 | 8, now Ovid |
+| 2. 2003 | LON LOD PGD MFC DCR | 9 to 14 | 14, now Madame Oriel |
+| 3. 2004 to March 2005 | IOC AST SOD RDS FET | 15 to 20 | 20, The Founder, who is also the era boss |
+
+A boss opens once the other opponents of its checkpoint are beaten, and the next checkpoint opens once the boss is (proposed). Invasion of Chaos moves from 12 opponents beaten to 14, so it arrives with checkpoint 3 (proposed).
+
+### Boss decks (proposed)
+All cards in these three lists are in the game.
+
+| Boss | Deck | Cards | Source and how far to trust it |
+|---|---|---|---|
+| 2002 | Beatdown and flip monsters by "Azn2002", 3rd of about 30, unsanctioned shop tournament, Kirkland, Washington, 14 December 2002 | 45, no Side Deck | [Pojo tournament report](https://www.pojo.com/yu-gi-oh/KillerDecks/2002/Dec2002/yugi-kdr-16/Tournament%20Report%20Dec.%2014%202002%20Kirkland%20Sportscards.htm). The weakest source: no list from a large TCG event of 2002 was found |
+| 2003 | Ng Yu Leung, winner of the World Championship, New York, 10 August 2003 | 41 + 15 | [Konami's card database](https://www.db.yugioh-card.com/yugiohdb/member_deck.action?cgid=f0c55c298e3a0a11f765b703bd233848&dno=8&request_locale=en). Official. Played before Magician's Force and Dark Crisis came out |
+| 2005 | Patrick Smith, winner of Shonen Jump Championship Columbus, February 2005, 723 players | 39 + 15 | [Yugioh Top Decks](https://yugiohtopdecks.com/deck/3160). A fan archive, and it records one card short. Add Mirror Force to make 40 (our choice) |
+
+A win against a 2002 local list says more about its time than its strength. Another candidate is a list that [won a 24-player shop tournament in November 2002](https://www.pojo.com/yu-gi-oh/KillerDecks/2002/November2002/dg-25/Yu-Gi-Oh%20Tournament%20Report..htm), which plays Black Luster Soldier's Ritual but is loosely written.
+
+- **Limits:** the game uses the April 2005 list, which these decks predate. The 2003 deck has 3 Mystical Space Typhoon and the 2005 deck 3 D.D. Warrior Lady, both limited to 1 here. Proposal: bosses play their decks as recorded, and the player keeps the April 2005 list.
+- **Size:** the build accepts exactly 40 cards. Bosses need 40 to 60.
+- **The CPU:** it may not pilot these well. Magical Scientist, Painful Choice and Yata-Garasu depend on planning. Each list is measured with the CPU playing it before the ladder order and rewards are set.
+
+### Best-of-three
+To build:
+1. A match: the score, two wins to take it, the loser of a game chooses who goes first, and leaving or giving up is confirmed.
+2. A side-deck screen between games, swapping one for one.
+3. Side Decks for the bosses, with a simple hand-written swap for each. The 2002 list has none, so we write one.
+4. DP and first-win rewards paid once for the match.
+5. The World Championship cards that win a whole match do so.
+6. Wins already saved against these three opponents still count.
+
+The GX and 5D's era bosses (The Headmaster and The Night Printer) get matches too. Their Side Decks are written by hand.
+
+### Other work (proposed)
+- Rebuild the other 17 decks so that each uses only cards out at its checkpoint. Some early ones use Fusion or Ritual Monsters, which no Duel Monsters opponent has today.
+- A smarter CPU (deeper strategy was moved to 0.4).
+- Find the cause of the crash seen in 1 of 20,000 random duels.
+- A playthrough by the owner, then tune difficulty and rewards. The reward target of about 300 wins to own every card is still unconfirmed.
+
+Left for later: more animations (attack, Tribute, discard).
+
+### Order
+1. Matches and side decking.
+2. The three boss decks, measured, then the other decks around them.
+3. CPU improvements and the crash.
+4. Playthrough and balance.
+
 ### Full-pool test, 29 December 2026
 4,250 random-deck duels between two CPU players, 3,500 under MODE_MR2 and 750 under MODE_MR1, using the modern script of each card. 4,176 finished. Effects of 2,081 different cards ran in the MODE_MR2 duels, about half of the cards that have effects, so the other half is still untested.
 
@@ -175,7 +233,7 @@ In 1,200 more duels, when both sides had a monster to choose, the CPU used Castl
 | A | Engine and rules | Working for all 4,515 cards. The hangs seen in random duels all came from Last Turn used during a Battle Phase, so our copy of the card can't be used then. 1 random duel in 20,000 crashed the engine, cause unknown | Find the cause of the crash |
 | B | CPU player | Working; simple rules of thumb with a skill setting. Judges cards by role. Makes Synchro Summons | It Fusion and Ritual Summons (checked). Check roles of cards that opponent decks use |
 | C | Campaign logic | Working: saves, packs, special packs, unlocks, rewards, shop, deck checks | Balance with real play (see Risks) |
-| D | Content, era 1 | Cards and campaign in: 14 boosters, 6 starters, 20 opponents | 0.4: play it through and balance how fast cards outside boosters arrive |
+| D | Content, era 1 | Cards and campaign in: 14 boosters, 6 starters, 20 opponents | 0.4: matches, boss decks, then a playthrough (see 0.4 plan) |
 | E | Interface | Deck choice, duel, result and the campaign screens (opponents, shop, collection, deck editor, save files) | 0.4: the owner plays it through |
 | F | Content, eras 2 and 3 | Cards and campaign in: 13 GX and 12 5D's boosters, a special pack each, 10 opponents each | 0.5 and 0.6: play them through; more opponents (about 16 an era were planned) |
 
