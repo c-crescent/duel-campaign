@@ -192,6 +192,8 @@ test("the top button of each menu is in the same place", { timeout: 60000 }, asy
     // The title sits at the same spot too, and the helper text above it.
     const titleEnd = async () => { const { x, y, height } = await page.locator(".brand h1").boundingBox(); return [Math.round(x), Math.round(y + height)]; };
     const title = await titleEnd();
+    const band = await page.locator(".brand h1").boundingBox();
+    if (viewport.width > 759) assert.ok(band.y >= viewport.height - 110 && band.height < 100, `the title is in the bottom band: ${JSON.stringify(band)}`);
     await press(page, "Free Duel");
     assert.deepEqual(await top(), main, `Free Duel at ${viewport.width}`);
     assert.deepEqual(await titleEnd(), title, `Free Duel's title at ${viewport.width}`);

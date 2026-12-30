@@ -1,4 +1,4 @@
-# Duel campaign (working title)
+# Last Draw
 
 A single-player Yu-Gi-Oh! game that runs in your browser. It is one duel at a time for now: pick one of six starter decks from 2002 to 2004 and play it against the computer, or try any of the 4,515 cards released before YF01 with a random deck.
 

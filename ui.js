@@ -1,6 +1,6 @@
 // Entry point: the main menu, free duels and settings. The duel itself is in duel-ui.js.
 import { newSave, randomDeck } from "./campaign.js";
-import { button, cardFace, cardPreview, dialog, dropdown, h, isMonster } from "./card-ui.js";
+import { NAME, button, cardFace, cardPreview, dialog, dropdown, h, isMonster } from "./card-ui.js";
 import { campaign } from "./campaign-ui.js";
 import { playDuel } from "./duel-ui.js";
 import { createMenu } from "./menu-ui.js";
@@ -129,7 +129,7 @@ async function duel(you = decks[settings.deck], cpu = decks[settings.rival]) {
   const again = () => (decks.includes(you) ? free("starters") : free("random"));
   if (r.result === "quit") return again();
   const star = (r.result === "loss" ? cpu : you).stars[0];
-  document.title = "Duel campaign";
+  document.title = NAME;
   root.replaceChildren(h("main.result", {}, h("div.outcome", {}, h("div.thumb", { "aria-hidden": "true" }, cardFace(star)),
       h("div", {}, h("h1", {}, r.title), h("p", {}, r.how), h("div.buttons", {}, button(r.result === "blocked" ? "Try again" : "Duel again", () => duel(you, cpu), "main big"), button("Change decks", again), r.recordButton)))));
   root.querySelector(".act").focus();

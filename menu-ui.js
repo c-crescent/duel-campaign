@@ -1,6 +1,6 @@
 // The menu screens: a menu pinned to the right, and the panel that slides in from the left beside it.
 // The page itself never scrolls; a list marked with `data-list` does, and keeps its place when redrawn.
-import { h } from "./card-ui.js";
+import { NAME, h } from "./card-ui.js";
 
 export function createMenu(root) {
   let shown = "", close = null;
@@ -15,7 +15,7 @@ export function createMenu(root) {
     const key = panel ? `${mode}/${panel.key}` : `${mode}`;
     const places = new Map([...root.querySelectorAll("[data-list]")].map((l) => [l.dataset.list, l.scrollTop]));
     const focused = document.activeElement?.closest?.(".menu [data-item]")?.dataset.item;
-    document.title = [panel?.title, mode, "Duel campaign"].filter(Boolean).join(" · ");
+    document.title = [panel?.title, mode, NAME].filter(Boolean).join(" · ");
     close = panel?.close ?? back;
 
     const item = ([id, label, go, disabled], i) => h("li", {},
@@ -25,7 +25,7 @@ export function createMenu(root) {
       ? h("section.panel", { class: shown === key ? "" : "enter", "data-panel": panel.key, "aria-label": panel.title },
         h("header", {}, h("h1", {}, panel.title), panel.close ? h("button.plain", { type: "button", "aria-label": panel.full ? "Back" : "Close panel", onclick: panel.close }, panel.full ? "Back" : "Close") : null),
         h("div.panel-body", {}, panel.body))
-      : h("div.brand", {}, about, h("h1", {}, mode ?? "Duel campaign"));
+      : h("div.brand", {}, about, h("h1", {}, mode ?? NAME));
 
     root.replaceChildren(h("main.shell", { class: `${panel ? "open" : ""} ${panel?.full ? "full" : ""}` },
       h("header.ribbon", {}, status),

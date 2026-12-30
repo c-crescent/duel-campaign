@@ -15,6 +15,9 @@ export function h(tag, props = {}, ...children) {
   return el;
 }
 
+// The game's name, as the player sees it.
+export const NAME = "Last Draw";
+
 const TYPE = { MONSTER: 1, SPELL: 2, TRAP: 4, EFFECT: 0x20, FUSION: 0x40, RITUAL: 0x80, SYNCHRO: 0x2000, TOKEN: 0x4000 };
 export const isMonster = (d) => (d.type & TYPE.MONSTER) !== 0;
 export const kindOf = (d) => d.type & TYPE.SPELL ? "spell" : d.type & TYPE.TRAP ? "trap" : d.type & TYPE.FUSION ? "fusion"

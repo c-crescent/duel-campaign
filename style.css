@@ -63,8 +63,9 @@ button { cursor: pointer; touch-action: manipulation; }
 /* The row across the top is the same height on every menu, so nothing below it moves. */
 .ribbon { grid-area: ribbon; display: flex; align-items: center; justify-content: flex-end; }
 .purse { white-space: nowrap; display: flex; gap: 14px; align-items: center; padding-right: max(3vw, 16px); } .purse b { font: 700 20px/1 var(--display); color: var(--go); } .purse span { color: var(--soft); }
-.brand { grid-area: slot; align-self: end; display: grid; gap: 14px; padding: 24px max(3vw, 16px); }
-.brand h1 { font-size: clamp(30px, 6vw, 82px); max-width: 9ch; }
+.brand { grid-area: slot; align-self: end; display: grid; gap: 22px; padding: 24px max(3vw, 16px) 14px; }
+/* One line, small enough to sit inside the striped band along the bottom. */
+.brand h1 { font-size: clamp(26px, min(5vw, 8dvh), 54px); white-space: nowrap; }
 .brand h1::after { content: ""; display: block; width: 3.2em; height: 6px; margin-top: .25em; background: linear-gradient(90deg, var(--go) 0 18%, transparent 18% 22%, var(--line) 22%); }
 .brand footer { color: var(--soft); font-size: 14px; max-width: 64ch; }
 .menu { grid-area: menu; position: relative; z-index: 2; display: flex; align-items: center; padding: 16px max(2.5vw, 12px) 16px 0; min-height: 0; }

@@ -1,7 +1,7 @@
 // The campaign's screens: opponents, shop, collection and deck editor. Their rules are in campaign.js.
 import * as C from "./campaign.js";
 import { deckEditor } from "./deck-ui.js";
-import { button, cardFace, dialog, dropdown, h, isMonster, productArt, tabBar, typeLine } from "./card-ui.js";
+import { NAME, button, cardFace, dialog, dropdown, h, isMonster, productArt, tabBar, typeLine } from "./card-ui.js";
 
 const SAVE_KEY = "ygo-campaign-save", LOST_KEY = "ygo-campaign-save-unreadable";
 
@@ -117,7 +117,7 @@ export function campaign(shell) {
     if (counts) remember();
     const news = [...openPacks().filter((p) => !before.packs.includes(p)).map((p) => `${p} packs are now in the shop.`),
       ...openOpponents().filter((n) => !before.opponents.includes(n)).map((n) => `${n} will duel you now.`)];
-    document.title = "Duel campaign";
+    document.title = NAME;
     root.replaceChildren(h("main.camp.over", {},
       h("div.outcome", {}, h("h1", {}, r.title), h("p.lead", {}, r.how),
       reward ? h("p.reward", {}, `You earn ${dpText(reward.dp)}${reward.first ? " for your first win" : ""}. You have ${dpText(save.dp)}.`) : null,
