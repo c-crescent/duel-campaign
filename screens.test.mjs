@@ -938,6 +938,16 @@ test("on a phone the buttons that matter are on screen without scrolling", { tim
   }
 });
 
+test("a starter deck the player owns stays in the shop, marked Bought", { timeout: 60000 }, async () => {
+  const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
+  await press(page, "Campaign", "Choose Yugi", "Shop");
+  await page.getByRole("tab", { name: "Starter decks" }).click();
+  assert.equal(await page.locator(".offers li").count(), data.starters.length + data.laterStarters.length);
+  const yugi = page.locator(".offers li").first();
+  assert.equal(await yugi.getByRole("button", { name: "Bought" }).isDisabled(), true);
+  assert.deepEqual(errors, []);
+});
+
 test("a campaign can start with a structure deck", { timeout: 60000 }, async () => {
   for (const viewport of [{ width: 1280, height: 800 }, { width: 740, height: 340 }]) {
     const { page, errors } = await open({ viewport });
