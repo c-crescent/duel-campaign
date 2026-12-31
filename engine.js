@@ -139,9 +139,9 @@ let corePromise;
 export const rulesFor = (data, decks) => (decks.some((d) => [...d.main, ...d.extra].some((id) => data.cards[id].era > 1)) ? "MODE_MR1" : "MODE_GOAT");
 
 // Loads a duel with no cards in it yet.
-function newDuel(core, data, { rules, rand, team, problems }) {
+function newDuel(core, data, { rules, rand, team, problems, flags = 0n }) {
   const handle = core.createDuel({
-    flags: OcgDuelMode[rules], team1: team[0], team2: team[1],
+    flags: OcgDuelMode[rules] | flags, team1: team[0], team2: team[1],
     seed: [0, 0, 0, 0].map(() => BigInt(Math.floor(rand() * 2 ** 32)) + 1n),
     cardReader: (code) => {
       const record = data.cards[code] ?? data.refs[code];
@@ -168,10 +168,11 @@ const putBack = (memory, saved) => new Uint8Array(memory.buffer).set(saved);
 
 // A duel to try moves in: both life totals, and cards where they are given, with nothing drawn. Player 0 moves first.
 // Returns a function that starts it afresh each time it is called. A simulator runs one such duel at a time.
+// The duel stands in for a later turn, so player 0 may attack in it, which nobody may on a real first turn.
 export function simulation(simulator, { rules, lp, cards }) {
   const { core, data, memory, problems } = simulator;
   const team = lp.map((startingLP) => ({ startingLP, startingDrawCount: 0, drawCountPerTurn: 0 }));
-  const load = () => newDuel(core, data, { rules, rand: rng(1), team, problems });
+  const load = () => newDuel(core, data, { rules, rand: rng(1), team, problems, flags: OcgDuelMode.ATTACK_FIRST_TURN });
   const fill = (handle) => cards.forEach((c) => core.duelNewCard(handle, { team: c.controller, controller: c.controller, duelist: 0, code: c.code, location: c.location, sequence: c.sequence, position: c.position }));
   let ready = null; // the duel with its cards, so that only the first trial pays for loading their scripts
   if (memory) {
@@ -187,13 +188,29 @@ export function simulation(simulator, { rules, lp, cards }) {
     fill(simulator.handle);
     ready = copy(memory);
   }
-  return (ask, onEvents) => {
+  return async (ask, onEvents) => {
     problems.length = 0;
     let handle = simulator.handle;
     if (ready) putBack(memory, ready);
     else fill((handle = load()));
-    return createDuel({ data, ask, onEvents, rules, limits: { turns: 1, stepsPerTurn: 300 },
+    const duel = await createDuel({ data, ask, onEvents, rules, limits: { turns: 1, stepsPerTurn: 300 },
       board: { core, lp, handle, problems, keep: Boolean(ready) } });
+    // Adds to the ATK and DEF of face-up monsters, for what a card left out of this duel gives them. For use while a
+    // question is pending. `changes`: { controller, sequence, atk, def }.
+    duel.adjust = (changes) => core.loadScript(handle, "adjust.lua", changes.map(({ controller, sequence, atk, def }) => `do
+      local c=Duel.GetFieldCard(${controller},LOCATION_MZONE,${sequence})
+      for code,value in pairs({[EFFECT_UPDATE_ATTACK]=${atk},[EFFECT_UPDATE_DEFENSE]=${def}}) do
+        local e=Effect.CreateEffect(c)
+        e:SetType(EFFECT_TYPE_SINGLE)
+        e:SetProperty(EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_SINGLE_RANGE)
+        e:SetRange(LOCATION_MZONE)
+        e:SetCode(code)
+        e:SetValue(value)
+        e:SetReset(RESET_EVENT+RESETS_STANDARD)
+        c:RegisterEffect(e)
+      end
+    end`).join("\n"));
+    return duel;
   };
 }
 

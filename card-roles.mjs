@@ -9,6 +9,7 @@ export const byHand = {
   exterminate: "Nobleman of Extermination",
   removeTrap: "Remove Trap",
   megamorph: "Megamorph",
+  swap: "Amazoness Spellcaster",
   boost: "Fairy Meteor Crush",
   soulExchange: "Soul Exchange",
   offering: "Ultimate Offering",

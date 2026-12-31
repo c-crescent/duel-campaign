@@ -1,6 +1,7 @@
 # Changelog
 
 ## Not yet released
+- The computer plays more carefully. It tries its attacks out before declaring them, so it sees a card of yours that turns the battle round. It no longer leaves a monster open to be run over as readily, and it aims Amazoness Spellcaster where the attack gets the most.
 - Phones are now played upright instead of sideways. The duel board fills the screen with bigger cards, the turn control is along the bottom under your hand, the menu buttons are at the bottom, and every screen is laid out for it. A phone on its side asks to be turned.
 - After pressing **Respond** you always choose the card, even when only one can respond, so there is still a chance to go back.
 - Free Duel offers the decks of all nine bosses, for you or the computer, in place of the random decks.

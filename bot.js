@@ -34,6 +34,29 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
   // The most their face-up monsters can hit us with. A Set monster has not shown that it can.
   const power = (theirs) => Math.max(0, ...theirs.filter((c) => !isFaceDown(c.position)).map((c) => c.atk));
   const total = (list) => list.reduce((a, c) => a + worth(c), 0);
+  // Would a monster left in Attack Position with this ATK be run over? One it can beat first is no danger to it.
+  function runOver(atk, theirs) {
+    const up = theirs.filter((c) => !isFaceDown(c.position)).sort((a, b) => b.atk - a.atk);
+    if (up.length && atk > wall(up[0])) up.shift();
+    return up.some((c) => c.atk > atk);
+  }
+
+  // Amazoness Spellcaster: which of ours and which of theirs to swap original ATK between, and how much more an attack
+  // then gets.
+  function bestSwap(v) {
+    const theirs = alive(v.opp.monsters);
+    // What the best single attack brings: the damage, and something for the monster destroyed.
+    const attack = (atk, targets) => Math.max(0, ...targets.filter((t) => !t.hidden).map((t) => (inAttack(t) ? (atk > t.atk ? atk - t.atk + 500 : 0) : atk > t.def ? 500 : 0)));
+    let found = null;
+    for (const mine of alive(v.me.monsters).filter((c) => inAttack(c) && /Amazoness/.test(card(c).name)))
+      for (const other of faceUp(theirs)) {
+        const gives = card(mine).atk, gets = card(other).atk;
+        const after = theirs.map((t) => (t === other ? { ...t, atk: t.atk - gets + gives } : t));
+        const gain = attack(mine.atk - gives + gets, after) - attack(mine.atk, theirs);
+        if (gain > (found?.gain ?? 0)) found = { mine, other, gain };
+      }
+    return found;
+  }
 
   const faceUp = (list) => list.filter((c) => c && !isFaceDown(c.position));
   const suits = (d, c) => !d.fits || Boolean(d.fits.race & card(c).race || d.fits.attribute & card(c).attribute);
@@ -69,6 +92,7 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
         return faceUp(helps(d, v) ? mine : hurts(d, v) ? theirs : []).some((x) => suits(d, x)) ? 40 : 0;
       case "offering": return v.me.lp > 2500 && hand.some((x) => x.type & T.MONSTER && x.level < 5 && x.atk >= 1200) ? 45 : 0;
       case "finisher": return v.opp.lp <= 1000 ? 90 : 0;
+      case "swap": return bestSwap(v) ? 40 : 0;
       case "shield": case "never": return 0;
       default: return 45; // life, search, negate, minor and monster effects
     }
@@ -123,7 +147,7 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
       if (!d) return;
       if (inAttack(me)) { if (me.atk < threat && !beatable(me.atk)) add(Idle.SELECT_POS_CHANGE, i, 20); }
       else if (d.type & T.FLIP && isFaceDown(me.position)) add(Idle.SELECT_POS_CHANGE, i, 44);
-      else if (d.atk >= 1000 && (d.atk > threat || beatable(d.atk) && d.atk >= d.def)) add(Idle.SELECT_POS_CHANGE, i, 43);
+      else if (d.atk >= 1000 && (d.atk > threat || beatable(d.atk) && d.atk >= d.def && !runOver(d.atk, theirs))) add(Idle.SELECT_POS_CHANGE, i, 43);
     });
     if (myBack < 4) m.spell_sets.forEach((c, i) => {
       const d = card(c); // a Quick-Play Spell only works in their turn if it was Set
@@ -162,12 +186,14 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
       if (!theirs.length || c.can_direct) plans.push({ index, atk, target: null, score: atk >= v.opp.lp ? 1e6 : atk });
       for (const t of theirs) { const score = prize(me, t, alive(v.me.monsters).length > theirs.length); if (score > 0) plans.push({ index, atk, target: t, score: 10000 + score }); }
     });
-    if (plans.length) {
-      const p = best(plans, (x) => x.score);
-      attacker = p.atk; target = p.target;
-      return { type: R.SELECT_BATTLECMD, action: Battle.SELECT_BATTLE, index: p.index };
-    }
-    return endBattle(m);
+    // The best first. The one declared is noted for the questions that follow.
+    return plans.sort((a, b) => b.score - a.score);
+  }
+
+  function declare(m, p) {
+    if (!p) return endBattle(m);
+    attacker = p.atk; target = p.target;
+    return { type: R.SELECT_BATTLECMD, action: Battle.SELECT_BATTLE, index: p.index };
   }
 
   function endBattle(m) {
@@ -225,7 +251,9 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
       if (HARMFUL.test(hint) || onField) return mine ? -w : 5000 + w;
       return w;
     };
-    return selects.map((c, i) => ({ i, s: score(c) })).sort((a, b) => b.s - a.s).map((x) => x.i);
+    const swap = card({ code: v.source })?.role === "swap" ? bestSwap(v) : null;
+    const swapped = (c) => swap && c.location === Loc.MZONE && c.sequence === (c.controller === v.player ? swap.mine : swap.other).sequence;
+    return selects.map((c, i) => ({ i, s: swapped(c) ? 30000 : score(c) })).sort((a, b) => b.s - a.s).map((x) => x.i);
   }
 
   // Tributes that add up, using the cards we would miss least.
@@ -252,7 +280,7 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
     const top = (n) => ranked(m.selects, hint, v).slice(0, n).sort((a, b) => a - b);
     switch (m.type) {
       case M.SELECT_IDLECMD: return idle(m, v);
-      case M.SELECT_BATTLECMD: return battle(m, v);
+      case M.SELECT_BATTLECMD: return declare(m, battle(m, v)[0]);
       case M.SELECT_CHAIN: return chain(m, v);
       case M.SELECT_CARD: return { type: R.SELECT_CARD, indicies: top(Math.max(m.min, 1)) };
       case M.SELECT_TRIBUTE: return { type: R.SELECT_TRIBUTE, indicies: ranked(m.selects, "Tribute", v).slice(0, m.min) };
@@ -270,7 +298,8 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
       case M.SELECT_OPTION: return { type: R.SELECT_OPTION, index: roll(m.options.length) };
       case M.SELECT_POSITION: {
         const d = data.cards[m.code], threat = Math.max(0, ...alive(v.opp.monsters).map(wall));
-        const order = d && d.atk < threat && d.def > d.atk
+        // Defend with one that would be run over, or that can't get through anyway and is harder to beat that way.
+        const order = d && (runOver(d.atk, alive(v.opp.monsters)) || d.atk < threat && d.def > d.atk)
           ? [Pos.FACEUP_DEFENSE, Pos.FACEDOWN_DEFENSE, Pos.FACEUP_ATTACK] : [Pos.FACEUP_ATTACK, Pos.FACEUP_DEFENSE, Pos.FACEDOWN_DEFENSE];
         return { type: R.SELECT_POSITION, position: order.find((p) => m.positions & p) };
       }
@@ -285,6 +314,16 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
   return async (m, ctx) => {
     if (ctx.retries) return m.type === M.ANNOUNCE_CARD ? { type: R.ANNOUNCE_CARD, card: anyName(m) } : decline(m) ?? fallback(m, rand);
     // In its own Main Phase, try the turn's lines out before taking the usual choice.
+    // An attack is tried out too, since a card of theirs may turn the battle round.
+    if (planner && m.type === M.SELECT_BATTLECMD && asked < PATIENCE) {
+      const v = ctx.view;
+      if (v.turn !== turn) { turn = v.turn; used = {}; asked = 0; }
+      asked++;
+      const plans = battle(m, v);
+      if (!plans.length) return endBattle(m);
+      const tried = plans.map((p) => ({ ...p, sequence: m.attacks[p.index].sequence }));
+      return declare(m, await planner.attack(v, tried));
+    }
     if (planner && m.type === M.SELECT_IDLECMD) {
       const before = { ...used }, usual = answer(m, ctx);
       const planned = await planner.idle(m, ctx.view, { usual, used: { ...used }, asked, patience: PATIENCE });
