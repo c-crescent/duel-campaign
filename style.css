@@ -333,7 +333,7 @@ dialog .quiet, dialog small { color: var(--soft); }
 .menu-body { min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 12px; }
 .options { display: grid; gap: 8px; }
 dialog .log { max-height: 34dvh; }
-/* A phone held sideways has no height to spare over a list of cards. */
+/* A short window has no height to spare over a list of cards. */
 @media (max-height: 500px) { dialog.wide { height: calc(100dvh - 12px); max-height: calc(100dvh - 12px); padding: 8px 14px; gap: 6px; } dialog.wide h2 { font-size: 18px; } }
 .scroll { overflow: auto; flex: 1; min-height: 0; padding: 4px; }
 .cards { --w: 84px; list-style: none; padding: 8px 0 18px; display: grid; grid-template-columns: repeat(auto-fill, 84px); justify-content: space-between; gap: 10px; }
@@ -509,7 +509,7 @@ dialog .log { max-height: 34dvh; }
   .stats b:not(.on) { display: none; } .stats { font-size: 14px; }
 }
 
-/* A short window, such as a phone on its side. */
+/* A short window on a computer. */
 @media (max-height: 500px) {
   .shell { --ribbon: 42px; --row: 34px; }
   .panel { margin-block: 6px; padding-block: 6px; gap: 6px; } .panel > header .plain { min-height: 34px; padding-block: 4px; }
@@ -558,7 +558,7 @@ dialog .log { max-height: 34dvh; }
   .tabs button, .head-row { min-height: 30px; font-size: 13px; } .search-row :is(input, .act) { min-height: 34px; padding-block: 2px; padding-inline: 8px; }
   .types { font-size: 13px; column-gap: 8px; } .more.open { --under: 72px; }
 }
-/* A phone on its side: life points beside the board, the computer's hand cut to a strip, so the board and your hand both fit. */
+/* A short window: life points beside the board, the computer's hand cut to a strip, so the board and your hand both fit. */
 @media (max-height: 500px) {
   .duel { --z: max(34px, min((100vw - 330px) / 6.56, (100dvh - 54px) / 6.5)); --hand: calc(var(--z) * .94); grid-template: "table" auto "hand" auto / minmax(0, 1fr); align-content: start; }
   .table { grid-area: table; } .hand { grid-area: hand; padding-block: 4px; min-height: calc(var(--w) * 1.45 + 8px); }
@@ -581,9 +581,97 @@ dialog .log { max-height: 34dvh; }
   .info .words { flex: none; display: grid; gap: 8px; } .info .title, .info .text { border: 0; padding: 0; background: none; } .info .text { overflow: visible; }
 }
 @media (max-height: 500px) { .info .picture { display: none; } }
-/* Phones are played on their side. */
+/* Phones are played upright. Everything a thumb presses most is at the bottom. */
 @media (orientation: portrait) and (max-width: 599px) {
+  /* The menu's buttons are at the bottom. An open panel takes their place too, and closes back to them. */
+  .shell { --ribbon: 58px; --row: 56px; grid-template: "ribbon" var(--ribbon) "slot" minmax(0, 1fr) "menu" auto / minmax(0, 1fr); }
+  .ribbon { gap: 10px; padding-inline: 12px; } .ribbon h1 { font-size: 21px; overflow: hidden; text-overflow: ellipsis; } .leave { padding-inline: 12px; } .purse { gap: 8px; }
+  .brand { padding: 16px; }
+  .menu { padding: 8px 12px 14px; } .menu ul { gap: 8px; } .menu li { display: block; } .number { display: none; } .item { font-size: 18px; }
+  .shell:has(.panel) .menu { display: none; }
+  .shell:has(.panel) .panel { grid-row: 2 / 4; }
+  .panel, .shell.full .panel { margin: 6px; padding: 10px; gap: 8px; border-right-width: 1px; }
+  .panel h1 { font-size: 18px; }
+  .purse span { display: none; }
+  .panel-body > .tabs { flex-wrap: wrap; } .panel-body > .tabs button { flex: 1 0 30%; max-width: none; padding-inline: 2px; }
+  .pulls { grid-template: "title" auto "read" auto "cards" minmax(0, 1fr) "buttons" auto / minmax(0, 1fr); gap: 8px; }
+  .ladder ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } .opponent.boss { grid-column: 1 / -1; }
+  /* A product is a row: its art, what it is, and its button. */
+  .offers { grid-template-columns: minmax(0, 1fr); }
+  .offers li, .shelves li { display: grid; grid-row: auto; grid-template-rows: none; grid-template-columns: auto minmax(0, 1fr); align-content: center; gap: 6px 12px; padding: 10px; }
+  .offers li > .product { zoom: .6; grid-area: 1 / 1 / span 4; }
+  .offers li > :not(.product) { grid-column: 2; }
+  .offers li > .buttons, .offers li > .choose { margin: 0; }
+  .choice .choose { flex-basis: 100%; }
+  /* Cards are read in a strip across the top, over the lists they are chosen from. */
+  .browse { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 8px; }
+  .builder, .siding { grid-template: auto minmax(0, 1fr) minmax(0, 1fr) / minmax(0, 1fr); gap: 8px; }
+  .read-card { --w: 72px; display: grid; grid-template-columns: var(--w) minmax(0, 1fr); align-content: start; gap: 4px 10px; max-height: 26dvh; padding: 8px; }
+  .read-card .picture { grid-column: 1; align-self: start; } .read-card .words { grid-column: 2; }
+  .read-card > :only-child { grid-column: 1 / -1; }
+  .read-card h3 { order: -2; font-size: 15px; } .read-card .buttons { order: -1; } .read-card .words p { font-size: 13px; line-height: 1.2; } .read-card .text { min-height: 0; overflow: visible; }
+  .browse .cards.list, .builder .cards.list, .siding .cards.list { --w: 52px; grid-template-columns: repeat(auto-fill, 52px); gap: 6px; }
+  .filter-toggle { display: block; }
+  .more { display: none; }
+  .more.open { display: grid; grid-template-columns: 1fr 1fr; position: absolute; inset: 84px 0 0 0; z-index: 2; align-content: start; overflow: auto; padding: 8px; background: var(--shadow); border: 1px solid var(--line); }
+  .head-row { min-height: 30px; } .tabs button { min-height: 36px; font-size: 14px; } .pile-of { gap: 6px; }
+  .ban-row .ban-choice { flex: 1 1 100%; }
+  :is(.result, .over) .outcome { flex-direction: column; flex-wrap: nowrap; justify-content: safe center; overflow: auto; }
+  :is(.result, .over) .thumb { --w: 130px; }
+  .over .outcome > div:last-child { flex: 0 0 auto; max-height: none; overflow: visible; align-self: stretch; }
+  .between { padding: 8px; gap: 8px; } .between h1 { font-size: 20px; }
+
+  /* The duel, top to bottom: the opponent's life and hand, the board, your hand, and the turn control. */
+  .duel { --gap: 4px; --z: calc((100vw - 16px - 4 * var(--gap)) / 5); --hand: min(var(--z) * 1.04, 10dvh); --w: calc(var(--z) * .74); position: relative; overflow: hidden;
+    grid-template: "them held menu" 48px "board board board" minmax(0, 1fr) "gone gone gone" auto "hand hand hand" auto "phases phases phases" auto / auto minmax(0, 1fr) auto; }
+  .table, .arena, .seat, .top { display: contents; }
+  .top h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .top .plain { grid-area: menu; align-self: center; margin-right: 6px; border: 1px solid var(--line); }
+  .seat.rival .lp { grid-area: them; align-self: center; margin-left: 8px; padding: 7px 12px; }
+  .rival-hand { grid-area: held; --w: 22px; align-self: center; width: auto; min-width: 0; min-height: 0; height: 34px; gap: 2px; margin: 0 8px; padding: 0; justify-content: flex-start; align-items: center; overflow: hidden; }
+  .seat.rival .pile { grid-area: gone; justify-self: end; } .seat.you .pile { grid-area: gone; justify-self: start; } .seat .pile { padding-block: 2px; }
+  .board { grid-area: board; justify-self: center; align-self: stretch; width: calc(var(--z) * 5 + var(--gap) * 4 + 8px); container-type: size; gap: var(--gap); padding: 8px 4px;
+    grid-template-columns: repeat(5, var(--z)); grid-template-rows: minmax(0, .62fr) repeat(2, minmax(0, 1fr)) 10px repeat(2, minmax(0, 1fr)) minmax(0, .62fr);
+    --card: min(var(--z) * .9, (100cqh - 46px) / 7.6); }
+  .board .zone, .board .pile { height: 100%; min-height: 0; }
+  .board .zone { --w: var(--card); } .board .zone.field { --w: calc(var(--card) * .55); }
+  .board .card.defense :is(.face, .back) { --w: min(var(--card), var(--z) / 1.45); }
+  .board .pile { --w: calc(var(--card) * .36); box-shadow: inset 0 0 0 1px var(--line); }
+  .board .pile :is(.back, .face) { --w: calc(var(--card) * .36); }
+  .board > .divide { grid-area: 4 / 1 / 5 / -1; height: 2px; align-self: center; margin: 0; }
+  /* By whose side a place is on: theirs from the top, yours from the bottom. Piles and Field Zones are the outer rows. */
+  .board > .theirs[data-pile$="-1"] { grid-area: 1 / 1; } .board > .theirs[data-pile$="-64"] { grid-area: 1 / 2; } .board > .theirs[data-pile$="-16"] { grid-area: 1 / 3; } .board > .theirs[data-zone$="-8-5"] { grid-area: 1 / 5; }
+  .board > .theirs[data-zone$="-8-0"] { grid-area: 2 / 5; } .board > .theirs[data-zone$="-4-0"] { grid-area: 3 / 5; }
+  .board > .theirs[data-zone$="-8-1"] { grid-area: 2 / 4; } .board > .theirs[data-zone$="-4-1"] { grid-area: 3 / 4; }
+  .board > .theirs[data-zone$="-8-2"] { grid-area: 2 / 3; } .board > .theirs[data-zone$="-4-2"] { grid-area: 3 / 3; }
+  .board > .theirs[data-zone$="-8-3"] { grid-area: 2 / 2; } .board > .theirs[data-zone$="-4-3"] { grid-area: 3 / 2; }
+  .board > .theirs[data-zone$="-8-4"] { grid-area: 2 / 1; } .board > .theirs[data-zone$="-4-4"] { grid-area: 3 / 1; }
+  .board > :not(.theirs)[data-zone$="-4-0"] { grid-area: 5 / 1; } .board > :not(.theirs)[data-zone$="-8-0"] { grid-area: 6 / 1; }
+  .board > :not(.theirs)[data-zone$="-4-1"] { grid-area: 5 / 2; } .board > :not(.theirs)[data-zone$="-8-1"] { grid-area: 6 / 2; }
+  .board > :not(.theirs)[data-zone$="-4-2"] { grid-area: 5 / 3; } .board > :not(.theirs)[data-zone$="-8-2"] { grid-area: 6 / 3; }
+  .board > :not(.theirs)[data-zone$="-4-3"] { grid-area: 5 / 4; } .board > :not(.theirs)[data-zone$="-8-3"] { grid-area: 6 / 4; }
+  .board > :not(.theirs)[data-zone$="-4-4"] { grid-area: 5 / 5; } .board > :not(.theirs)[data-zone$="-8-4"] { grid-area: 6 / 5; }
+  .board > :not(.theirs)[data-zone$="-8-5"] { grid-area: 7 / 1; } .board > :not(.theirs)[data-pile$="-64"] { grid-area: 7 / 3; } .board > :not(.theirs)[data-pile$="-16"] { grid-area: 7 / 4; } .board > :not(.theirs)[data-pile$="-1"] { grid-area: 7 / 5; }
+  .hand { grid-area: hand; padding: 8px 8px 4px; min-height: calc(var(--w) * 1.45 + 12px); }
+  /* The turn control is the last row, below the hand, well away from the board. */
+  .phases { grid-area: phases; flex-direction: row; flex-wrap: wrap; align-content: flex-end; gap: 3px; padding: 4px 6px 12px 82px; }
+  .phases p { display: flex; flex-basis: 100%; justify-content: center; gap: 8px; padding: 0 0 2px; }
+  .phase { min-height: 46px; padding-inline: 1px; font-size: 13px; }
+  .seat.you .lp { grid-area: phases; justify-self: start; align-self: stretch; z-index: 1; width: 70px; margin: 8px 0 12px 6px; padding: 2px 4px; flex-direction: column; align-items: center; justify-content: center; gap: 0; }
+  .prompt, .callout { grid-row: 1; grid-column: 1 / -1; align-self: start; }
+  .prompt { z-index: 10; }
+  .callout { align-self: center; }
+  /* Card details drop from under the top strip, over the opponent's side, so your own cards and their choices stay free. */
+  .info { inset: 48px 0 auto 0; z-index: 9; width: auto; max-height: 40dvh; display: grid; grid-template-columns: 96px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-content: start; gap: 8px 12px; padding: 10px; border: 0; border-bottom: 3px solid var(--pale); --w: 96px; }
+  .info .picture { display: grid; grid-area: 1 / 1; } .info .words { grid-area: 1 / 2 / span 2 / 3; }
+  .info .close { grid-area: 2 / 1; order: 0; align-self: start; justify-self: stretch; }
+  .near { z-index: 10; }
+  /* One way out at a time: a card with choices has its ✕ beside them, so its details need no Close. */
+  .duel:has(.near .cancel) .info .close { display: none; }
+}
+/* A phone on its side is asked to turn upright. A short window on a computer is left as it is. */
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   #app, body > dialog { visibility: hidden; }
-  body::after { content: "Turn your phone sideways to play."; position: fixed; inset: 0; display: grid; place-items: center; padding: 32px; text-align: center; font: 700 22px/1.3 var(--display); text-transform: uppercase; }
+  body::after { content: "Turn your phone upright to play."; position: fixed; inset: 0; display: grid; place-items: center; padding: 32px; text-align: center; font: 700 22px/1.3 var(--display); text-transform: uppercase; }
 }
 @media (prefers-reduced-motion: reduce) { .lp em, .panel.enter, .card-panel, .banner { animation: none; } .option input::after { transition: none; } .sparkle i { animation: none; } }
