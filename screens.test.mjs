@@ -569,7 +569,7 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     await page.locator("[data-opponent]").last().scrollIntoViewIfNeeded();
     assert.equal(await tabAt(), place);
 
-    await page.getByRole("button", { name: "Duel Pim" }).click();
+    await page.getByRole("button", { name: `Duel ${data.opponents[0].name}` }).click();
     let over = false;
     const ended = () => page.locator("main.camp.over").count();
     for (let i = 1; !over && i < 6000; i++) { over = await ended() > 0; if (!over) { await page.evaluate(click, i * 7919); await page.waitForTimeout(5); } }
@@ -741,9 +741,9 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     await section(page, "Duel");
     await choose(page, "#duel-deck", "New deck");
     assert.match(await page.getByRole("alert").innerText(), /can't duel yet/);
-    assert.equal(await page.getByRole("button", { name: "Duel Pim" }).isDisabled(), true);
+    assert.equal(await page.getByRole("button", { name: `Duel ${data.opponents[0].name}` }).isDisabled(), true);
     await choose(page, "#duel-deck", "Second");
-    assert.equal(await page.getByRole("button", { name: "Duel Pim" }).isEnabled(), true);
+    assert.equal(await page.getByRole("button", { name: `Duel ${data.opponents[0].name}` }).isEnabled(), true);
     assert.deepEqual(await overflowing(page), [], "the opponents with several decks");
 
     await section(page, "Deck Construction");
