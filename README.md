@@ -55,7 +55,7 @@ Needs Git, Bash and Node 22 or newer.
     npm run data     # after each content change; fetches scripts for new cards. Commit the new data.json
 
 ### Hosting
-Every pull request is tested by `.github/workflows/test.yml`. Each push to `main` is tested, built and published to https://c-crescent.github.io/duel-campaign/ by `.github/workflows/pages.yml`.
+Every pull request is tested by `.github/workflows/test.yml`. Each push to `main` is built and published to https://c-crescent.github.io/duel-campaign/ by `.github/workflows/pages.yml`, which tests it first unless a pull request's checks already passed on the same files.
 
 ### Releasing
 1. Set `version` in package.json (and run `npm install` to update package-lock.json), add the version to CHANGELOG.md and update PLAN.md.
@@ -99,7 +99,7 @@ Every pull request is tested by `.github/workflows/test.yml`. Each push to `main
 | coverage.mjs, coverage-duel.mjs | Finds cards whose effects never ran: `node coverage.mjs random 4250`, then `node coverage.mjs cards 150` sets up duels around the rest. Run by hand |
 | build.mjs | Bundles everything into one HTML file |
 | .claude/skills/ui-ux-pro-max | UI UX Pro Max (MIT, licence inside), a design reference Claude reads when working on screens. Copied from github.com/nextlevelbuilder/ui-ux-pro-max-skill at c5bf3c9. Not part of the game |
-| .github/workflows/ | test.yml tests pull requests; pages.yml tests, builds and publishes the site |
+| .github/workflows/ | test.yml tests pull requests; pages.yml builds and publishes the site, testing what no pull request tested |
 
 ## Portraits
 The portraits of opponents are not part of this repository. The game links to the Yu-Gi-Oh! Duel Links portraits on [Yugipedia](https://yugipedia.com/wiki/Category:Yu-Gi-Oh!_Duel_Links_character_portrait_images). The art belongs to Konami and its partners.

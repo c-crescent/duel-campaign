@@ -1,4 +1,4 @@
-# Tests and builds every pull request. pages.yml does the same for main before it publishes.
+# Tests and builds every pull request. pages.yml publishes main, testing it first unless this already tested the same files.
 name: Tests
 on:
   pull_request:
@@ -46,3 +46,21 @@ jobs:
       - run: npm run test:screens
         env:
           SHARD: ${{ matrix.shard }}
+  # Notes down which files passed, so that pages.yml needn't test the same ones again after the merge. A pull request is
+  # tested merged into main as main then was, so the two match only if main hasn't changed since.
+  tested:
+    needs: [test, screens]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - id: tree
+        run: |
+          git rev-parse 'HEAD^{tree}' | tee tree.txt
+          echo "sha=$(cat tree.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tested-${{ steps.tree.outputs.sha }}
+          path: tree.txt
+          retention-days: 14
+          overwrite: true
