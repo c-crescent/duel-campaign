@@ -126,6 +126,7 @@ for (const [name, touch, options] of [["a mouse", false, { viewport: { width: 12
       await page.waitForTimeout(5);
       if (await page.locator(".phase:enabled").count() === 0) { await page.evaluate(click, i * 7919); continue; }
       me = await page.locator(".seat.you .lp").getAttribute("data-lp");
+      assert.equal(await page.locator("main.duel").evaluate((el) => getComputedStyle(el).userSelect), "none");
       const monster = first(monsters), spell = first(":is(.spell, .trap)"), empty = async (location) => { for (const n of [0, 4, 1, 3, 2]) if (!await zone(location, n).locator(".card").count()) return n; return -1; };
       const phase = await page.locator(".phase[aria-current]").innerText();
       if (phase === "Main 1" && await monster.count() && await empty(4) >= 0) {
@@ -780,8 +781,22 @@ for (const [name, touch, options] of [["a mouse", false, { viewport: { width: 12
     assert.deepEqual(await sizes(), [main, 0, extra], "storage onto the deck");
     // Escape puts a carried card back, and leaves the editor open. A drag to nowhere changes nothing.
     if (!touch) await drag(first("#in-deck"), at("#tab-side"), () => page.keyboard.press("Escape"));
-    await carry(first("#in-deck"), at(".ban-row"));
+    await carry(first("#in-deck"), at(".builder > :first-child")); // the card being read
     assert.deepEqual(await sizes(), [main, 0, extra]);
+    if (!touch) { // taken by its corner, a card stays there under the pointer; let go just short of a tab, it still lands
+      const c = await at("#in-deck button.card > :first-child").first().boundingBox(), t = await at("#tab-side").boundingBox();
+      await page.mouse.move(c.x + 4, c.y + 4);
+      await page.mouse.down();
+      await page.mouse.move(t.x + t.width / 2, t.y - 20, { steps: 4 });
+      const g = await at(".carried > *").boundingBox();
+      assert.ok(Math.abs(g.x - (t.x + t.width / 2 - 4)) < 2 && Math.abs(g.y - (t.y - 24)) < 2, `the card jumped: ${JSON.stringify({ g, c, t })}`);
+      await page.mouse.up();
+      assert.deepEqual(await sizes(), [main - 1, 1, extra]);
+      await at("#tab-side").click();
+      await drag(first("#in-deck"), at("#tab-main"));
+      await at("#tab-main").click();
+      assert.deepEqual(await sizes(), [main, 0, extra]);
+    }
     assert.equal(await at(".builder").count(), 1);
     // A swipe up a list scrolls it, and picks nothing up.
     if (touch) {

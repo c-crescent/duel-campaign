@@ -7,6 +7,7 @@ import { attributeName, cardBack, cardNumbers, cardPicture, cardTags, cardText, 
 import { icon } from "./icons.js";
 import { createStage, moveCue, middleOf, placeOf } from "./motion.js";
 import { createSounds } from "./sound.js";
+import { aim, grip } from "./drag.js";
 
 const BATTLE = 8, MAIN2 = 256, END = 512;
 const PHASES = [[1, "Draw"], [2, "Standby"], [4, "Main 1"], [BATTLE, "Battle"], [MAIN2, "Main 2"], [END, "End turn"]];
@@ -329,14 +330,8 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
   function closeMenu() { menu?.remove(); menu = null; }
   const moveGhost = (x, y) => { ghost.el.style.translate = `${x}px ${y}px`; };
   const showSigns = (acts) => ghost.el.lastElementChild.replaceChildren(...[...new Set(acts.map((a) => a.icon))].map((name) => h("span.sign", {}, icon(name)))); // what the card can do here
-  const nearest = (x, y) => {
-    let best = null, least = 24; // pixels a drop may miss by
-    for (const t of drag.drops) {
-      const q = (t.hit ?? t.el).getBoundingClientRect(), far = Math.hypot(Math.max(q.left - x, 0, x - q.right), Math.max(q.top - y, 0, y - q.bottom));
-      if (far < least) { best = t; least = far; }
-    }
-    return best;
-  };
+  const nearest = (x, y) => aim(drag.drops, (t) => (t.hit ?? t.el).getBoundingClientRect(), [x, y], drag.held, [drag.el, ...[drag.el.closest(".hand")].filter(Boolean)]);
+  const carry = (x, y) => moveGhost(x - drag.held[0], y - drag.held[1]);
   function press(e) {
     if (compact.matches && !info.contains(e.target)) showInfo(null); // a press anywhere else puts the details away
     if (menu && !menu.contains(e.target)) { // leave the page's elements alone, so that this press can still become a click
@@ -345,7 +340,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
       if (!popup.contains(e.target) && !bar.contains(e.target) && !near.contains(e.target)) drawPrompts();
     }
     const el = e.target.closest?.(".card.drags");
-    if (el && !drag && e.button === 0 && e.isPrimary) drag = { el, key: el.dataset.key, id: e.pointerId, x: e.clientX, y: e.clientY, slack: e.pointerType === "mouse" ? 5 : 9 };
+    if (el && !drag && e.button === 0 && e.isPrimary) drag = { el, key: el.dataset.key, id: e.pointerId, x: e.clientX, y: e.clientY, slack: e.pointerType === "mouse" ? 5 : 9, held: grip(el.firstElementChild, e.clientX, e.clientY) };
   }
   function move(e) {
     if (!drag || e.pointerId !== drag.id) return;
@@ -364,7 +359,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
       drag.el.classList.add("lifted");
       drag.drops.forEach((t) => t.el.classList.add("drop"));
     }
-    moveGhost(e.clientX, e.clientY);
+    carry(e.clientX, e.clientY);
     const over = nearest(e.clientX, e.clientY);
     if (over?.el !== drag.over?.el) { drag.over?.el.classList.remove("over"); over?.el.classList.add("over"); drag.over = over; if (over) showSigns(over.acts); }
   }

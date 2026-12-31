@@ -22,6 +22,9 @@ A longer campaign, a computer that plays better, and phones held upright: 90 opp
 - You can keep up to 20 named decks. **Deck Construction** opens a list of them, where you add, copy, rename and delete decks, give each a ban list, and pick the one you duel with. A saved deck becomes "Deck 1".
 - In Deck Construction you can rename a deck by clicking its name, in the list of decks or above the deck you are editing.
 - In Deck Construction you can drag cards: from the storage into the Main or Side Deck, between them by dropping on the other tab, and back to the storage. On a touch screen, rest a finger on a card to pick it up.
+- A dragged card stays where you took hold of it, instead of jumping to sit centred on the pointer.
+- Dropping is more forgiving: the card or the pointer only has to be on or close to a place. In Deck Construction, the whole deck column takes a card, not only its list.
+- Nothing in a duel can be selected as text, so a press that misses a card no longer gets in the way of the next drag.
 - Deck Construction and side decking keep your place in the lists when you add or remove a card.
 - Deck Construction shows the total of the Main, Side or Extra Deck on one line with its cards by type: Monsters, Spells, Traps, Fusion and Synchro.
 - You can look through a ban list: press **View** beside a deck's ban list, or the list's name on the opponent screen.

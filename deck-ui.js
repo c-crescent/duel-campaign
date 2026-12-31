@@ -137,7 +137,7 @@ export function deckEditor(ui) {
       if (!from && !canAdd(id)) return [];
       const column = (sel) => document.querySelector(sel).closest(".pile-of");
       const places = (from === null ? [home, "side"] : [from === "side" ? home : "side"]).filter((to) => !full(to)).map((to) => ({
-        els: [document.getElementById(`tab-${to}`), to === tab || (!from && to === home && tab !== "side") ? document.getElementById("in-deck") : null].filter(Boolean),
+        els: [document.getElementById(`tab-${to}`), to === tab || (!from && to === home && tab !== "side") ? column("#in-deck") : null].filter(Boolean),
         drop: () => { if (from) deck[from].splice(deck[from].lastIndexOf(id), 1); add(id, to); editor(editing, null, id); },
       }));
       if (from) places.push({ els: [column("#spare")], drop: () => { takeOut(id); editor(editing, null, id); } });
