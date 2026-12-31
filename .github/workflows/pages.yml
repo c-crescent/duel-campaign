@@ -45,8 +45,9 @@ jobs:
       matrix:
         include:
           - { script: "test:checks", shard: "1/1" }
-          - { script: "test:duels", shard: "1/2" }
-          - { script: "test:duels", shard: "2/2" }
+          - { script: "test:duels", shard: "1/3" }
+          - { script: "test:duels", shard: "2/3" }
+          - { script: "test:duels", shard: "3/3" }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -65,7 +66,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ["1/3", "2/3", "3/3"]
+        shard: ["1/2", "2/2"]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
