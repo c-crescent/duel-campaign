@@ -104,6 +104,9 @@ Every pull request is tested by `.github/workflows/test.yml`. Each push to `main
 ## Portraits
 The portraits of opponents are not part of this repository. The game links to the Yu-Gi-Oh! Duel Links portraits on [Yugipedia](https://yugipedia.com/wiki/Category:Yu-Gi-Oh!_Duel_Links_character_portrait_images). The art belongs to Konami and its partners.
 
+## Card back
+The card back is not part of this repository either. The game links to [Yugipedia's picture of the English one](https://yugipedia.com/wiki/File:Back-EN.png), at 250 pixels wide, and draws its own when that doesn't load. The art belongs to Konami.
+
 ## Sound effects
 The sounds are not part of this repository. The game links to them in [Lahrenheit's EDOPro sound pack](https://github.com/Lahrenheit/EDOPRO-Soundpack), at one fixed commit. Its [credits](https://github.com/Lahrenheit/EDOPRO-Soundpack/blob/master/CREDITS.md.txt) say:
 
