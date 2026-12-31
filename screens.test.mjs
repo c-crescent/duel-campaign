@@ -367,6 +367,10 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     await press(page, "Look at the board");
     assert.equal(await box.count(), 0);
     assert.equal(await page.locator(".prompt p").innerText(), asked, "the question is still there to read");
+    // However long the question is, the line it moves to takes no room, so the board stays as it was.
+    await page.locator(".prompt p").evaluate((p) => { p.textContent = p.textContent.repeat(3); });
+    assert.deepEqual(await page.locator(".board").boundingBox(), board);
+    await page.locator(".prompt p").evaluate((p, text) => { p.textContent = text; }, asked);
     // Nothing is written or pressed under the hand, but for the turn control on a phone.
     const below = () => page.evaluate(() => { const foot = document.querySelector(".hand").getBoundingClientRect().bottom;
       return [...document.querySelectorAll(".table p, .table button, .prompt, .ask .box")].filter((e) => !e.matches(".unseen") && !(innerWidth < 600 && e.closest(".phases")) && e.getBoundingClientRect().top >= foot).map((e) => e.textContent); });
@@ -1058,7 +1062,8 @@ test("an open opponent's deck can be looked through before duelling", { timeout:
   await press(page, "Campaign", "Duel");
   assert.equal(await page.locator(".opponent.locked .look").count(), 0);
   await page.getByRole("button", { name: `See the cards in ${boss.name}'s deck` }).click();
-  const dialog = page.locator("dialog"), size = (d) => d.main.length + d.extra.length;
+  // Only the open one: a dialog that was just closed stays in the page for a moment.
+  const dialog = page.locator("dialog[open]"), size = (d) => d.main.length + d.extra.length;
   assert.equal(await dialog.locator("ul.cards li").count(), size(boss.deck));
   await dialog.getByRole("button", { name: "Match deck" }).click();
   assert.equal(await dialog.locator("ul.cards li").count(), size(boss.match.deck) + boss.match.side.length);

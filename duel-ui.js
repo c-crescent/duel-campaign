@@ -56,7 +56,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
   const screen = h("main.duel.opening", {},
     info,
     h("div.table", {}, h("header.top", {}, h("h1", {}, `${you.name} against ${cpu.name}${match ? `. Game ${match.game}, ${match.wins[0]} to ${match.wins[1]}` : ""}`), h("button.plain", { type: "button", id: "menu", "data-sound": "menu", onclick: () => openMenu({ log, surrender, match, record: duel.record }) }, "Menu")),
-      h("div.arena", {}, seats[0], rivalHand, callout, bar, board, seats[1], phases, popup, banner), status), hand, h("aside.story", {}, h("h2.log-title", {}, "Duel log"), history), near, stage.layer);
+      h("div.arena", {}, seats[0], rivalHand, callout, h("div.overhead", {}, bar), board, seats[1], phases, popup, banner), status), hand, h("aside.story", {}, h("h2.log-title", {}, "Duel log"), history), near, stage.layer);
   root.replaceChildren(screen);
 
   // ---- Drawing -------------------------------------------------------------------------------
