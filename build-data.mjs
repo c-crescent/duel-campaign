@@ -58,6 +58,15 @@ const PATCHES = {
   // Trap of Darkness and Fake Feather, which copy Traps.
   "c24096228.lua": ["local te=c:CheckActivateEffect(false,false,false)", "local te=not c:IsCode(id) and c:CheckActivateEffect(false,false,false)"],
   "c79766336.lua": ["c:IsNormalTrap() and not c:IsCode(id)", "c:IsNormalTrap() and not c:IsCode(id,22628574)"],
+  // Fiend's Hand Mirror: it counted itself, still Set, as the new target of a Spell that needs a Set card (De-Spell,
+  // Nobleman of Extermination, Bait Doll, Dark World Lightning). Activating it turns it face-up, which left no target
+  // and a script error.
+  "c58607704.lua": ["if chk==0 then return Duel.IsExistingTarget(s.filter,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,e:GetLabelObject(),ev) end",
+    `if chk==0 then
+		local skip=Group.FromCards(e:GetLabelObject())
+		if e:GetHandler():IsFacedown() and re:GetHandler():IsCode(19159413,17449108,7165085,93554166) then skip:AddCard(e:GetHandler()) end
+		return Duel.IsExistingTarget(s.filter,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,skip,ev)
+	end`],
 };
 const cards = {}, scripts = {};
 const add = (id, era) => { if (db.has(id) && !cards[id]) cards[id] = { ...db.get(id), pre: undefined, era }; };
