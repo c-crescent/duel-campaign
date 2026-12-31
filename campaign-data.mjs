@@ -105,6 +105,10 @@ export const packs = [
 // `side` deck, and a `swap` it makes from the second game on.
 export const opponents = [
   // Duel Monsters, checkpoint 1
+  { id: "pim", name: "Pim", place: "The newsstand", era: 1, checkpoint: 1, tier: 1, first: 400, repeat: 150,
+    line: "I read every rulebook we sell. Well, the first pages.",
+    deck: `3 Skull Red Bird|3 Uraby|2 Hitotsu-Me Giant|3 Beaver Warrior|2 Celtic Guardian|2 Mammoth Graveyard|3 Tyhone|2 Kurama|2 Armored Starfish|2 Lesser Dragon|2 Turtle Tiger
+      |1 Misairuzame|2 Mountain|2 Hinotama|1 Fissure|1 Legendary Sword|2 Trap Hole|2 La Jinn the Mystical Genie of the Lamp|1 Battle Ox|1 Silver Fang|1 Red Medicine` },
   { id: "lark", name: "Lark", place: "The costume shop", added: true, era: 1, checkpoint: 1, tier: 1, first: 200, repeat: 150,
     line: "Watch my other hand.",
     deck: `1 Dark Magician|2 Neo the Magic Swordsman|2 Magician of Faith|1 Pot of Greed|1 Dark Hole|1 Monster Reborn|1 Fissure|1 Sangan|2 Ceremonial Bell|2 Mystical Elf
@@ -115,15 +119,11 @@ export const opponents = [
     deck: `3 Giant Soldier of Stone|2 Waboku|1 Pot of Greed|1 Dark Hole|1 Monster Reborn|1 Cyber Jar|2 Morphing Jar #2|2 Rock Ogre Grotto #1|2 Dissolverock|2 Muka Muka
       |2 The All-Seeing White Tiger|2 Feral Imp|2 Magical Ghost|2 Mystic Horseman|2 Fireyarou|2 Harpie Lady|2 Trial of Nightmare|2 D. Human|2 Dark Titan of Terror
       |2 The 13th Grave|2 Giga-Tech Wolf|1 Gradius` },
-  { id: "mortimer", name: "Mortimer", place: "The flooded cellar", added: true, era: 1, checkpoint: 1, tier: 1, first: 400, repeat: 275,
+  { id: "mortimer", name: "Mortimer", place: "The flooded cellar", added: true, era: 1, checkpoint: 1, tier: 2, first: 400, repeat: 275,
     line: "Nothing I play stays gone for long.",
     deck: `1 Call of the Haunted|2 Dragon Zombie|1 Pot of Greed|1 Dark Hole|1 Monster Reborn|1 Fissure|1 Sangan|1 Trap Hole|2 Magical Ghost|2 The 13th Grave
       |2 Dark Assailant|2 Vampire Baby|2 Skull Servant|2 Sorcerer of the Doomed|2 Hibikime|2 Ancient Elf|2 Water Omotics|2 Cyber Falcon|2 Witty Phantom
       |2 Ancient Lizard Warrior|2 Red Archery Girl|2 Oni Tank T-34|2 Winged Dragon, Guardian of the Fortress #1|1 Celtic Guardian` },
-  { id: "pim", name: "Pim", place: "The newsstand", era: 1, checkpoint: 1, tier: 2, first: 400, repeat: 150,
-    line: "I read every rulebook we sell. Well, the first pages.",
-    deck: `3 Skull Red Bird|3 Uraby|2 Hitotsu-Me Giant|3 Beaver Warrior|2 Celtic Guardian|2 Mammoth Graveyard|3 Tyhone|2 Kurama|2 Armored Starfish|2 Lesser Dragon|2 Turtle Tiger
-      |1 Misairuzame|2 Mountain|2 Hinotama|1 Fissure|1 Legendary Sword|2 Trap Hole|2 La Jinn the Mystical Genie of the Lamp|1 Battle Ox|1 Silver Fang|1 Red Medicine` },
   { id: "bramble", name: "Bramble", place: "The overgrown park", era: 1, checkpoint: 1, tier: 2, first: 600, repeat: 200,
     line: "Mind where you step. Some of these are mine.",
     deck: `3 Girochin Kuwagata|2 Flying Kamakiri #2|3 Flying Kamakiri #1|3 Killer Needle|2 Insect Soldiers of the Sky|2 Kumootoko|2 Jirai Gumo|2 Man-Eater Bug|1 Hunter Spider

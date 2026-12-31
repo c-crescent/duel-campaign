@@ -493,7 +493,7 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     await press(page, "Campaign", "Choose Yugi");
     const first = data.opponents.filter((o) => o.era === 1).length; // later eras are still closed
     assert.equal(await page.locator("[data-opponent]").count(), first);
-    assert.equal(await page.locator("[data-opponent].locked").count(), first - 2);
+    assert.equal(await page.locator("[data-opponent].locked").count(), first - 3); // the first three are open
     assert.deepEqual(await overflowing(page), [], "the opponents");
     // Each era has a tab, which stays put above its list.
     await page.getByRole("tab", { name: "GX" }).click();
