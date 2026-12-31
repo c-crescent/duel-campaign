@@ -1,6 +1,8 @@
 # Changelog
 
 ## Not yet released
+- A new campaign can start with a structure deck as well as a starter deck: any of the five from 2005.
+- Starter decks cost 400 DP in the shop instead of 800.
 - The shop sells the 19 structure decks released before YF01, in a tab of their own. A deck is sold once you have beaten the boss of the checkpoint that stands for the year before it came out, for 800 DP, and you can look through it first.
 - Number keys answer the choices in a duel: what a chosen card can do, the answers to a question, and the cards laid out in one. **Q**, **W** and **E** move to the Battle Phase, Main Phase 2 and the end of the turn. With a keyboard and mouse, each key shows on its button.
 - The photos of packs and starter decks are sharper, and more of their white borders are cut off.

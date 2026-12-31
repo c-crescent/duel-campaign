@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import initSqlJs from "sql.js";
-import { starters, strengths, packs, opponents, reward, productArt, photoCrops, oldNumbers } from "./campaign-data.mjs";
+import { starters, openingStructures, strengths, packs, opponents, reward, productArt, photoCrops, oldNumbers } from "./campaign-data.mjs";
 import { structureDecks } from "./structure-decks.mjs";
 import { banLists } from "./banlists.mjs";
 import { makeCatalog } from "./catalog.mjs";
@@ -129,6 +129,11 @@ const structures = structureDecks.map(({ code, title, set, era, after, cards: te
   if (list.length < 40) throw new Error(`${set}: ${list.length} cards, expected at least 40`);
   return { code, title, set, era, after, cards: list };
 });
+const opening = openingStructures.map((code) => {
+  const deck = structures.find((d) => d.code === code);
+  if (!deck) throw new Error(`openingStructures: no structure deck ${code}`);
+  return deck.set;
+});
 // An opponent's era says which era's cards they hand out.
 const broken = [];
 const outOpponents = opponents.map((o) => {
@@ -230,6 +235,6 @@ const renumbered = Object.fromEntries(Object.entries(oldNumbers).map(([name, old
   if (!byName.get(name) || cards[old]) throw new Error(`oldNumbers: ${name} isn't in the game under a new number`);
   return [old, byName.get(name)];
 }));
-const out = JSON.stringify({ art, renumbered, cards, refs, scripts, system, sets: setLists, starters, strengths, packs, opponents: outOpponents, structures, extras, reward: byPasscode.get(reward.passcode), lists });
+const out = JSON.stringify({ art, renumbered, cards, refs, scripts, system, sets: setLists, starters, openingStructures: opening, strengths, packs, opponents: outOpponents, structures, extras, reward: byPasscode.get(reward.passcode), lists });
 writeFileSync("data.json", out);
 console.log(`${Object.keys(cards).length} cards, ${Object.keys(scripts).length} scripts, ${(out.length / 1e6).toFixed(2)} MB`);

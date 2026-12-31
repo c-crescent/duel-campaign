@@ -3,9 +3,16 @@
 export const starters = ["Starter Deck: Yugi", "Starter Deck: Kaiba", "Starter Deck: Joey", "Starter Deck: Pegasus",
   "Starter Deck: Yugi Evolution", "Starter Deck: Kaiba Evolution"];
 
-// Shown on the deck choice screen. From `npm test`, which plays every starter against every other.
+// The structure decks a new campaign may start with instead, by code (structure-decks.mjs): those of 2005, the first
+// year. Later decks would outclass the first opponents, and are sold in the shop as checkpoints are beaten.
+export const openingStructures = ["SD1", "SD2", "SD3", "SD4", "SD5"];
+
+// Shown on the deck choice screen. From `npm test`, which plays every starter against every other, and the opening
+// structure decks against the starters.
 export const strengths = { "Starter Deck: Yugi": "Medium", "Starter Deck: Kaiba": "Medium", "Starter Deck: Joey": "Medium", "Starter Deck: Pegasus": "Low",
-  "Starter Deck: Yugi Evolution": "High", "Starter Deck: Kaiba Evolution": "High" };
+  "Starter Deck: Yugi Evolution": "High", "Starter Deck: Kaiba Evolution": "High",
+  "Structure Deck: Dragon's Roar": "Medium", "Structure Deck: Zombie Madness": "High", "Structure Deck: Blaze of Destruction": "Medium",
+  "Structure Deck: Fury from the Deep": "High", "Structure Deck: Warrior's Triumph": "High" };
 
 // The photo of each booster pack and starter deck: its TCGplayer product number, looked up through tcgcsv.com.
 export const productArt = {

@@ -791,6 +791,19 @@ test("on a sideways phone the buttons that matter are on screen without scrollin
   }
 });
 
+test("a campaign can start with a structure deck", { timeout: 60000 }, async () => {
+  for (const viewport of [{ width: 1280, height: 800 }, { width: 740, height: 340 }]) {
+    const { page, errors } = await open({ viewport });
+    await press(page, "Campaign");
+    await page.getByRole("tab", { name: "Structure decks" }).click();
+    assert.equal(await page.locator(".offers .choose").count(), 5);
+    assert.deepEqual(await overflowing(page), [], "the deck choice");
+    await press(page, "Choose Zombie Madness", "Deck Construction");
+    await page.getByText("Zombie Madness").first().waitFor();
+    assert.deepEqual(errors, []);
+  }
+});
+
 // A campaign with everyone before The Headmaster beaten, and a Side Deck.
 function beforeTheHeadmaster() {
   const save = newSave(data, data.starters[0]), boss = data.opponents.find((o) => o.id === "headmaster");

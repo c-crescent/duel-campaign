@@ -1,13 +1,13 @@
 # Last Draw
 
-A single-player Yu-Gi-Oh! game that runs in your browser. Play the campaign from a starter deck to every one of the 4,515 cards released before YF01, or jump into a single duel against the computer.
+A single-player Yu-Gi-Oh! game that runs in your browser. Play the campaign from a starter or structure deck to every one of the 4,515 cards released before YF01, or jump into a single duel against the computer.
 
 **[Play it here](https://c-crescent.github.io/duel-campaign/).** There is nothing to install and no account. It works on a computer, or on a phone held sideways.
 
 [PLAN.md](PLAN.md) has the road map and [CHANGELOG.md](CHANGELOG.md) says what each version contains.
 
 ## The campaign
-Press **Campaign** and choose a starter deck. The campaign's menu has **Duel**, **Deck Construction**, **Shop** and **Collection**. Beat opponents to earn DP, spend it on booster packs, structure decks or single cards, and build a stronger deck. In Deck Construction, cards can also be dragged: from the storage onto the deck or the Main or Side tab, from one deck to another by its tab, and back to the storage. On a touch screen, rest a finger on a card to pick it up. **View** beside a deck's ban list, or the list's name on the opponent screen, shows the cards it forbids and limits. With a mouse, resting on a card anywhere in the game shows all of it. Some bosses are beaten in a best-of-three match: between its games you can swap cards with your Side Deck one for one, and whoever lost the last game chooses who goes first. There are three chapters, Duel Monsters, GX and 5D's, with 45 opponents and 39 boosters that open as you win. Cards that never came in a booster are won from opponents or found in a special pack, so every card can be collected. Your progress is kept in this browser; **Settings** on the main menu downloads a copy, loads one or starts over.
+Press **Campaign** and choose a starter deck, or one of the five structure decks of 2005. The campaign's menu has **Duel**, **Deck Construction**, **Shop** and **Collection**. Beat opponents to earn DP, spend it on booster packs, structure decks or single cards, and build a stronger deck. In Deck Construction, cards can also be dragged: from the storage onto the deck or the Main or Side tab, from one deck to another by its tab, and back to the storage. On a touch screen, rest a finger on a card to pick it up. **View** beside a deck's ban list, or the list's name on the opponent screen, shows the cards it forbids and limits. With a mouse, resting on a card anywhere in the game shows all of it. Some bosses are beaten in a best-of-three match: between its games you can swap cards with your Side Deck one for one, and whoever lost the last game chooses who goes first. There are three chapters, Duel Monsters, GX and 5D's, with 45 opponents and 39 boosters that open as you win. Cards that never came in a booster are won from opponents or found in a special pack, so every card can be collected. Your progress is kept in this browser; **Settings** on the main menu downloads a copy, loads one or starts over.
 
 ## How to play
 1. Press **Free Duel**, then **Starter Decks**. Choose your deck, and the deck the computer plays. The decks are the ones sold at the time, so some are stronger than others; each shows its strength. The magnifying glass beside a deck's name lists every card in it with its text.
@@ -45,7 +45,7 @@ Needs Git, Bash and Node 22 or newer.
 
     npm install
     npm run build    # the whole game in one file, out/index.html. Open it in a browser
-    npm test         # exact checks, 200 random-card duels over the three eras, every card in a deck, every pair of starters, win rates, economy simulation. Fails on any problem
+    npm test         # exact checks, 200 random-card duels over the three eras, every card in a deck, every pair of starters and each opening structure deck against them, win rates, economy simulation. Fails on any problem
     npm run test:screens   # builds, then plays whole duels in Chrome. Set CHROME_PATH if Chrome isn't found
 
 `data.json` holds the cards the game uses and is committed. Only to change the cards:
