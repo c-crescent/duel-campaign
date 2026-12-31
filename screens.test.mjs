@@ -347,6 +347,20 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     assert.deepEqual(errors, []);
   });
 
+test("a letter moves to a phase that can be chosen", { timeout: 90000 }, async () => {
+  const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
+  await freeDuel(page);
+  await page.getByRole("button", { name: "Start the duel" }).click();
+  await page.locator('.phase[data-hotkey="E"]').waitFor();
+  // Every phase that can be moved to has its letter, and no other.
+  const keys = await page.locator(".phases .phase").evaluateAll((all) => all.map((b) => [b.disabled, b.dataset.hotkey ?? null]));
+  assert.ok(keys.every(([disabled, key]) => disabled === !key), JSON.stringify(keys));
+  const turn = await page.locator(".phases p").innerText();
+  await page.keyboard.press("e");
+  await page.waitForFunction((t) => document.querySelector(".phases p").innerText !== t, turn);
+  assert.deepEqual(errors, []);
+});
+
 test("without \"Confirm chosen cards\", choosing the card that responds is enough", { timeout: 90000 }, async () => {
   const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
   await freeDuel(page);

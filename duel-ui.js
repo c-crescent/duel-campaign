@@ -11,6 +11,7 @@ import { createSounds } from "./sound.js";
 const BATTLE = 8, MAIN2 = 256, END = 512;
 const PHASES = [[1, "Draw"], [2, "Standby"], [4, "Main 1"], [BATTLE, "Battle"], [MAIN2, "Main 2"], [END, "End turn"]];
 const phaseStep = (p) => (p >= 8 && p <= 128 ? BATTLE : p); // the engine splits the Battle Phase into several
+const PHASE_KEYS = { [BATTLE]: "Q", [MAIN2]: "W", [END]: "E" }; // the only phases a player can move to
 const PHASE_NAMES = { 1: "Draw Phase", 2: "Standby Phase", 4: "Main Phase 1", [BATTLE]: "Battle Phase", [MAIN2]: "Main Phase 2", [END]: "End Phase" };
 const SPELL = 2, TRAP = 4, SYNCHRO = 0x2000, EQUIP = 0x40000, FIELD = 0x80000, ATTACK_DIRECTLY = 31, TOKEN = 0x4000; // card types; the number of the engine's question
 const PILE = { [Loc.DECK]: ["deck", "Deck"], [Loc.GRAVE]: ["grave", "Graveyard", "Grave"], [Loc.REMOVED]: ["banished", "Banished"], [Loc.EXTRA]: ["extra", "Extra Deck"] };
@@ -201,12 +202,15 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     numberChoices();
   }
   // The number keys press the choices in front, in the order they are read: what a card can do if one is chosen,
-  // otherwise the cards and buttons of the question. Escape is the key for Cancel on a card.
+  // otherwise the cards and buttons of the question. Escape is the key for Cancel on a card. A phase that can be
+  // moved to always has the same letter.
+  const hotkey = (el, key) => { el.dataset.hotkey = key; el.setAttribute("aria-keyshortcuts", key); };
   function numberChoices() {
     for (const el of screen.querySelectorAll("[data-hotkey]")) { delete el.dataset.hotkey; el.removeAttribute("aria-keyshortcuts"); }
+    for (const [p, key] of Object.entries(PHASE_KEYS)) { const el = phases.querySelector(`[data-key="phase-${p}"]:enabled`); if (el) hotkey(el, key); }
     const card = menu ?? (near.querySelector(".cancel") ? near : null);
     const all = card ? card.querySelectorAll(".act:not(.cancel)") : [...popup.querySelectorAll(".strip .card, .act"), ...bar.querySelectorAll(".act"), ...near.querySelectorAll(".act")];
-    [...all].slice(0, 10).forEach((el, i) => { el.dataset.hotkey = `${(i + 1) % 10}`; el.setAttribute("aria-keyshortcuts", el.dataset.hotkey); });
+    [...all].slice(0, 10).forEach((el, i) => hotkey(el, `${(i + 1) % 10}`));
   }
   // A card the question is about. Choosing it only shows its details, so that reading it can't activate it.
   function askedCard(c) {
@@ -720,8 +724,9 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     if (document.querySelector("dialog[open]")) return;
     if (e.key === "Escape") return void backOut();
     // A key held down answers one question, not the ones after it. Digits typed into the card search are text.
-    if (!/^[0-9]$/.test(e.key) || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.("input") || drag?.moving) return;
-    const choice = document.querySelector(`[data-hotkey="${e.key}"]`);
+    const key = e.key.toUpperCase();
+    if (!/^[0-9QWE]$/.test(key) || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.("input") || drag?.moving) return;
+    const choice = document.querySelector(`[data-hotkey="${key}"]`);
     if (choice) { e.preventDefault(); choice.click(); }
   };
   // With nothing to back out of, the right button says "Don't respond", or hurries along what is playing. A question
