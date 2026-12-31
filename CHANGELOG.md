@@ -1,61 +1,71 @@
 # Changelog
 
-## Not yet released
-- Starter and structure deck boxes are cut out along their edges, so the white background of their photos no longer shows.
-- You keep three copies of a card. Each one past that is turned into DP as soon as you get it, at the price spare cards sold for, and the game says which. A saved campaign with extra copies has them turned the first time it is opened. The button that sold spare cards is gone.
-- The computer plays more carefully. It tries its attacks out before declaring them, so it sees a card of yours that turns the battle round. It no longer leaves a monster open to be run over as readily, and it aims Amazoness Spellcaster where the attack gets the most.
-- Phones are now played upright instead of sideways. The duel board fills the screen with bigger cards, the turn control is along the bottom under your hand, the menu buttons are at the bottom, and every screen is laid out for it. A phone on its side asks to be turned.
-- After pressing **Respond** you always choose the card, even when only one can respond, so there is still a chance to go back.
-- Free Duel offers the decks of all nine bosses, for you or the computer, in place of the random decks.
-- Each checkpoint now has nine opponents before its boss instead of four, 90 in all. Beat all nine to reach the boss. A saved campaign keeps everything it had open, including a boss you had already reached.
+## 0.4 (31 December 2026)
+A longer campaign, a computer that plays better, and phones held upright: 90 opponents with a boss at each checkpoint, structure decks, ban lists, several decks and sound.
+
+### Campaign
+- 90 opponents instead of forty: each of the three chapters has three checkpoints of nine opponents and a boss, who plays a tournament deck of the time. Beat all nine to reach the boss. Each checkpoint has its own rows, with the boss last. A saved campaign keeps what it had open.
+- One won duel beats a boss. Best of three is a choice: you can swap cards with your Side Deck between games, the loser of a game chooses who goes first, and winning the match pays twice the boss's repeat reward on top.
+- Each checkpoint has the Forbidden and Limited list of its time, for you and your opponent. The opponent screen and Deck Construction say which cards to take out. Cards that were forbidden, such as Raigeki or Dark Hole, can no longer be played from the third Duel Monsters checkpoint on.
 - Rewards are flat within an era: a win pays 700 DP in Duel Monsters, 1,000 in GX and 1,300 in 5D's, and every boss pays 3,000 the first time.
 - A new campaign starts with 400 DP instead of 300.
-- One won duel now beats a boss. Best of three is a choice: winning the match pays twice the boss's repeat reward on top.
-- You can change your mind after pressing **Respond** or **Yes**: **Back**, Escape or the right button return you to the question until you have made the last choice the card asks for, even after its cost is paid. Once the card has asked for everything, or shown you something new, the response stands.
-- In the shop, a magnifying glass beside every pack and deck lists its cards, including packs that are still locked. Booster cards are grouped by rarity, and each card shows how many you have, dimmed if none.
 - A new campaign can start with a structure deck as well as a starter deck: any of the five from 2005.
-- Starter decks cost 400 DP in the shop instead of 800.
-- The shop sells the 19 structure decks released before YF01, in a tab of their own. A deck is sold once you have beaten the boss of the checkpoint that stands for the year before it came out, for 800 DP, and you can look through it first.
-- Number keys answer the choices in a duel: what a chosen card can do, the answers to a question, and the cards laid out in one. **Q**, **W** and **E** move to the Battle Phase, Main Phase 2 and the end of the turn. With a keyboard and mouse, each key shows on its button.
-- The photos of packs and starter decks are sharper, and more of their white borders are cut off.
-- With **Confirm chosen cards** turned off, duels need fewer clicks: choosing the card to respond with no longer asks you to press Activate, a Tribute or a total is taken as soon as it's complete, a card dropped where it can do only one thing does it, and a choice with only one answer is made for you.
-- A Tributed monster rises into light, and a discarded card is pulled from the hand and tossed onto the Graveyard.
-- Monsters that can be Special Summoned from your Deck now can be: your Deck opens to show them. This was so for the Familiar-Possessed monsters, Metalzoa and Red-Eyes Black Metal Dragon, which only the computer could use.
-- Painful Choice and cards like it show you the cards you are choosing from, not their backs.
-- The computer no longer freezes the duel over an effect such as Stardust Shimmer, when there are dozens of cards to choose from.
-- Choices that had no wording, only "Option 1" and "Option 2", name the card or the Normal Summon.
 - Cards are now in the chapter they came out in. 41 were in the wrong one: Dark End Dragon, a 2009 card, could be won from a Duel Monsters opponent. Cards you already own stay yours. Aqua Chorus, Metalmorph and Toon Gemini Elf are Duel Monsters cards now, and play as they did in 2005.
-- Life points you lose show where the hit lands, on the monster in the battle or on the hand, and at the same time as a monster is destroyed.
-- A card's details are colour coded: its level, attribute and kind each have their own box, ATK and DEF are told apart by colour, and a stat changed on the field shows green or red. Notes in brackets are faded.
+
+### Shop and decks
+- The shop sells the 19 structure decks released before YF01, in a tab of their own. A deck is sold once you have beaten the boss of the checkpoint that stands for the year before it came out, for 800 DP, and you can look through it first.
+- Starter decks cost 400 DP in the shop instead of 800.
+- In the shop, a magnifying glass beside every pack and deck lists its cards, including packs that are still locked. Booster cards are grouped by rarity, and each card shows how many you have, dimmed if none.
+- You keep three copies of a card. Each one past that is turned into DP as soon as you get it, at the price spare cards sold for, and the game says which. A saved campaign with extra copies has them turned the first time it is opened. The button that sold spare cards is gone.
+- The photos of packs and starter decks are sharper, and more of their white borders are cut off.
+- Starter and structure deck boxes are cut out along their edges, so the white background of their photos no longer shows.
+- You can keep up to 20 named decks. **Deck Construction** opens a list of them, where you add, copy, rename and delete decks, give each a ban list, and pick the one you duel with. A saved deck becomes "Deck 1".
 - In Deck Construction you can rename a deck by clicking its name, in the list of decks or above the deck you are editing.
-- A summoned monster moves to its zone in one motion, without first sliding there and then jumping.
-- With a mouse, resting on any card shows all of it: in Deck Construction, the Collection, a pack you opened, side decking, results, the deck choice and duels.
-- You can look through a ban list: press **View** beside a deck's ban list, or the list's name on the opponent screen.
 - In Deck Construction you can drag cards: from the storage into the Main or Side Deck, between them by dropping on the other tab, and back to the storage. On a touch screen, rest a finger on a card to pick it up.
-- Right click is part of the game, and the browser's menu stays shut outside text fields. In Deck Construction it adds or takes out a card, between the games of a match it moves a card to or from the Side Deck, and in a duel it backs out as Escape does; with nothing chosen it answers "Don't respond" or skips ahead through what is playing.
 - Deck Construction and side decking keep your place in the lists when you add or remove a card.
 - Deck Construction shows the total of the Main, Side or Extra Deck on one line with its cards by type: Monsters, Spells, Traps, Fusion and Synchro.
+- You can look through a ban list: press **View** beside a deck's ban list, or the list's name on the opponent screen.
 - The cards won after a duel are announced as random cards you didn't own, and show their rarity.
-- An attacking monster no longer grows to cover the screen on a direct attack, or turns face down when it attacks a face-down card.
-- You can keep up to 20 named decks. **Deck Construction** opens a list of them, where you add, copy, rename and delete decks, give each a ban list, and pick the one you duel with. A saved deck becomes "Deck 1".
+
+### Duels
+- After pressing **Respond** you always choose the card, even when only one can respond. **Back**, Escape or the right button return you to the question until you have made the last choice the card asks for, even after its cost is paid. Once the card has asked for everything, or shown you something new, the response stands.
+- Number keys answer the choices in a duel: what a chosen card can do, the answers to a question, and the cards laid out in one. **Q**, **W** and **E** move to the Battle Phase, Main Phase 2 and the end of the turn. With a keyboard and mouse, each key shows on its button.
+- With **Confirm chosen cards** turned off, duels need fewer clicks: choosing the card to respond with no longer asks you to press Activate, a Tribute or a total is taken as soon as it's complete, a card dropped where it can do only one thing does it, and a choice with only one answer is made for you.
+- Right click is part of the game, and the browser's menu stays shut outside text fields. In Deck Construction it adds or takes out a card, between the games of a match it moves a card to or from the Side Deck, and in a duel it backs out as Escape does; with nothing chosen it answers "Don't respond" or skips ahead through what is playing.
 - Sound effects for Summons, Sets, Spells and Traps, attacks, life points, draws and more, and when you open packs. **Sound effects** in the menu turns them off.
-- Each chapter now has 15 opponents, five to a checkpoint, the fifth a best-of-three boss with a tournament deck of its time. GX and 5D's get five new opponents and new boss decks each; five Duel Monsters opponents are gone. A saved campaign keeps what it had open.
-- Each checkpoint has the Forbidden and Limited list of its time, for you and your opponent. The opponent screen and Deck Construction say which cards to take out. Cards that were forbidden, such as Raigeki or Dark Hole, can no longer be played from the third Duel Monsters checkpoint on.
-- Opponents are laid out in a row for each checkpoint, with its boss last.
-- Duel Monsters has three checkpoints (2002, 2003, 2004 to 2005), each ending in a boss who plays a tournament deck of that time, best of three.
+- A summoned monster moves to its zone in one motion, without first sliding there and then jumping.
+- A Tributed monster rises into light, and a discarded card is pulled from the hand and tossed onto the Graveyard.
+- Life points you lose show where the hit lands, on the monster in the battle or on the hand, and at the same time as a monster is destroyed.
+- A card's details are colour coded: its level, attribute and kind each have their own box, ATK and DEF are told apart by colour, and a stat changed on the field shows green or red. Notes in brackets are faded.
+- With a mouse, resting on any card shows all of it: in Deck Construction, the Collection, a pack you opened, side decking, results, the deck choice and duels.
+- Free Duel offers the decks of all nine bosses, for you or the computer, in place of the random decks.
+
+### Computer opponent
+- The computer plays better. It tries out lines of play and its attacks before making them, picks which monster to attack with which, goes for a winning attack, sizes up Dark Hole and its like by the monsters on each side, and no longer leaves a monster open to be run over as readily.
 - Every opponent plays at full skill; the decks alone set how hard they are.
-- The computer plays better. It picks which monster to attack with which, goes for a winning attack, sizes up Dark Hole and its like by the monsters on each side, keeps its better cards when it has to give one up, and uses Rush Recklessly to save its own attack.
-- The bosses at the end of GX and 5D's are beaten in a best-of-three match, with your Side Deck and theirs used between games. The loser of a game chooses who goes first. Rewards are paid once, for the match.
-- The phase buttons stay full width on the computer's turn.
-- A rare crash is fixed. Double Spell can't copy another Double Spell, and Trap of Darkness can't copy Fake Feather.
+
+### Screens and phones
+- Phones are played upright. The duel board fills the screen with bigger cards, the turn control is along the bottom under your hand, the menu buttons are at the bottom, and every screen is laid out for it. Tapping a card opens its details in a panel. A phone on its side asks to be turned.
 - The title and **Back** are in a strip across the top of every menu.
-- A phone is now played on its side. A phone held upright is asked to turn.
-- On a sideways phone your hand stays on screen in a duel, and tapping a card opens its details in a panel.
 - Buttons that were cut off or off screen now show: **Look at the board**, **Choose** for a starter deck, a pack's and a card's **Buy**, and the save buttons.
 - Buying a starter deck shows its price and asks first. Giving up and erasing the campaign ask in their own box.
 - Back in the browser or on Android closes what is open instead of leaving the game, and leaving during a duel warns you.
 - The keyboard follows you into panels and back.
 - One look for the main button, **Close** to leave panels, the same deck facts in both places you choose a starter deck, the collection's sets grouped by era, and one layout for both result screens.
+
+### Fixes
+- Monsters that can be Special Summoned from your Deck now can be: your Deck opens to show them. This was so for the Familiar-Possessed monsters, Metalzoa and Red-Eyes Black Metal Dragon, which only the computer could use.
+- Painful Choice and cards like it show you the cards you are choosing from, not their backs.
+- The computer no longer freezes the duel over an effect such as Stardust Shimmer, when there are dozens of cards to choose from.
+- Choices that had no wording, only "Option 1" and "Option 2", name the card or the Normal Summon.
+- An attacking monster no longer grows to cover the screen on a direct attack, or turns face down when it attacks a face-down card.
+- The phase buttons stay full width on the computer's turn.
+- A rare crash is fixed. Double Spell can't copy another Double Spell, and Trap of Darkness can't copy Fake Feather.
+
+Known limits:
+- A duel in progress is lost when the page is closed or reloaded.
+- The difficulty of the opponents has not been settled by real play.
+- Many GX and 5D's cards only work in combos. The computer looks ahead within a turn, not to the next one.
 
 ## 0.3 (30 December 2026)
 The campaign and every card: start with a starter deck, beat forty opponents, open packs and build your own deck.
