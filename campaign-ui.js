@@ -188,10 +188,12 @@ export function campaign(shell) {
     const banned = C.listBreaks(data, C.listOf(data, o), C.activeDeck(save)).length > 0;
     return h("li.opponent", { class: [!open && "locked", wins && "won", o.bestOf && "boss"].filter(Boolean).join(" "), "data-opponent": o.id },
       h("h3", {}, open ? o.name : "Locked"),
-      o.bestOf ? h("p.match", {}, `Boss. Best of ${o.bestOf}`) : null,
+      o.bestOf ? h("p.match", {}, open ? `Boss. Best of ${o.bestOf}: +${dpText(C.MATCH_BONUS * o.repeat)}` : "Boss") : null,
       open ? [h("p.place", {}, o.place), h("p.line", {}, `“${o.line}”`),
         h("p.pay", {}, wins ? `✓ Beaten. ${dpText(o.repeat)}` : `First win ${dpText(o.first)}`),
-        h("button.act.main", { type: "button", disabled: problems.length > 0 || banned, "aria-label": `Duel ${o.name}`, onclick: () => fight(o) }, "Duel")]
+        h("div.duels", {},
+          h("button.act.main", { type: "button", disabled: problems.length > 0 || banned, "aria-label": `Duel ${o.name}`, onclick: () => fight(o) }, "Duel"),
+          o.bestOf ? h("button.act", { type: "button", disabled: problems.length > 0 || banned, "aria-label": `Best of ${o.bestOf} against ${o.name}`, onclick: () => fight(o, true) }, `Best of ${o.bestOf}`) : null)]
         : h("p.quiet", {}, `Beat ${data.opponents.filter((x) => x.tier < o.tier && !save.wins[x.id]).length} more first.`));
   }
 
@@ -203,8 +205,9 @@ export function campaign(shell) {
   const playGame = (o, deck, options) => shell.duel({ name: "You", deck: { main: deck.main, extra: deck.extra }, stars: stars(deck) },
     { name: o.name, deck: o.cpuDeck ?? o.deck, stars: stars(o.deck) }, options);
 
-  async function fight(o) {
-    if (o.bestOf) return nextGame(o, C.newMatch(o.bestOf), yourDeck());
+  // One duel beats anyone. A boss can be played as a match instead, which pays more.
+  async function fight(o, match = false) {
+    if (match) return nextGame(o, C.newMatch(o.bestOf), yourDeck());
     const r = await playGame(o, yourDeck());
     if (r.result === "quit") return opponents();
     finish(o, r);
@@ -214,17 +217,17 @@ export function campaign(shell) {
     const r = await playGame({ ...o, cpuDeck: { main: sided.main, extra: sided.extra } }, deck, { first, match });
     // Giving up ends the match. So does a viewer that can't run the engine at all.
     if (r.result === "quit") return opponents();
-    if (r.result === "blocked") return finish(o, r);
+    if (r.result === "blocked") return finish(o, r, true);
     C.recordGame(match, r.result, r.matchKill);
     if (match.winner) return finish(o, { ...r, result: match.winner, title: match.winner === "win" ? "You win the match" : "You lose the match",
-      how: `${match.wins[0]} to ${match.wins[1]} in games. ${typeof r.how === "string" ? r.how : ""}` });
+      how: `${match.wins[0]} to ${match.wins[1]} in games. ${typeof r.how === "string" ? r.how : ""}` }, true);
     between(o, match, deck, r);
   }
   // The result of a duel, or of a whole match: its rewards are paid here, once.
-  function finish(o, r) {
+  function finish(o, r, match = false) {
     // A duel that broke off, or that the engine abandoned, counts for neither side.
     const counts = ["win", "loss", "draw"].includes(r.result), before = { packs: openPacks(), opponents: openOpponents() };
-    const reward = counts ? C.recordDuel(save, o, r.result === "win") : null;
+    const reward = counts ? C.recordDuel(save, o, r.result === "win", match) : null;
     const cards = r.result === "win" ? C.winCards(data, save, o, reward.first, Math.random) : [];
     if (counts) remember();
     const news = [...openPacks().filter((p) => !before.packs.includes(p)).map((p) => `${p} packs are now in the shop.`),
@@ -240,7 +243,7 @@ export function campaign(shell) {
       news.map((n) => h("p", {}, n)),
       cards.length ? h("section", { "aria-label": "Cards you won" }, h("p", {}, cards.length === 1 ? "You also win 1 random unowned card:" : `You also win ${cards.length} random unowned cards:`),
         h("ul.cards.won.list", {}, cards.map((id) => prize(id)))) : null,
-      h("div.buttons", {}, next, button(o.bestOf ? "Play the match again" : "Duel again", () => fight(o)), button("Go to the shop", () => shop()), r.recordButton)))));
+      h("div.buttons", {}, next, button(match ? "Play the match again" : "Duel again", () => fight(o, match)), button("Go to the shop", () => shop()), r.recordButton)))));
     root.querySelector(".act").focus();
   }
 
