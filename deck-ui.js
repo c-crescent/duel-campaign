@@ -93,17 +93,26 @@ export function deckEditor(ui) {
   const { data } = ui;
   let tab = "main", open = false, filters = { ...C.NO_FILTERS };
   let editing = 0; // the place of the deck in the list
+  let reading = false; // on an upright phone the chosen card is a strip until it is opened to be read
 
   // `wanted` is a ban list to build the deck to from now on.
   return function editor(at = ui.save().active, wanted = null, chosen = null) {
-    if (at !== editing) { editing = at; tab = "main"; }
+    if (at !== editing) { editing = at; tab = "main"; reading = false; }
     if (wanted) {
       ui.save().decks[at].list = wanted === C.nextList(data, ui.save()) ? null : C.listKey(wanted);
       ui.remember();
     }
     const save = ui.save(), deck = save.decks[editing], list = C.deckList(data, save, deck), homeOf = (id) => (C.isExtra(data, id) ? "extra" : "main");
     const counted = (list) => [...list.reduce((m, id) => m.set(id, (m.get(id) ?? 0) + 1), new Map())].sort(([a], [b]) => ui.order(a, b));
-    const box = h("section.read-card", { "aria-live": "polite" }, h("p.quiet", {}, "Choose a card to read it."));
+    const box = h("section.read-card", { "aria-live": "polite", class: reading ? "open" : "" }, h("p.quiet", {}, "Choose a card to read it."));
+    const openCard = (on) => {
+      reading = on; box.classList.toggle("open", on);
+      const b = box.querySelector(".expand");
+      if (b) { b.textContent = on ? "Less" : "Read"; b.setAttribute("aria-expanded", String(on)); }
+    };
+    box.addEventListener("click", (e) => { if (e.target.closest(".picture")) openCard(!reading); });
+    box.addEventListener("keydown", (e) => { if (e.key === "Escape" && reading) { e.preventDefault(); e.stopPropagation(); openCard(false); } });
+    const pick = (id) => { chosen = id; openCard(false); show(id); };
     const redraw = (id, focus) => { editor(editing, null, id); document.getElementById(focus)?.focus({ preventScroll: true }); };
 
     const add = (id, pile) => { deck[pile].push(id); ui.sound("set"); ui.remember(); };
@@ -129,7 +138,8 @@ export function deckEditor(ui) {
       ui.read(box, id, h("p.quiet", {}, `${used} in this deck, ${have} owned, ${limit ? `limit ${limit}` : "forbidden"}${limit < 3 ? ` by the ${list.name} list` : ""}.`),
         step("remove", "\u22121", "Take out", "", !used, () => takeOut(id)),
         step("add", "+1", "Add to deck", "main", !spare || full(home), () => add(id, home)),
-        step("add-side", "+1", "Add to side", "side", !spare || full("side"), () => add(id, "side")));
+        step("add-side", "+1", "Add to side", "side", !spare || full("side"), () => add(id, "side")),
+        h("button.act.expand", { type: "button", "aria-expanded": String(reading), onclick: () => openCard(!reading) }, reading ? "Less" : "Read"));
     };
     // Where a dragged card can go: a part of the deck, by its tab or the list on show, or back to the storage.
     const targets = (card) => {
@@ -153,14 +163,14 @@ export function deckEditor(ui) {
       [["total", "Total", deck[tab].length], ...PILE_TYPES[tab].map(([key, name]) => [key, name, counts[key]])]
         .map(([key, name, n]) => h("li", { "data-type": key }, `${name} `, h("b", {}, n))));
     const inDeck = h("ul.cards.list", { id: "in-deck", "data-list": `deck-${tab}`, "aria-label": `Cards in your ${tab} deck` },
-      counted(deck[tab]).map(([id, n]) => ui.tile(id, n, () => { chosen = id; show(id); }, "", C.limitOn(data, list, id), () => quick(id, () => takeOut(id)))));
+      counted(deck[tab]).map(([id, n]) => ui.tile(id, n, () => pick(id), "", C.limitOn(data, list, id), () => quick(id, () => takeOut(id)))));
 
     // ---- The storage ---------------------------------------------------------------------------
     const spare = h("ul.cards.list", { id: "spare", "data-list": "spare", "aria-label": "Storage" }), found = h("span.quiet", { "aria-live": "polite" });
     const fill = () => {
       const cards = C.storage(data, save, filters, deck);
       found.textContent = `${cards.length} card${cards.length === 1 ? "" : "s"}`;
-      spare.replaceChildren(...cards.map(([id, n]) => ui.tile(id, n, () => { chosen = id; show(id); }, "", C.limitOn(data, list, id), () => quickAdd(id))));
+      spare.replaceChildren(...cards.map(([id, n]) => ui.tile(id, n, () => pick(id), "", C.limitOn(data, list, id), () => quickAdd(id))));
     };
     const set = (key, value) => { filters[key] = value; spare.scrollTop = 0; fill(); };
     const select = (key, label, options, value = String) => dropdown({ id: `filter-${key}`, label, options, value: filters[key], onpick: (v) => set(key, value(v)) });
@@ -196,6 +206,8 @@ export function deckEditor(ui) {
           more, spare))].filter(Boolean) });
     fill();
     dragCards(inDeck.closest(".builder"), targets);
+    // A press anywhere else puts the opened card away.
+    inDeck.closest(".panel").addEventListener("pointerdown", (e) => { if (reading && !box.contains(e.target)) openCard(false); }, true);
     const builder = inDeck.closest(".builder");
     new ResizeObserver(() => builder.isConnected && fitColumns(builder, inDeck)).observe(builder);
     fitColumns(builder, inDeck);

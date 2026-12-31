@@ -24,7 +24,7 @@ You win when the computer's life points reach 0 or it has to draw from an empty 
 Good to know:
 - **Sound effects** play in the menus, in duels and when a duel ends. Turn them off in the duel's menu or in **Settings**.
 - **Fast duels** in the menu shortens the animations. They're off if your device asks for reduced motion.
-- Choose any card you can see to read it. On a phone its details drop from the top; tap anywhere else to close them. Choose a Graveyard to look through it.
+- Choose any card you can see to read it. On a phone its details drop from the top; tap anywhere else to close them. In Deck Construction, press **Read** or the card's picture. Choose a Graveyard to look through it.
 - **Menu** holds the duel log, faster duels, a setting to be asked at every chance to respond, one to take your choices without **Confirm** or a second button, and **Give up**.
 - **Number keys** answer in a duel. Each choice shows its number: what a chosen card can do, the answers to a question, or the cards laid out in one. **0** is the tenth. **Q** moves to the Battle Phase, **W** to Main Phase 2 and **E** ends the turn.
 - **Right click** is part of the game. In Deck Construction it adds a card from the storage (to the Side Deck while that tab is open) or takes one out of the deck; between the games of a match it moves a card to or from the Side Deck; in a duel it backs out of what you have chosen, and then of a response, as Escape does; with nothing chosen it answers **Don't respond** (or **No** to a yes or no question); on your turn it asks whether to go to the next phase, and a second right click closes that; or it skips ahead through what is playing until the game next needs you.

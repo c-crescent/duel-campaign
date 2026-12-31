@@ -665,6 +665,16 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     await page.getByRole("button", { name: "Edit Yugi" }).click();
     const deck = (await saved()).decks[0].main.length;
     await page.locator("#in-deck button").first().click();
+    // On a phone the chosen card is a strip, and the lists keep room for two rows of cards until Read opens it.
+    if (name === "phone") {
+      const text = page.locator(".builder .read-card .text"), tall = async (s) => (await page.locator(s).boundingBox()).height;
+      assert.equal(await text.isVisible(), false);
+      for (const list of ["#in-deck", "#spare"]) assert.ok(await tall(list) > 150, `${list} is ${await tall(list)}px tall`);
+      await page.getByRole("button", { name: "Read", exact: true }).click();
+      assert.equal(await text.isVisible(), true);
+      await page.getByText("Ban list", { exact: true }).click();
+      assert.equal(await text.isVisible(), false, "a press elsewhere puts the card away");
+    }
     await page.getByRole("button", { name: "Take out" }).click();
     assert.equal((await saved()).decks[0].main.length, deck - 1);
     // The total of the tab on screen, then its counts by super type, which add up to it.

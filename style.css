@@ -243,6 +243,7 @@ input[type=search]::-webkit-search-cancel-button { appearance: none; width: 14px
 .more :is(.dropdown, .act) { min-height: 38px; width: 100%; padding-block: 2px; font-size: 15px; }
 .filter-toggle { display: none; }
 .read-card .buttons { gap: 6px; } .read-card .buttons p { flex-basis: 100%; }
+.read-card .expand { display: none; }
 .step { min-width: 52px; min-height: 40px; padding: 4px 10px; font-size: 18px; }
 .step.main { background: var(--pale); color: var(--shadow); } .step.side { background: var(--amber); color: var(--shadow); }
 .step:hover:not(:disabled), .step:focus-visible { filter: brightness(1.15); } .step.side:hover:not(:disabled), .step.side:focus-visible { background: var(--amber); }
@@ -676,6 +677,39 @@ dialog .log { max-height: 34dvh; }
   .more.open { display: grid; grid-template-columns: 1fr 1fr; position: absolute; inset: 84px 0 0 0; z-index: 2; align-content: start; overflow: auto; padding: 8px; background: var(--shadow); border: 1px solid var(--line); }
   .head-row { min-height: 30px; } .tabs button { min-height: 36px; font-size: 14px; } .pile-of { gap: 6px; }
   .ban-row .ban-choice { flex: 1 1 100%; }
+
+  /* Deck construction takes the strip across the top too: its own title and Close are enough. */
+  .shell:has(.builder) { --ribbon: 0px; } .shell:has(.builder) .ribbon { display: none; }
+  /* The chosen card is a strip of one height, so the two lists of cards get the rest of the screen. Read opens it over them. */
+  .builder { position: relative; grid-template: 112px minmax(0, 1.2fr) minmax(0, 1fr) / minmax(0, 1fr); }
+  .builder > .pile-of { grid-row: 2; } .builder > .pile-of:last-child { grid-row: 3; }
+  .builder > .read-card { grid-row: 1; --w: 66px; grid-template-columns: var(--w) minmax(0, 1fr); max-height: none; overflow: hidden; }
+  .builder > .read-card > :only-child { grid-column: 1 / -1; }
+  .builder .read-card:not(.open) :is(.tags, .numbers, .text) { display: none; }
+  .builder .read-card .words { display: flex; justify-content: space-between; gap: 2px; min-width: 0; }
+  .builder .read-card h3 { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .builder .read-card .buttons { flex-wrap: wrap; row-gap: 2px; } .builder .read-card .buttons p { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .builder .read-card .buttons .act { flex: 1 1 auto; min-width: 48px; min-height: 44px; padding: 2px 4px; white-space: nowrap; }
+  .builder .read-card .expand { display: block; }
+  /* Said in words too, not by the colour alone. */
+  .builder .read-card .step.side::after { content: " Side"; }
+  .builder > .read-card.open { position: absolute; inset: 0 0 auto 0; z-index: 3; max-height: 100%; overflow: auto; --w: 96px; box-shadow: 0 12px 24px #000b; border-bottom: 3px solid var(--pale); }
+  .builder .read-card.open .words { justify-content: flex-start; gap: 6px; } .builder .read-card.open h3 { white-space: normal; }
+  /* Search and the count share a line, to leave room for a second row of cards. */
+  .builder > .pile-of:last-child { display: grid; grid-template: "search found" auto "list list" minmax(0, 1fr) / minmax(0, 1fr) auto; gap: 6px 8px; align-content: stretch; }
+  .builder > .pile-of:last-child .head-row { display: contents; }
+  .builder > .pile-of:last-child h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .builder > .pile-of:last-child .head-row span { grid-area: found; align-self: center; }
+  .builder .search-row { grid-area: search; } .builder .search-row :is(input, .act) { min-height: 44px; }
+  .builder > .pile-of > #spare { grid-area: list; }
+  /* The filters open upwards over the deck, so what they leave in the storage stays in sight. */
+  .builder .more.open { inset: auto 0 calc(100% + 4px) 0; max-height: 62dvh; }
+  .builder .more :is(.dropdown, .act) { min-height: 44px; }
+  .builder .tabs button { min-height: 40px; }
+  .shell:has(.builder) :is(.ban-row .dropdown, .ban-row .view-list) { min-height: 44px; }
+  .shell:has(.builder) .rename-name { padding-block: 10px; margin-block: -10px; }
+  /* A deck's buttons stay on one line, under which deck is used to duel. */
+  .deck-row .using { flex-basis: 100%; }
   :is(.result, .over) .outcome { flex-direction: column; flex-wrap: nowrap; justify-content: safe center; overflow: auto; }
   :is(.result, .over) .thumb { --w: 130px; }
   .over .outcome > div:last-child { flex: 0 0 auto; max-height: none; overflow: visible; align-self: stretch; }
