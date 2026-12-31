@@ -197,14 +197,14 @@ test("an attacking card keeps its own size and face, whatever it goes for", { ti
   await page.setContent(`<div id="attacker" style="width:60px"><div class="face" style="width:60px;height:87px"></div></div>
     <div id="target" style="width:60px"><div class="back" style="width:60px;height:87px"></div></div><div id="hand" style="width:700px;height:87px"></div>`);
   await page.addScriptTag({ content: code });
-  const actors = await page.evaluate(() => ["target", "hand"].map((id) => {
+  const actors = await page.evaluate(() => ["attack", "clash"].flatMap((cue) => ["target", "hand"].map((id) => {
     const stage = motion.createStage({ settings: {} }), to = document.getElementById(id);
     document.body.append(stage.layer);
-    stage.play("attack", { el: document.getElementById("attacker"), to: id === "hand" ? motion.middleOf(to) : motion.placeOf(to) });
+    stage.play(cue, { el: document.getElementById("attacker"), to: id === "hand" ? motion.middleOf(to) : motion.placeOf(to) });
     const actor = stage.layer.querySelector(".actor");
     return [actor.style.getPropertyValue("--w"), [...actor.children].map((c) => c.className).join()];
-  }));
-  assert.deepEqual(actors, [["60px", "face"], ["60px", "face"]]);
+  })));
+  assert.deepEqual(actors, Array(4).fill(["60px", "face"]));
 });
 
 for (const [era, boss, rival] of [["Duel Monsters", "Ovid", "The Founder"], ["GX", "Magpie", "Chairman Ashby"], ["5D's", "Jackdaw", "The Night Printer"]].map(([, ...names], i) => [i, ...names]))
