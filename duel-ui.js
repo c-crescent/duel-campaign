@@ -11,6 +11,7 @@ import { createSounds } from "./sound.js";
 const BATTLE = 8, MAIN2 = 256, END = 512;
 const PHASES = [[1, "Draw"], [2, "Standby"], [4, "Main 1"], [BATTLE, "Battle"], [MAIN2, "Main 2"], [END, "End turn"]];
 const phaseStep = (p) => (p >= 8 && p <= 128 ? BATTLE : p); // the engine splits the Battle Phase into several
+const PHASE_KEYS = { [BATTLE]: "Q", [MAIN2]: "W", [END]: "E" }; // the only phases a player can move to
 const PHASE_NAMES = { 1: "Draw Phase", 2: "Standby Phase", 4: "Main Phase 1", [BATTLE]: "Battle Phase", [MAIN2]: "Main Phase 2", [END]: "End Phase" };
 const SPELL = 2, TRAP = 4, SYNCHRO = 0x2000, EQUIP = 0x40000, FIELD = 0x80000, ATTACK_DIRECTLY = 31, TOKEN = 0x4000; // card types; the number of the engine's question
 const PILE = { [Loc.DECK]: ["deck", "Deck"], [Loc.GRAVE]: ["grave", "Graveyard", "Grave"], [Loc.REMOVED]: ["banished", "Banished"], [Loc.EXTRA]: ["extra", "Extra Deck"] };
@@ -198,6 +199,18 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
       if (strip) strip.scrollTop = scrolled;
     } else if (prompt && !prompt.plain && (message || rest.length)) bar.replaceChildren(h("p", {}, message), ...rest);
     if (anchor && beside.length) { near.anchor = anchor; near.replaceChildren(...beside); placeNear(); }
+    numberChoices();
+  }
+  // The number keys press the choices in front, in the order they are read: what a card can do if one is chosen,
+  // otherwise the cards and buttons of the question. Escape is the key for Cancel on a card. A phase that can be
+  // moved to always has the same letter.
+  const hotkey = (el, key) => { el.dataset.hotkey = key; el.setAttribute("aria-keyshortcuts", key); };
+  function numberChoices() {
+    for (const el of screen.querySelectorAll("[data-hotkey]")) { delete el.dataset.hotkey; el.removeAttribute("aria-keyshortcuts"); }
+    for (const [p, key] of Object.entries(PHASE_KEYS)) { const el = phases.querySelector(`[data-key="phase-${p}"]:enabled`); if (el) hotkey(el, key); }
+    const card = menu ?? (near.querySelector(".cancel") ? near : null);
+    const all = card ? card.querySelectorAll(".act:not(.cancel)") : [...popup.querySelectorAll(".strip .card, .act"), ...bar.querySelectorAll(".act"), ...near.querySelectorAll(".act")];
+    [...all].slice(0, 10).forEach((el, i) => hotkey(el, `${(i + 1) % 10}`));
   }
   // A card the question is about. Choosing it only shows its details, so that reading it can't activate it.
   function askedCard(c) {
@@ -526,6 +539,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
         const list = () => results.replaceChildren(...names.filter((d) => d.name.toLowerCase().includes(search.value.trim().toLowerCase())).slice(0, 8)
           .map((d) => button(d.name, () => reply({ type: R.ANNOUNCE_CARD, card: d.alias || d.id }))));
         list();
+        search.addEventListener("input", () => numberChoices()); // new results, new numbers
         return { extra: h("div.search", {}, search, results), message: () => "Declare a card name" };
       }
       default: return null; // zones, sorting and counters: automatic() decides
@@ -706,7 +720,15 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     cancelDrag(); unselect();
     return true;
   };
-  const keys = (e) => { if (e.key === "Escape" && !document.querySelector("dialog[open]")) backOut(); };
+  const keys = (e) => {
+    if (document.querySelector("dialog[open]")) return;
+    if (e.key === "Escape") return void backOut();
+    // A key held down answers one question, not the ones after it. Digits typed into the card search are text.
+    const key = e.key.toUpperCase();
+    if (!/^[0-9QWE]$/.test(key) || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.("input") || drag?.moving) return;
+    const choice = document.querySelector(`[data-hotkey="${key}"]`);
+    if (choice) { e.preventDefault(); choice.click(); }
+  };
   // With nothing to back out of, the right button says "Don't respond", or hurries along what is playing. A question
   // that has only just appeared isn't declined, so that clicking to hurry can't pass it by.
   const rightButton = () => {

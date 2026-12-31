@@ -35,6 +35,11 @@ button { cursor: pointer; touch-action: manipulation; }
 .plain:hover { border-color: var(--pale); }
 .act:disabled { opacity: .4; cursor: default; }
 .act.danger { background: var(--warn); color: var(--shadow); }
+/* The key that presses a choice in a duel. Not shown where there is likely no keyboard. */
+@media (hover: hover) and (pointer: fine) {
+  .act[data-hotkey], .phase[data-hotkey] { position: relative; }
+  .act[data-hotkey]::after, .phase[data-hotkey]::after, .card[data-hotkey]::before { content: attr(data-hotkey); content: attr(data-hotkey) / ""; position: absolute; top: 3px; left: 3px; z-index: 1; min-width: 16px; padding: 1px 3px; border-radius: 3px; background: var(--shadow); color: var(--ink); font: 700 12px/14px var(--display); text-align: center; pointer-events: none; }
+}
 .act[aria-pressed=true] { background: var(--go); color: var(--shadow); }
 .big { font-size: 20px; padding-inline: 28px; }
 
