@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import initSqlJs from "sql.js";
-import { starters, laterStarters, openingStructures, strengths, packs, opponents, reward, productArt, photoCrops, photoOutlines, oldNumbers } from "./campaign-data.mjs";
+import { starters, laterStarters, openingStructures, strengths, packs, otherPacks, opponents, reward, productArt, photoCrops, photoOutlines, ownPhotos, oldNumbers } from "./campaign-data.mjs";
 import { structureDecks } from "./structure-decks.mjs";
 import { banLists } from "./banlists.mjs";
 import { makeCatalog } from "./catalog.mjs";
@@ -240,15 +240,25 @@ function outlined([width, height, ...lines]) {
 }
 const photo = (product, key) => ({ src: `https://tcgplayer-cdn.tcgplayer.com/product/${product}_400w.jpg`,
   ...(photoOutlines[key] ? outlined(photoOutlines[key]) : { crop: photoCrops[key] }) });
+const ownPhoto = (file) => ({ src: `data:image/${file.endsWith(".webp") ? "webp" : "jpeg"};base64,${readFileSync(file).toString("base64")}` });
 for (const [set, key] of [...packs.map((p) => [p.set, p.code]), ...[...starters, ...laterStarters.map((d) => d.set)].map((s) => [s, s])]) {
   if (!productArt[key]) throw new Error(`No product photo for ${set}. Add it to productArt in campaign-data.mjs`);
   art[set] = photo(productArt[key], key);
 }
-for (const { set, code, product } of structureDecks) if (product) art[set] = photo(product, code);
+// A pack with no photo at all gets our own design.
+for (const { set, code } of otherPacks) {
+  if (!setLists[set]) throw new Error(`otherPacks: no set ${set}`);
+  if (productArt[code]) art[set] = photo(productArt[code], code);
+  if (ownPhotos[code]) art[set] = ownPhoto(ownPhotos[code]);
+}
+for (const { set, code, product } of structureDecks) {
+  if (product) art[set] = photo(product, code);
+  if (ownPhotos[code]) art[set] = ownPhoto(ownPhotos[code]);
+}
 const renumbered = Object.fromEntries(Object.entries(oldNumbers).map(([name, old]) => {
   if (!byName.get(name) || cards[old]) throw new Error(`oldNumbers: ${name} isn't in the game under a new number`);
   return [old, byName.get(name)];
 }));
-const out = JSON.stringify({ art, renumbered, cards, refs, scripts, system, sets: setLists, starters, laterStarters, openingStructures: opening, strengths, packs, opponents: outOpponents, structures, extras, reward: byPasscode.get(reward.passcode), lists });
+const out = JSON.stringify({ art, renumbered, cards, refs, scripts, system, sets: setLists, starters, laterStarters, openingStructures: opening, strengths, packs, otherPacks, opponents: outOpponents, structures, extras, reward: byPasscode.get(reward.passcode), lists });
 writeFileSync("data.json", out);
 console.log(`${Object.keys(cards).length} cards, ${Object.keys(scripts).length} scripts, ${(out.length / 1e6).toFixed(2)} MB`);

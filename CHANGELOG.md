@@ -1,6 +1,8 @@
 # Changelog
 
 ## Not yet released
+- Rise of the Dragon Lords and The Dark Emperor show a photo of their box.
+- 32 more packs in the shop, each on the shelves from the booster released before it: 13 Duelist Packs, Hidden Arsenal 1–4, Premium Pack 1 and 2, and the reprint sets (Dark Beginning 1 and 2, Dark Revelation 1–4, Dark Legends, Retro Pack 1 and 2, Gold Series 1–4). Each has its real number of cards and rarities, and its own price. A card that was reprinted at a lower rarity is easier to pull, and costs less on its own in the Collection.
 - The shop sells the six starter decks of GX and 5D's: Starter Deck 2006, Jaden Yuki, Syrus Truesdale, 5D's, 5D's 2009 and Duelist Toolbox. Each is sold once you have beaten the boss of the year before it came out, for 400 DP.
 
 ## 0.4 (31 December 2026)

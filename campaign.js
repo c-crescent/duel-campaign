@@ -1,6 +1,20 @@
 // Campaign rules: save data, currency, packs, unlocks and deck legality. No interface code.
 export const SPECIAL_SIZE = 3, SPECIAL_AFTER = 4;
 export const PACK_PRICE = 100, PACK_SIZE = 9, START_DP = 400, LOSS_DP = 100, STARTER_PRICE = 400, STRUCTURE_PRICE = 800;
+// How each kind of pack is made up and what it costs, after the real ones. A pack without `fixed` is commons and one
+// last card, a Rare or better by the chances in `slots`. Every price is above what a pack's cards can be turned back into.
+export const PACK_FORMATS = {
+  booster: { size: PACK_SIZE, price: PACK_PRICE },
+  retro: { size: 9, price: 100 },
+  reprint: { size: 12, price: 130 },
+  duelist: { size: 5, price: 60, slots: { super: 0.2, ultra: 0.07 } },
+  hidden: { size: 5, price: 400, fixed: { super: 4, secret: 1 } },
+  premium: { size: 5, price: 500, fixed: { super: 3, secret: 2 } },
+  gold: { size: 25, price: 400, fixed: { common: 22, ultra: 3 } },
+};
+export const formatOf = (pack) => PACK_FORMATS[pack.format ?? "booster"];
+// The boosters, then the other packs. A special pack is in neither.
+export const allPacks = (data) => [...data.packs, ...data.otherPacks];
 // A boss beaten over a match pays this many of its repeat rewards on top of what one won duel pays.
 export const MATCH_BONUS = 2;
 export const DECK_MIN = 40, DECK_MAX = 60, EXTRA_MAX = 15, SIDE_MAX = 15;
@@ -110,24 +124,35 @@ function keep(data, s) {
 }
 
 export function openPack(data, s, pack, rand) {
-  if (s.dp < PACK_PRICE || !packOpen(data, s, pack)) return null;
+  const { size, price, fixed, slots } = formatOf(pack);
+  if (s.dp < price || !packOpen(data, s, pack)) return null;
   const byTier = {};
   for (const c of data.sets[pack.set]) (byTier[tierOf(c.rarity)] ??= []).push(c);
-  if ((byTier.common?.length ?? 0) < PACK_SIZE - 1) throw new Error(`${pack.set} has too few commons for a pack`);
-  // Short prints turn up half as often as other commons.
-  const pool = byTier.common.flatMap((c) => (/Short/.test(c.rarity) ? [c] : [c, c]));
   const pulls = [];
-  while (pulls.length < PACK_SIZE - 1) {
-    const c = pool[Math.floor(rand() * pool.length)];
-    if (!pulls.includes(c)) pulls.push(c);
+  // `n` different cards of one tier. Short prints turn up half as often as other commons.
+  const draw = (tier, n) => {
+    if ((byTier[tier]?.length ?? 0) < n) throw new Error(`${pack.set} has too few ${TIERS[tier].label.toLowerCase()}s for a pack`);
+    const pool = tier === "common" ? byTier[tier].flatMap((c) => (/Short/.test(c.rarity) ? [c] : [c, c])) : byTier[tier];
+    for (let got = 0; got < n;) {
+      const c = pool[Math.floor(rand() * pool.length)];
+      if (!pulls.includes(c)) { pulls.push(c); got++; }
+    }
+  };
+  if (fixed) for (const [tier, n] of Object.entries(fixed)) draw(tier, n);
+  else {
+    draw("common", size - 1);
+    let r = rand(), tier = "rare";
+    for (const t of ["secret", "ultra", "super"]) {
+      const chance = slots ? slots[t] ?? 0 : TIERS[t].slot;
+      if (r < chance) { tier = t; break; }
+      r -= chance;
+    }
+    // Not every set has every rarity: take the next one down.
+    const order = ["secret", "ultra", "super", "rare", "common"];
+    tier = order.slice(order.indexOf(tier)).find((t) => byTier[t]);
+    pulls.push(byTier[tier][Math.floor(rand() * byTier[tier].length)]);
   }
-  let r = rand(), tier = "rare";
-  for (const t of ["secret", "ultra", "super"]) { if (r < TIERS[t].slot) { tier = t; break; } r -= TIERS[t].slot; }
-  // Not every set has every rarity: take the next one down.
-  const order = ["secret", "ultra", "super", "rare", "common"];
-  tier = order.slice(order.indexOf(tier)).find((t) => byTier[t]);
-  pulls.push(byTier[tier][Math.floor(rand() * byTier[tier].length)]);
-  s.dp -= PACK_PRICE; s.packsOpened++;
+  s.dp -= price; s.packsOpened++;
   return pulls.map((c) => {
     const isNew = !s.owned[c.id];
     s.owned[c.id] = (s.owned[c.id] ?? 0) + 1;
@@ -136,7 +161,7 @@ export function openPack(data, s, pack, rand) {
 }
 // How many of a pack the player can buy now. A special pack also runs out of cards.
 export function packsAffordable(data, s, pack) {
-  const n = Math.floor(s.dp / PACK_PRICE);
+  const n = Math.floor(s.dp / formatOf(pack).price);
   if (pack.code) return packOpen(data, s, pack) ? n : 0;
   const left = data.extras[pack.era].special.filter((id) => !s.owned[id]).length;
   return specialOpen(data, s, pack.era) ? Math.min(n, Math.ceil(left / SPECIAL_SIZE)) : 0;
@@ -206,7 +231,7 @@ export const buyStructure = (data, s, deck) => structureOpen(data, s, deck) && b
 
 // Cheapest tier a card appears in, across the sets open to the player.
 export function cardTier(data, s, id) {
-  return cheapest(printsIn(data, [...s.starters, ...data.packs.filter((p) => packOpen(data, s, p)).map((p) => p.set)], id));
+  return cheapest(printsIn(data, [...s.starters, ...allPacks(data).filter((p) => packOpen(data, s, p)).map((p) => p.set)], id));
 }
 const printsIn = (data, sets, id) => sets.flatMap((set) => data.sets[set].filter((c) => c.id === id).map((c) => c.rarity));
 const cheapest = (rarities) => Object.keys(TIERS).find((t) => rarities.some((r) => tierOf(r) === t)) ?? null;

@@ -579,6 +579,32 @@ test("a GX or 5D's starter deck is sold once the boss of the year before is beat
   assert.ok(C.starterOpen(data, s, data.starters[1]));
 });
 
+test("every other pack opens as its kind is made up, costs more than it can be sold back for, and dates from its release", () => {
+  const rows = readFileSync("releases.csv", "utf8").trim().split("\n").slice(1).map((l) => l.split(","));
+  const released = new Map(rows.map(([number, date]) => [number, date]));
+  const boosters = data.packs.map((p) => ({ ...p, date: released.get(p.code) }));
+  const r = rng(5), s = { ...C.newSave(data, data.starters[0]), dp: 1e9 };
+  data.opponents.forEach((o) => { s.wins[o.id] = 1; });
+  assert.equal(data.otherPacks.length, 32);
+  for (const pack of data.otherPacks) {
+    const date = released.get(pack.code), before = boosters.filter((b) => b.date <= date).at(-1);
+    assert.deepEqual([pack.after, pack.era], [before.after, before.era], `${pack.set}, released ${date}`);
+    const { size, price, fixed } = C.formatOf(pack), dp = s.dp;
+    for (let i = 0; i < 100; i++) {
+      const pulls = C.openPack(data, s, pack, r);
+      assert.equal(pulls.length, size, pack.set);
+      assert.equal(new Set(pulls.slice(0, -1).map((p) => p.id)).size, size - 1, `${pack.set}: a card twice`);
+      for (const [tier, n] of Object.entries(fixed ?? {})) assert.ok(pulls.filter((p) => p.tier === tier).length >= n, `${pack.set}: ${tier}`);
+    }
+    assert.equal(s.dp, dp - 100 * price);
+    // The most a pack can give back: every card a spare, each at the dearest tier its place can hold.
+    const has = (tier) => data.sets[pack.set].some((c) => C.tierOf(c.rarity) === tier);
+    const best = fixed ? Object.entries(fixed).reduce((sum, [tier, n]) => sum + n * C.TIERS[tier].sell, 0) : null;
+    const expected = best ?? (size - 1) * C.TIERS.common.sell + Object.entries(C.TIERS).reduce((sum, [tier, t]) => sum + (has(tier) ? (t.slot ?? 0) * t.sell : 0), 0);
+    assert.ok(expected < price, `${pack.set}: ${expected} DP back for ${price}`);
+  }
+});
+
 test("every card can be had in the campaign, each era from its own opponents", () => {
   const s = C.newSave(data, data.starters[0]), r = rng(1);
   const sold = new Set([...data.starters, ...data.packs.map((p) => p.set)].flatMap((set) => data.sets[set].map((c) => c.id)));
