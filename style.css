@@ -445,6 +445,7 @@ dialog .log { max-height: 34dvh; }
 .prompt:empty { display: none; }
 .prompt p { font-weight: 700; font-size: 15px; line-height: 1.2; }
 .prompt .act { min-height: 36px; padding: 4px 12px; font-size: 14px; } 
+.prompt .act[data-hotkey] { padding-left: 24px; } /* the number sits beside the words, not on them */
 .search { display: grid; gap: 8px; }
 /* What just happened, in a strip over the bottom of the computer's hand, just above the board. */
 .callout { grid-row: 1; grid-column: 1 / 3; align-self: end; justify-self: end; z-index: 8; max-width: 100%; --w: 22px; display: flex; align-items: center; gap: 9px; margin-bottom: 3px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--shadow); color: var(--ink); font-weight: 700; font-size: 14px; line-height: 1.2; text-align: left; box-shadow: 0 3px 10px #0009; }
