@@ -28,6 +28,8 @@ for (const era of [1, 2, 3]) {
 }
 for (const starter of data.starters) for (const o of data.opponents) for (let i = 1; i <= K; i++) jobs.push({ starter, opponent: o.id, i });
 const pairs = data.starters.flatMap((starter, a) => data.starters.slice(a + 1).map((rival) => ({ starter, rival })));
+// The structure decks a campaign may start with play the starters too, which is where their strength comes from.
+for (const starter of data.openingStructures) for (const rival of data.starters) pairs.push({ starter, rival, opening: true });
 for (const pair of pairs) for (let i = 1; i <= N / 2; i++) jobs.push({ ...pair, i });
 
 let next = 0, done = 0, turns = 0;
@@ -46,7 +48,9 @@ function runJobs() { // one worker; settles when no jobs are left
     worker.on("message", (r) => {
       clearTimeout(timer);
       r.problems.forEach((p) => note(p, job));
-      if (job.rival) { for (const [name, won] of [[job.starter, r.won], [job.rival, r.lost]]) { const x = (starterWins[name] ??= { won: 0, duels: 0 }); x.duels++; x.won += won; } }
+      if (job.rival) { // a structure deck's games count for it alone, so the starters' rates are against each other only
+        for (const [name, won] of [[job.starter, r.won], ...(job.opening ? [] : [[job.rival, r.lost]])]) { const x = (starterWins[name] ??= { won: 0, duels: 0 }); x.duels++; x.won += won; }
+      }
       else if (job.starter) { if (r.won) wins[`${job.starter}/${job.opponent}`] = (wins[`${job.starter}/${job.opponent}`] ?? 0) + 1; }
       else if (!job.decks) { turns += r.turns; if (r.finished) done++; r.played.forEach((c) => played.add(c)); }
       give();
@@ -58,7 +62,7 @@ function runJobs() { // one worker; settles when no jobs are left
 await Promise.all(Array.from({ length: Math.min(8, availableParallelism()) }, runJobs));
 console.log({ randomDuels: N, finished: done, avgTurns: +(turns / N).toFixed(1), effectsSeen: played.size, seconds: +((performance.now() - t0) / 1000).toFixed(0) });
 console.log("problems", problems);
-console.log("starters against each other, win rate:", Object.fromEntries(Object.entries(starterWins).map(([name, x]) => [name, `${Math.round((x.won / x.duels) * 100)}%`])));
+console.log("starters against each other, and opening structure decks against the starters, win rate:", Object.fromEntries(Object.entries(starterWins).map(([name, x]) => [name, `${Math.round((x.won / x.duels) * 100)}%`])));
 for (const starter of data.starters)
   console.log(`${starter}, unmodified, win rate:`, Object.fromEntries(data.opponents.map((o) => [o.name, `${Math.round(((wins[`${starter}/${o.id}`] ?? 0) / K) * 100)}%`])));
 

@@ -5,7 +5,7 @@ Last updated: 30 December 2026.
 
 ## The game
 Single-player, in the browser, free and open source. No online play.
-Loop: pick a starter deck -> duel CPU opponents -> earn DP -> open packs -> improve the deck -> face stronger opponents -> complete the collection.
+Loop: pick a starter or structure deck -> duel CPU opponents -> earn DP -> open packs -> improve the deck -> face stronger opponents -> complete the collection.
 
 ## MVP 0.1 (released 29 December 2026)
 The owner marked it as released. CHANGELOG.md lists what each version contains. 0.2 followed the same day, and 0.3, the campaign with every card, on 30 December. The next target is 0.4.
@@ -59,7 +59,9 @@ All 4,515 cards are in data.json and can be duelled with: 1,628 from era 1, 1,21
 - UX and consistency (30 December 2026, from a review the owner asked to have applied): anything costly or that can't be undone is confirmed (buying a deck, giving up, erasing the campaign); Back in the browser or on Android closes what is open, and leaving the page during a duel warns; panels and dialogs are left with Close, and Back only leaves a mode; the main button is pale steel everywhere, and teal marks state.
 
 ## Working assumptions (made by Claude; the owner can change any of them)
-- Structure decks (the owner asked on 30 December 2026 for them in the shop's tabs, unlocked by beating the previous year's checkpoint). All 19 released before YF01 are sold, in a Structure decks tab of their own, in order of release (the owner, 31 December 2026). Claude's choices: each checkpoint stands for one year, from 2002 (Duel Monsters 1) to 2010 (5D's 3), and a deck opens when the boss of the year before its release is beaten. So the 2005 decks open after The Founder. The two decks of 2011 open after the 5D's 2009-10 boss, not after the campaign's last. A deck costs 800 DP, as a starter deck does, is bought once and adds every copy in it (structure-decks.mjs). Their cards can all be had without them.
+- Structure decks (the owner asked on 30 December 2026 for them in the shop's tabs, unlocked by beating the previous year's checkpoint). All 19 released before YF01 are sold, in a Structure decks tab of their own, in order of release (the owner, 31 December 2026). Claude's choices: each checkpoint stands for one year, from 2002 (Duel Monsters 1) to 2010 (5D's 3), and a deck opens when the boss of the year before its release is beaten. So the 2005 decks open after The Founder. The two decks of 2011 open after the 5D's 2009-10 boss, not after the campaign's last. A deck costs 800 DP, is bought once and adds every copy in it (structure-decks.mjs). Their cards can all be had without them.
+- Starting decks (the owner, 31 December 2026): a new campaign starts with a starter deck or a structure deck. Claude's choice: of the structure decks, the five of 2005 (campaign-data.mjs, openingStructures), because later ones would outclass the first opponents. Over 600 CPU duels each against the six starters they win 46% to 77%.
+- Deck prices: a starter deck costs 400 DP in the shop (the owner, 31 December 2026, since they are weaker than structure decks). A structure deck costs 800 DP.
 - "Three eras" means Duel Monsters, GX and 5D's. A card belongs to the era of its first booster, or of its first TCG product if it was never in a booster. GX starts at The Lost Millennium, 5D's at the 2008 starter deck.
 - Every set number is dated in releases.csv, from Yugipedia, and `npm test` fails when a card's era disagrees with those dates (30 December 2026). A series that ran for years, such as the Shonen Jump Championship prize cards or the magazine promos, is dated number by number: dating them by their first card had put 41 cards in the wrong era, Dark End Dragon (2009) in Duel Monsters among them.
 - "Available" means the player can get it in the campaign and duel with it. A reprint or alternate artwork is not a separate card. Tokens don't count.

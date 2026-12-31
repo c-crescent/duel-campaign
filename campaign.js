@@ -1,6 +1,6 @@
 // Campaign rules: save data, currency, packs, unlocks and deck legality. No interface code.
 export const SPECIAL_SIZE = 3, SPECIAL_AFTER = 4;
-export const PACK_PRICE = 100, PACK_SIZE = 9, START_DP = 300, LOSS_DP = 100, STARTER_PRICE = 800;
+export const PACK_PRICE = 100, PACK_SIZE = 9, START_DP = 300, LOSS_DP = 100, STARTER_PRICE = 400, STRUCTURE_PRICE = 800;
 export const DECK_MIN = 40, DECK_MAX = 60, EXTRA_MAX = 15, SIDE_MAX = 15;
 export const DECKS_MAX = 20, NAME_MAX = 24;
 
@@ -15,10 +15,15 @@ export const TIERS = {
 export const tierOf = (rarity) => /Secret|Ghost/.test(rarity) ? "secret" : /Ultra|Ultimate|Gold/.test(rarity) ? "ultra"
   : /Super Rare/.test(rarity) ? "super" : rarity === "Rare" ? "rare" : "common"; // short prints count as commons
 
-export const newSave = (data, starter) => {
-  const deck = emptyDeck(starter.replace("Starter Deck: ", ""));
-  const s = { version: 1, dp: START_DP, owned: {}, decks: [deck], active: 0, wins: {}, losses: 0, packsOpened: 0, starters: [starter] };
-  for (const { id } of data.sets[starter]) { s.owned[id] = 1; deck[isExtra(data, id) ? "extra" : "main"].push(id); }
+// `set` is the starter or structure deck the campaign begins with. A structure deck comes with every copy.
+export const newSave = (data, set) => {
+  const structure = data.structures.find((d) => d.set === set);
+  const deck = emptyDeck(structure?.title ?? set.replace("Starter Deck: ", ""));
+  const s = { version: 1, dp: START_DP, owned: {}, decks: [deck], active: 0, wins: {}, losses: 0, packsOpened: 0, starters: [set] };
+  for (const id of structure?.cards ?? data.sets[set].map((c) => c.id)) {
+    s.owned[id] = (s.owned[id] ?? 0) + 1;
+    deck[isExtra(data, id) ? "extra" : "main"].push(id);
+  }
   return s;
 };
 
@@ -181,17 +186,17 @@ export function winCards(data, s, opponent, first, rand) {
   return out;
 }
 // A deck is bought once. `starters` holds the sets of the decks a save has, structure decks among them.
-function buyDeck(s, set, ids) {
-  if (s.dp < STARTER_PRICE || s.starters.includes(set)) return false;
-  s.dp -= STARTER_PRICE; s.starters.push(set);
+function buyDeck(s, set, ids, price) {
+  if (s.dp < price || s.starters.includes(set)) return false;
+  s.dp -= price; s.starters.push(set);
   for (const id of ids) s.owned[id] = (s.owned[id] ?? 0) + 1;
   return true;
 }
-export const buyStarter = (data, s, name) => buyDeck(s, name, data.sets[name].map((c) => c.id));
+export const buyStarter = (data, s, name) => buyDeck(s, name, data.sets[name].map((c) => c.id), STARTER_PRICE);
 // The opponent to beat before a structure deck is sold: the boss of its checkpoint.
 export const gateOf = (data, deck) => data.opponents.find((o) => o.bestOf && o.era === deck.after[0] && o.checkpoint === deck.after[1]);
 export const structureOpen = (data, s, deck) => Boolean(ladder(data, s).passed(gateOf(data, deck)));
-export const buyStructure = (data, s, deck) => structureOpen(data, s, deck) && buyDeck(s, deck.set, deck.cards);
+export const buyStructure = (data, s, deck) => structureOpen(data, s, deck) && buyDeck(s, deck.set, deck.cards, STRUCTURE_PRICE);
 
 // Cheapest tier a card appears in, across the sets open to the player.
 export function cardTier(data, s, id) {

@@ -346,7 +346,7 @@ const total = (s) => Object.values(s.owned).reduce((a, b) => a + b, 0);
 
 test("every starter is legal at the start, and every opponent but a boss keeps to its checkpoint's ban list", () => {
   const first = C.listOf(data, data.opponents[0]);
-  for (const starter of data.starters) {
+  for (const starter of [...data.starters, ...data.openingStructures]) {
     const s = C.newSave(data, starter);
     assert.deepEqual(C.deckProblems(data, s), []);
     assert.deepEqual(C.listBreaks(data, first, C.activeDeck(s)), [], starter);
@@ -456,6 +456,19 @@ test("the collection counts what the campaign sells", () => {
   assert.equal(C.progress(data, s, data.starters[0]).have, C.progress(data, s, data.starters[0]).total);
 });
 
+test("a campaign can start with a structure deck of the first year, with every copy", () => {
+  assert.deepEqual(data.openingStructures.map((set) => data.structures.find((d) => d.set === set).code), ["SD1", "SD2", "SD3", "SD4", "SD5"]);
+  for (const set of data.openingStructures) {
+    const deck = data.structures.find((d) => d.set === set), s = C.newSave(data, set);
+    assert.equal(C.activeDeck(s).name, deck.title);
+    assert.deepEqual([...C.activeDeck(s).main].sort(), [...deck.cards].sort());
+    assert.equal(total(s), deck.cards.length);
+    assert.ok(data.strengths[set], deck.title);
+    s.dp = 1e6; s.wins[C.gateOf(data, deck).id] = 1;
+    assert.ok(!C.buyStructure(data, s, deck), "not sold again");
+  }
+});
+
 test("a structure deck is sold once the boss of the checkpoint before its year is beaten", () => {
   const released = new Map(readFileSync("releases.csv", "utf8").split(/\r?\n/).map((l) => l.split(",")));
   const checkpoints = [1, 2, 3].flatMap((era) => [1, 2, 3].map((c) => [era, c])); // one for each year from 2002
@@ -471,7 +484,7 @@ test("a structure deck is sold once the boss of the checkpoint before its year i
   s.wins[boss.id] = 1;
   const before = { ...s.owned }, stamping = deck.cards.filter((id) => data.cards[id].name === "Stamping Destruction");
   assert.ok(C.buyStructure(data, s, deck));
-  assert.equal(s.dp, 1e6 - C.STARTER_PRICE);
+  assert.equal(s.dp, 1e6 - C.STRUCTURE_PRICE);
   assert.equal(s.owned[stamping[0]], (before[stamping[0]] ?? 0) + 3, "every copy");
   assert.equal(Object.values(s.owned).reduce((a, b) => a + b), Object.values(before).reduce((a, b) => a + b) + 40);
   assert.ok(!C.buyStructure(data, s, deck), "once only");

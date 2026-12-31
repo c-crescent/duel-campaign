@@ -88,13 +88,20 @@ export function campaign(shell) {
   };
 
   // ---- A new game ------------------------------------------------------------------------------
+  let kind = "starters"; // the tab of decks on show
   function newGame() {
+    const offer = (set, name, strength) => h("li", {}, productArt(data, set, coverOf(set), "box"), deckName(name, () => shell.showCards(set)), h("p", {}, deckFacts(data, C.activeDeck(C.newSave(data, set)))),
+      strength ? h("p", {}, "Strength: ", h("b", {}, strength)) : null,
+      h("button.act.main.choose", { type: "button", "aria-label": `Choose ${name}`, onclick: () => { save = C.newSave(data, set); remember(); opponents(); } }, "Choose"));
+    const decks = kind === "starters" ? data.starters.map((set) => [set, nameOfStarter(set)])
+      : data.openingStructures.map((set) => [set, data.structures.find((d) => d.set === set).title]);
     menu({ key: "new", title: "Choose the deck you start with", close: shell.leave, body: [
       unreadable() ? h("p.warn", { role: "alert" }, "This version of the game can't read your saved campaign. It has been set aside. ",
         h("button.plain", { type: "button", onclick: () => download(unreadable()) }, "Download it")) : null,
       h("p.lead", {}, `It is yours to keep. Beat opponents to earn DP, open packs, and work your way to ${last().name}.`),
-      h("ul.list.offers", { "data-list": "new" }, data.starters.map((set) => h("li", {}, productArt(data, set, coverOf(set), "box"), deckName(nameOfStarter(set), () => shell.showCards(set)), h("p", {}, deckFacts(data, C.activeDeck(C.newSave(data, set)))), h("p", {}, "Strength: ", h("b", {}, data.strengths[set])),
-        h("button.act.main.choose", { type: "button", "aria-label": `Choose ${nameOfStarter(set)}`, onclick: () => { save = C.newSave(data, set); remember(); opponents(); } }, "Choose")))),
+      tabBar("Kind of deck", [["starters", "Starter decks"], ["structures", "Structure decks"]], kind,
+        (key) => { kind = key; newGame(); document.getElementById(`tab-${key}`).focus({ preventScroll: true }); }),
+      h("ul.list.offers", { "data-list": `new-${kind}` }, decks.map(([set, name]) => offer(set, name, data.strengths[set]))),
       h("div.buttons", {}, button("Load a save file", () => importSave(opponents)))] });
   }
 
@@ -289,8 +296,8 @@ export function campaign(shell) {
     const offer = (art, name, about, label, enabled, act, count = "") => h("li", {}, art, typeof name === "string" ? h("h2", {}, name) : name, h("p", {}, about), h("p", { class: "count-of", title: "Cards you have" }, count),
       h("div.buttons", {}, h("button.act.main", { type: "button", disabled: !enabled, onclick: act }, label)));
     // A deck costs much more than a pack and has no quantity to ask for, so it is confirmed.
-    const buyDeck = (name, cards, pay) => confirmDialog({ title: `Buy the ${name} deck?`, text: `All ${cards} cards for ${dpText(C.STARTER_PRICE)}. You have ${dpText(save.dp)}.`,
-      yes: `Buy for ${dpText(C.STARTER_PRICE)}`, act: () => {
+    const buyDeck = (name, cards, price, pay) => confirmDialog({ title: `Buy the ${name} deck?`, text: `All ${cards} cards for ${dpText(price)}. You have ${dpText(save.dp)}.`,
+      yes: `Buy for ${dpText(price)}`, act: () => {
         const at = root.querySelector(".shelves").scrollTop;
         if (pay()) { remember(); shop(); root.querySelector(".shelves").scrollTop = at; }
       } });
@@ -309,15 +316,15 @@ export function campaign(shell) {
       const bought = save.starters.includes(d.set), unlocked = C.structureOpen(data, save, d), [e, c] = d.after;
       return offer(productArt(data, d.set, coverOf(d.set), "box"), deckName(d.title, () => shell.showCards(d.set)),
         unlocked || bought ? `Structure deck of ${d.cards.length} cards.` : `Structure deck. Sold once you have beaten the boss of ${C.ERAS[e]} ${YEARS[e][c - 1]}.`,
-        bought ? "Bought" : unlocked ? `Buy for ${dpText(C.STARTER_PRICE)}` : "Locked", !bought && unlocked && save.dp >= C.STARTER_PRICE,
-        () => buyDeck(d.title, d.cards.length, () => C.buyStructure(data, save, d)));
+        bought ? "Bought" : unlocked ? `Buy for ${dpText(C.STRUCTURE_PRICE)}` : "Locked", !bought && unlocked && save.dp >= C.STRUCTURE_PRICE,
+        () => buyDeck(d.title, d.cards.length, C.STRUCTURE_PRICE, () => C.buyStructure(data, save, d)));
     });
     // Start on the newest era that is open. Starter decks have a tab of their own while any are left to buy.
     const decks = data.starters.filter((s) => !save.starters.includes(s));
     const tab = (decks.length || picked.shop !== "decks" ? picked.shop : null) ?? `era-${openEras().at(-1)}`, era = +tab.slice(4);
     const shelf = tab === "structures" ? structures() : tab === "decks" ? decks.map((set) =>
       offer(productArt(data, set, coverOf(set), "box"), nameOfStarter(set), "All 50 cards of the deck.", `Buy for ${dpText(C.STARTER_PRICE)}`, save.dp >= C.STARTER_PRICE,
-        () => buyDeck(nameOfStarter(set), 50, () => C.buyStarter(data, save, set))))
+        () => buyDeck(nameOfStarter(set), 50, C.STARTER_PRICE, () => C.buyStarter(data, save, set))))
       : C.eraOpen(data, save, era) ? [...boosters(era), specialOffer(era)] : null;
     const offers = [eraTabs("shop", tab, () => shop(), [...(decks.length ? [["decks", "Starter decks"]] : []), ["structures", "Structure decks"]]),
       shelf ? h("ul.list.offers.shelves", { "data-list": `shop-${tab}` }, shelf) : h("p.quiet", {}, `Beat ${before(era).at(-1).name} to open these packs.`)];
