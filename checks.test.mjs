@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { SelectBattleCMDAction as Battle, SelectIdleCMDAction as Idle } from "ocgcore-wasm";
-import { Loc, M, Pos, createDuel, createSimulator, declarable, isFaceDown, loadRecord, replayDuel, rng, rulesFor, saveRecord, simulation } from "./engine.js";
+import { Loc, M, Pos, createDuel, createSimulator, declarable, isFaceDown, loadRecord, replayDuel, rng, rulesFor, runDuel, saveRecord, simulation, TAKE_BACK } from "./engine.js";
 import { findSum, makeBot } from "./bot.js";
 import * as C from "./campaign.js";
 const data = JSON.parse(readFileSync("data.json", "utf8"));
@@ -338,6 +338,34 @@ test("a record saved in the middle of a duel replays up to that point", async ()
   const half = await replayDuel({ data, record: { ...record, answers: record.answers.slice(0, record.answers.length >> 1) } });
   assert.equal(half.winner, null);
   assert.ok(half.turns >= 1 && half.turns < turns);
+});
+
+test("a response can be taken back until its last choice, and the duel carries on as if it never was", async () => {
+  // Raigeki Break: discard a card, then choose a card to destroy.
+  const deck = forty("Battle Ox"), at = (team, name, location, sequence, position) => ({ team, code: id(name), location, sequence, position });
+  const setup = [at(1, "Raigeki Break", Loc.SZONE, 0, Pos.FACEDOWN_DEFENSE), at(1, "Battle Ox", Loc.HAND, 0, Pos.FACEDOWN_DEFENSE),
+    at(0, "Battle Ox", Loc.MZONE, 0, Pos.FACEUP_ATTACK), at(0, "Battle Ox", Loc.MZONE, 1, Pos.FACEUP_ATTACK)];
+  const seen = [], events = [], answers = [], bot = makeBot(data, rng(1), { plan: false });
+  let takeBacks = 2, told = null;
+  const ask = (m, context) => {
+    if (m.type === M.SELECT_CHAIN && !m.selects.length) return { type: 8, index: null };
+    seen.push([M[m.type], context.back]);
+    if (m.type === M.SELECT_CHAIN) return { type: 8, index: 0 };
+    // Take it back once after the discard is paid, and once before.
+    if (takeBacks === 2 && seen.length === 3 || takeBacks === 1 && seen.length === 5) { takeBacks--; return TAKE_BACK; }
+    return { type: 5, indicies: [0] };
+  };
+  const r = await runDuel({ data, decks: [deck, deck], setup, seed: 1, human: 1, ask: [bot, ask], limits: { turns: 1, stepsPerTurn: 1000 },
+    onEvents: (e) => events.push(...e), onAnswer: (a) => answers.push(a), onTakeBack: (n) => { told = n; answers.length = n; } });
+  assert.deepEqual(seen.slice(0, 8), [["SELECT_CHAIN", false], ["SELECT_CARD", true], ["SELECT_CARD", true],
+    ["SELECT_CHAIN", false], ["SELECT_CARD", true], ["SELECT_CHAIN", false], ["SELECT_CARD", true], ["SELECT_CARD", true]]);
+  assert.notEqual(told, null);
+  assert.equal(events.filter((m) => m.type === M.CHAINED).length, 1, "it was only activated to the end once");
+  assert.deepEqual(answers, r.record.answers, "what the page is told matches the record");
+  assert.deepEqual(r.problems, []);
+  const again = [];
+  assert.deepEqual(outcome(await replayDuel({ data, record: loadRecord(saveRecord(r.record)), onEvents: (e) => again.push(...e) })), outcome(r));
+  assert.equal(again.filter((m) => m.type === M.CHAINING).length, 1, "the record holds nothing that was taken back");
 });
 
 // ---- Campaign rules ------------------------------------------------------------------------

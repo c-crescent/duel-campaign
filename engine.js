@@ -70,6 +70,54 @@ export function replayDuel({ data, record, onEvents }) {
   return createDuel({ ...record, data, ask: [ask, ask], onEvents }).then((d) => { duel = d; return d.run(); });
 }
 
+// A player who answers that they will respond may take it back until the last choice that goes with it: the cost and
+// the targets of the card they chose. The engine can't undo a step, so the duel is started again from its seed, and
+// every answer before that question is given again. `ask[human]` is told with `context.back` that it may return
+// TAKE_BACK, and is then asked the first question again.
+export const TAKE_BACK = "back";
+// Once any of these has happened, the response is made, or something has been learnt that can't be unlearnt.
+const SETTLED = new Set([M.CHAINED, M.CHAIN_SOLVING, M.CONFIRM_CARDS, M.CONFIRM_DECKTOP, M.DRAW, M.TOSS_COIN, M.TOSS_DICE, M.RANDOM_SELECTED, M.SHUFFLE_DECK, M.WIN]);
+const responds = (m, answer) => (m.type === M.SELECT_CHAIN ? !m.forced && answer.index !== null
+  : (m.type === M.SELECT_EFFECTYN || m.type === M.SELECT_YESNO) && answer.yes);
+
+// Takes what createDuel does, and `human`: the player who may take a response back. `onStart(record)` is given the
+// record before the first step, and `onTakeBack(n)` says that only the first n answers of it still count.
+export async function runDuel({ human, ask, onEvents, onAnswer, onStart, onTakeBack, ...options }) {
+  let past = [], seed = options.seed;
+  for (;;) {
+    let next = 0, mark = null, activated = false, solving = false, again = false, duel;
+    let replaying = past.length > 0; // the page has already seen everything up to the question taken back
+    const answer = async (p, m, context) => {
+      if (next < past.length) return past[next++];
+      replaying = false;
+      if (p !== human) { mark = null; return ask[p](m, context); }
+      const at = duel.record.answers.length, given = await ask[p](m, { ...context, back: mark !== null && activated });
+      if (given === TAKE_BACK && mark !== null && activated) {
+        past = duel.record.answers.slice(0, mark); again = true; duel.stop();
+        onTakeBack?.(mark);
+        return null;
+      }
+      if (mark === null && !solving && responds(m, given)) { mark = at; activated = false; }
+      return given;
+    };
+    duel = await createDuel({ ...options, seed, ask: [0, 1].map((p) => (m, context) => answer(p, m, context)),
+      onAnswer: (given) => { if (!replaying) onAnswer?.(given); },
+      onEvents: async (events, view) => {
+        for (const m of events) {
+          if (m.type === M.CHAIN_SOLVING) solving = true;
+          else if (m.type === M.CHAIN_SOLVED) solving = false;
+          if (m.type === M.CHAINING) activated = true; // the card is played; what follows is its cost and targets
+          if (SETTLED.has(m.type)) mark = null;
+        }
+        if (!replaying) await onEvents?.(events, view);
+      } });
+    seed = duel.record.seed;
+    if (!past.length) onStart?.(duel.record);
+    const result = await duel.run();
+    if (!again) return result;
+  }
+}
+
 // A second engine for trying moves out, apart from the one running the real duel. Loading the card scripts is most of the
 // cost of starting a duel, so where the engine's memory can be reached, one loaded duel is copied and put back for each try.
 export async function createSimulator(data) {

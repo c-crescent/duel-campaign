@@ -332,8 +332,11 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     assert.equal(await box.count(), 0);
     if (await lit.count() > 1) await lit.first().click();
     await page.locator(".near").getByRole("button", { name: /^Activate/ }).first().waitFor();
-    await press(page, "Show the question");
+    await press(page, "Back");
     assert.equal(await box.count(), 1, "the choice can still be taken back");
+    await respond.click();
+    for (let i = 0; i < 2 && !await box.count(); i++) await page.keyboard.press("Escape"); // lets go of the chosen card first
+    assert.equal(await box.count(), 1, "Escape goes back to the question too");
     if (!options.hasTouch) { // the right button: back to the question, then "Don't respond"
       const log = () => page.locator(".story .log li").count(), before = await log();
       await respond.click();
