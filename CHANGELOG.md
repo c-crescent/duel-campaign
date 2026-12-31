@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Every opponent shows on the opponent screen from the start, with name and portrait, later chapters included. You still unlock them in order.
+- Bosses are named character first, as in Yugi (Duelist Kingdom).
+- Starting a duel no longer makes the board jump before it settles.
+- On a narrow, short phone the menu in a duel shows every setting over its buttons again.
 - The computer no longer uses cards that would be negated, such as a Trap under Royal Decree, Jinzo or Trap Stun, a Spell under Imperial Order, or a monster's effect under Skill Drain. It no longer attacks into Waboku.
 - Right click answers **No** to a yes or no question in a duel, such as "Use this effect?". While you are still making a response it goes back, as before.
 - On your turn, with nothing chosen, right click asks whether to go to the next phase, with **No** already selected. Right click again, or Escape, closes it.

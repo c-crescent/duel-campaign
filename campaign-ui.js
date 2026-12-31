@@ -163,8 +163,8 @@ export function campaign(shell) {
       problems.length ? h("p.warn", { role: "alert" }, "Your deck can't duel yet. ", h("button.plain", { type: "button", onclick: () => editor() }, "Fix it in the deck editor")) : null,
       save.wins[last().id] ? h("p.lead", {}, `You beat ${last().name} and finished the campaign. Packs and rematches stay open.`) : null,
       eraTabs("duel", tab, opponents),
-      C.eraOpen(data, save, era) ? ladder(era, list, problems)
-        : h("p.quiet", {}, `${list.length} more opponents. Beat ${before(era).at(-1).name} to meet them.`));
+      C.eraOpen(data, save, era) ? null : h("p.quiet", {}, `Beat ${before(era).at(-1).name} to duel these ${list.length} opponents.`),
+      ladder(era, list, problems));
     // A list too tall for the window opens at the checkpoint of the next opponent to beat.
     const shown = document.querySelector(".ladder"), next = shown?.querySelector(".next");
     if (next && !shown.scrollTop) shown.scrollTop = next.offsetTop - shown.firstChild.offsetTop;
@@ -214,10 +214,10 @@ export function campaign(shell) {
     const banned = C.listBreaks(data, C.listOf(data, o), C.activeDeck(save)).length > 0;
     return h("li.opponent", { class: [!open && "locked", wins && "won", o.bestOf && "boss"].filter(Boolean).join(" "), "data-opponent": o.id },
       // The glass floats beside the name, so a long name wraps round it.
-      h("div.who", {}, open ? lookButton(`${o.name}'s deck`, () => showOpponent(o)) : null, h("h3", {}, open ? o.name : "Locked")),
+      h("div.who", {}, open ? lookButton(`${o.name}'s deck`, () => showOpponent(o)) : null, h("h3", {}, o.name)),
       o.bestOf ? h("p.match", {}, open ? `Boss. Best of ${o.bestOf}: +${dpText(C.MATCH_BONUS * o.repeat)}` : "Boss") : null,
-      open ? [portrait(data.cards[o.face], o.portrait), h("p.place", {}, o.place),
-        h("p.pay", {}, wins ? `✓ Beaten. ${dpText(o.repeat)}` : `First win ${dpText(o.first)}`),
+      portrait(data.cards[o.face], o.portrait), h("p.place", {}, o.place),
+      open ? [h("p.pay", {}, wins ? `✓ Beaten. ${dpText(o.repeat)}` : `First win ${dpText(o.first)}`),
         h("div.duels", {},
           h("button.act.main", { type: "button", disabled: problems.length > 0 || banned, "aria-label": `Duel ${o.name}`, onclick: () => fight(o) }, "Duel"),
           o.bestOf ? h("button.act", { type: "button", disabled: problems.length > 0 || banned, "aria-label": `Best of ${o.bestOf} against ${o.name}`, onclick: () => fight(o, true) }, `Best of ${o.bestOf}`) : null)]
