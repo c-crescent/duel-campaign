@@ -93,7 +93,7 @@ export function campaign(shell) {
     return kind(x) - kind(y) || y.atk - x.atk || x.name.localeCompare(y.name);
   };
 
-  const lent = { data, read, tile, order, warning, page, remember: () => remember(), save: () => save, show: (panel) => menu(panel) };
+  const lent = { data, read, tile, order, warning, page, sound: (name) => shell.sound(name), remember: () => remember(), save: () => save, show: (panel) => menu(panel) };
   const editor = deckEditor({ ...lent, leave: () => decks() });
   const decks = deckShelf({ ...lent, edit: (i) => editor(i) });
   // The card on the front of our own pack and box designs: the set's strongest monster of its highest rarity.
@@ -280,8 +280,8 @@ export function campaign(shell) {
     const chooser = C.whoChooses(match), { main, extra } = C.sideBalance(before, deck), even = !main && !extra;
     const box = h("section.read-card", { "aria-live": "polite" });
     const redraw = (next, pick, focus) => { between(o, match, next, r, before, pick); (document.querySelector(focus) ?? document.querySelector(".siding .read-card button"))?.focus({ preventScroll: true }); };
-    const move = (pile, id) => redraw(C.moveSide(data, deck, pile, id), deck[pile].filter((x) => x === id).length > 1 ? [pile, id] : null, "#swap");
-    const show = (pile, id) => read(box, id, h("button.act.main", { type: "button", id: "swap", onclick: () => move(pile, id) }, pile === "side" ? "Move to deck" : "Move to Side Deck"));
+    const move = (pile, id) => { shell.sound(pile === "side" ? "set" : "draw"); redraw(C.moveSide(data, deck, pile, id), deck[pile].filter((x) => x === id).length > 1 ? [pile, id] : null, "#swap"); };
+    const show = (pile, id) => read(box, id, h("button.act.main", { type: "button", id: "swap", "data-sound": "", onclick: () => move(pile, id) }, pile === "side" ? "Move to deck" : "Move to Side Deck"));
     const list = (label, piles, name) => h("ul.cards.list", { "data-list": name, "aria-label": label },
       piles.flatMap((pile) => [...deck[pile].reduce((m, id) => m.set(id, (m.get(id) ?? 0) + 1), new Map())].sort(([a], [b]) => order(a, b))
         .map(([id, n]) => tile(id, n, () => show(pile, id), "", 3, () => move(pile, id)))));
@@ -327,7 +327,7 @@ export function campaign(shell) {
   function buy(pack) {
     const most = C.packsAffordable(data, save, pack);
     const count = h("input", { type: "number", id: "quantity", min: 1, max: most, step: 1, value: 1, inputmode: "numeric", required: true });
-    const pay = h("button.act.main", { type: "submit" }), ok = () => count.validity.valid;
+    const pay = h("button.act.main", { type: "submit", "data-sound": "" }), ok = () => count.validity.valid;
     const price = () => { pay.disabled = !ok(); pay.textContent = ok() ? `Buy for ${dpText(count.valueAsNumber * C.formatOf(pack).price)}` : "Buy"; };
     count.addEventListener("input", price);
     const d = dialog(pack.set,
@@ -335,7 +335,7 @@ export function campaign(shell) {
       h("form.quantity", { novalidate: true, onsubmit: (e) => {
         e.preventDefault();
         const got = ok() ? C.buyPacks(data, save, pack, count.valueAsNumber, Math.random) : null;
-        if (got) { const turned = convert(); remember(); d.close(); shell.packSound(); shop(got, pack, count.valueAsNumber, turned); }
+        if (got) { const turned = convert(); remember(); d.close(); shell.sound("shuffle"); shop(got, pack, count.valueAsNumber, turned); }
       } }, h("label", { for: "quantity" }, "How many packs?"), count, h("div.buttons", {}, pay, button("Cancel", () => d.close()))));
     price();
     count.select();
@@ -348,9 +348,9 @@ export function campaign(shell) {
       h("div.buttons", {}, h("button.act.main", { type: "button", disabled: !enabled, onclick: act }, label)));
     // A deck costs much more than a pack and has no quantity to ask for, so it is confirmed.
     const buyDeck = (name, cards, price, pay) => confirmDialog({ title: `Buy the ${name} deck?`, text: `All ${cards} cards for ${dpText(price)}. You have ${dpText(save.dp)}.`,
-      yes: `Buy for ${dpText(price)}`, act: () => {
+      yes: `Buy for ${dpText(price)}`, sound: "", act: () => {
         const at = root.querySelector(".shelves").scrollTop;
-        if (pay()) { const got = convert(); remember(); shop(); root.querySelector(".shelves").scrollTop = at; announce(got); }
+        if (pay()) { shell.sound("coinflip"); const got = convert(); remember(); shop(); root.querySelector(".shelves").scrollTop = at; announce(got); }
       } });
     const boosters = (era) => C.allPacks(data).filter((pack) => pack.era === era).map((pack) => {
       const { size, price } = C.formatOf(pack);
@@ -462,7 +462,7 @@ export function campaign(shell) {
     const show = (id) => {
       const tier = C.cardTier(data, save, id), owned = save.owned[id] ?? 0, limit = data.cards[id].limit;
       read(box, id,
-        tier && owned < limit ? h("button.act", { type: "button", id: "buy", disabled: save.dp < C.TIERS[tier].buy, onclick: () => { if (C.buyCard(data, save, id)) { remember(); collection(set, id); } } }, `Buy for ${dpText(C.TIERS[tier].buy)}`)
+        tier && owned < limit ? h("button.act", { type: "button", id: "buy", "data-sound": "coinflip", disabled: save.dp < C.TIERS[tier].buy, onclick: () => { if (C.buyCard(data, save, id)) { remember(); collection(set, id); } } }, `Buy for ${dpText(C.TIERS[tier].buy)}`)
           : tier ? null : h("p.quiet", {}, C.allExtras(data).includes(id) ? "Not sold alone. Win it, or find it in the special pack." : "Not for sale until a pack or deck that holds it is in the shop."));
     };
     page("collection", "Collection",

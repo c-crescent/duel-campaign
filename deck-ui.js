@@ -106,11 +106,11 @@ export function deckEditor(ui) {
     const box = h("section.read-card", { "aria-live": "polite" }, h("p.quiet", {}, "Choose a card to read it."));
     const redraw = (id, focus) => { editor(editing, null, id); document.getElementById(focus)?.focus({ preventScroll: true }); };
 
-    const add = (id, pile) => { deck[pile].push(id); ui.remember(); };
+    const add = (id, pile) => { deck[pile].push(id); ui.sound("set"); ui.remember(); };
     // Takes one copy out, from the tab on screen if it holds one.
     const takeOut = (id) => {
       const pile = [deck[tab], deck[homeOf(id)], deck.side].find((p) => p.includes(id));
-      pile.splice(pile.lastIndexOf(id), 1); ui.remember();
+      pile.splice(pile.lastIndexOf(id), 1); ui.sound("draw"); ui.remember();
     };
     const full = (pile) => deck[pile].length >= PILES.find(([key]) => key === pile)[2];
     const canAdd = (id) => C.inDeck(save, id, deck) < Math.min(save.owned[id] ?? 0, C.limitOn(data, list, id));
@@ -125,7 +125,7 @@ export function deckEditor(ui) {
       const have = save.owned[id] ?? 0, used = C.inDeck(save, id, deck), limit = C.limitOn(data, list, id), home = homeOf(id);
       const spare = canAdd(id);
       // Small buttons: -1, +1 to the deck, and +1 to the Side Deck in its own colour.
-      const step = (key, text, label, cls, disabled, act) => h("button.act.step", { type: "button", id: key, class: cls, disabled, "aria-label": label, title: label, onclick: () => { act(); editor(editing, null, id); refocus(); } }, text);
+      const step = (key, text, label, cls, disabled, act) => h("button.act.step", { type: "button", id: key, "data-sound": "", class: cls, disabled, "aria-label": label, title: label, onclick: () => { act(); editor(editing, null, id); refocus(); } }, text);
       ui.read(box, id, h("p.quiet", {}, `${used} in this deck, ${have} owned, ${limit ? `limit ${limit}` : "forbidden"}${limit < 3 ? ` by the ${list.name} list` : ""}.`),
         step("remove", "\u22121", "Take out", "", !used, () => takeOut(id)),
         step("add", "+1", "Add to deck", "main", !spare || full(home), () => add(id, home)),

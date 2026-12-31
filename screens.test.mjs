@@ -517,20 +517,26 @@ for (const viewport of [{ width: 390, height: 750 }, { width: 360, height: 548 }
     assert.deepEqual(errors, []);
   });
 
-test("sound effects play in a duel, and the setting stops them", { timeout: 60000 }, async () => {
+test("sound effects play in the menus, a duel and its result, and the setting stops them", { timeout: 60000 }, async () => {
   const silence = Buffer.from("524946462600000057415645666d7420100000000100010040 1f0000803e00000200100064617461020000000000".replaceAll(" ", ""), "hex");
   for (const on of [true, false]) {
     const { page, errors } = await open({ viewport: { width: 1280, height: 800 } }), asked = [];
     await page.route(/EDOPRO-Soundpack/, (r) => { asked.push(r.request().url().split("/").at(-1)); return r.fulfill({ body: silence, contentType: "audio/wav", headers: { "access-control-allow-origin": "*" } }); });
-    await page.evaluate(() => { const start = AudioBufferSourceNode.prototype.start; window.sounds = 0; AudioBufferSourceNode.prototype.start = function (...a) { window.sounds++; return start.apply(this, a); }; });
-    if (!on) { await press(page, "Settings"); await page.locator("#set-sound").uncheck(); }
+    await page.evaluate(() => { const start = AudioBufferSourceNode.prototype.start; window.sounds = 0; AudioBufferSourceNode.prototype.start = function (...a) { window.sounds++; return start.apply(this, a); };
+      const note = OscillatorNode.prototype.start; window.notes = 0; OscillatorNode.prototype.start = function (...a) { window.notes++; return note.apply(this, a); }; });
+    if (!on) { // the press that reaches the switch is still heard, so count from here
+      await press(page, "Settings"); await page.locator("#set-sound").uncheck();
+      asked.length = 0; await page.evaluate(() => { window.sounds = 0; });
+    }
     await freeDuel(page);
     await page.getByRole("button", { name: "Start the duel" }).click();
     let over = false;
     for (let i = 1; !over && i < 4000; i++) { over = await page.evaluate(click, i * 7919); await page.waitForTimeout(5); }
-    const played = await page.evaluate(() => window.sounds);
-    if (on) assert.ok(asked.includes("summon.wav") && played > 5, `${played} sounds`);
-    else assert.deepEqual([asked, played], [[], 0]);
+    const [played, notes] = await page.evaluate(() => [window.sounds, window.notes]);
+    if (on) {
+      for (const name of ["menu.wav", "button.wav", "summon.wav"]) assert.ok(asked.includes(name), name);
+      assert.ok(played > 5 && notes > 0, `${played} sounds, ${notes} notes`);
+    } else assert.deepEqual([asked, played, notes], [[], 0, 0]);
     assert.deepEqual(errors, []);
   }
 });

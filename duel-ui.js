@@ -54,7 +54,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
   const near = h("div.near.drop-menu", { role: "group", "aria-label": "Choices for this card" }); // buttons that belong to one card, shown beside it
   const screen = h("main.duel", {},
     info,
-    h("div.table", {}, h("header.top", {}, h("h1", {}, `${you.name} against ${cpu.name}${match ? `. Game ${match.game}, ${match.wins[0]} to ${match.wins[1]}` : ""}`), h("button.plain", { type: "button", id: "menu", onclick: () => openMenu({ log, surrender, match, record: duel.record }) }, "Menu")),
+    h("div.table", {}, h("header.top", {}, h("h1", {}, `${you.name} against ${cpu.name}${match ? `. Game ${match.game}, ${match.wins[0]} to ${match.wins[1]}` : ""}`), h("button.plain", { type: "button", id: "menu", "data-sound": "menu", onclick: () => openMenu({ log, surrender, match, record: duel.record }) }, "Menu")),
       h("div.arena", {}, seats[0], rivalHand, callout, bar, board, seats[1], phases, popup, banner), status), hand, h("aside.story", {}, h("h2.log-title", {}, "Duel log"), history), near, stage.layer);
   root.replaceChildren(screen);
 
@@ -434,6 +434,8 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
       if (about || among) prompt.strip = shown.cards;
       if (among) shown = null;
       hurry = false; prompt.asked = performance.now();
+      // Asked whether to respond.
+      if (!ctx.retries && !ctx.back && (m.type === M.SELECT_EFFECTYN || m.type === M.SELECT_CHAIN && !m.forced)) sounds.play("question");
       dropGhost();
       if (prompt.popup) { closeMenu(); selected = openPile = null; } // nothing chosen earlier may lie over the popup
       const message = prompt.message;
@@ -670,11 +672,17 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
           await wait(Math.max(200, ...cards.map((el, i) => stage.play("draw", { el, from: deck, delay: i * 110 }))));
           break;
         }
-        case M.POS_CHANGE: await cue(isFaceDown(m.prev_position) && !isFaceDown(m.position) ? "flip" : "turn", spot(m), before.get(m)); break;
+        case M.POS_CHANGE: {
+          const up = isFaceDown(m.prev_position) && !isFaceDown(m.position);
+          sounds.play(up ? "flip" : "set");
+          await cue(up ? "flip" : "turn", spot(m), before.get(m)); break;
+        }
         case M.MOVE: {
           const fate = moveCue(m);
           if (fate === "destroy") sounds.play("destroyed");
           else if (fate === "banish") sounds.play("banished");
+          else if (fate === "draw" || fate === "return") sounds.play("draw");
+          else if (fate === "tribute" || fate === "discard" || m.to.location === Loc.GRAVE) sounds.play("set", 0.6);
           let ms = 0, struck = false;
           if (destroys(m)) {
             // Damage from the same effect may only be listed after the destruction.
@@ -702,8 +710,8 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
           arrival = null;
           await (theirs ? announce(lastEvent, m.code, 900) : null); break;
         }
-        case M.CHAINING: source = nameOf(m); sounds.play("activate"); say(`${verb(m.triggering_controller, "activate", "activates")} ${nameOf(m)}`); await cue(data.cards[m.code].type & SPELL ? "spell" : data.cards[m.code].type & TRAP ? "trap" : "effect", spot(m)); await announce(lastEvent, m.code, m.triggering_controller === me ? 650 : 1200); break;
-        case M.CHAIN_NEGATED: case M.CHAIN_DISABLED: say("The effect is negated"); await announce(lastEvent, 0, 700); break;
+        case M.CHAINING: source = nameOf(m); sounds.play(m.chain_size > 1 ? "chain" : "activate"); say(`${verb(m.triggering_controller, "activate", "activates")} ${nameOf(m)}`); await cue(data.cards[m.code].type & SPELL ? "spell" : data.cards[m.code].type & TRAP ? "trap" : "effect", spot(m)); await announce(lastEvent, m.code, m.triggering_controller === me ? 650 : 1200); break;
+        case M.CHAIN_NEGATED: case M.CHAIN_DISABLED: sounds.play("info"); say("The effect is negated"); await announce(lastEvent, 0, 700); break;
         // A direct attack goes for the hand.
         case M.ATTACK: sounds.play(m.target ? "attack" : "directattack"); say(`${nameOf(lookup(m.card))} attacks ${m.target ? nameOf(lookup(m.target)) : m.card.controller === me ? `${cpu.name} directly` : "you directly"}`); battle = null; await cue("attack", spot(m.card), { to: m.target ? placeOf(spot(m.target)) : middleOf(m.card.controller === me ? rivalHand : hand) }) || await wait(520); break;
         case M.DAMAGE: case M.PAY_LPCOST: {
@@ -739,6 +747,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
           const cards = m.type === M.CONFIRM_DECKTOP ? m.cards : mine ? m.cards.filter((c) => c.controller !== me) : [];
           if (!cards.length) break;
           if (shown) await readShown();
+          sounds.play("reveal");
           cards.forEach((c) => { if (c.location === Loc.HAND && c.controller !== me) seen.set(cardKey(c), c.code); });
           // A hand is laid out in the order it is held on the table.
           shown = { cards: cards.map((c) => ({ ...c, position: Pos.FACEUP_ATTACK })).sort((a, b) => (a.location === Loc.HAND && b.location === Loc.HAND ? a.sequence - b.sequence : 0)),
