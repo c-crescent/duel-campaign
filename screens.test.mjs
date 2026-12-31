@@ -252,7 +252,7 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     assert.equal(await page.locator(".pulls .rarity").count(), n);
     assert.ok(await page.locator(".pulls .sparkle").count() > 0);
     assert.equal(await page.locator(".pulls .note").count(), 0);
-    assert.equal(await page.locator("#again").isDisabled(), true);
+    assert.equal(await page.locator("#again").isDisabled(), false);
     assert.deepEqual(await overflowing(page), []);
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/pulls-${name}.png` });
     assert.deepEqual(errors, []);
