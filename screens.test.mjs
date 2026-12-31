@@ -207,7 +207,7 @@ test("an attacking card keeps its own size and face, whatever it goes for", { ti
   assert.deepEqual(actors, Array(4).fill(["60px", "face"]));
 });
 
-for (const [era, boss, rival] of [["Duel Monsters", "Duelist Kingdom Yugi", "Pharaoh Yugi"], ["GX", "Freshman Jaden", "Neo-Spacian Jaden"], ["5D's", "Jackdaw", "The Night Printer"]].map(([, ...names], i) => [i, ...names]))
+for (const [era, boss, rival] of [["Duel Monsters", "Duelist Kingdom Yugi", "Pharaoh Yugi"], ["GX", "Freshman Jaden", "Neo-Spacian Jaden"], ["5D's", "Fortune Cup Yusei", "Grand Prix Yusei"]].map(([, ...names], i) => [i, ...names]))
   test(`a whole duel with the decks of ${boss} and ${rival}, and its record replays to the same result`, { timeout: 90000 }, async () => {
     const { page, errors } = await open(era === 1 ? { viewport: { width: 390, height: 750 }, hasTouch: true, isMobile: true } : { viewport: { width: 1280, height: 800 } });
     await press(page, "Free Duel", "Boss Decks");
