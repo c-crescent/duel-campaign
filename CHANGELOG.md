@@ -2,6 +2,8 @@
 
 ## Unreleased
 - A question asked at the end of a phase, or at another point where nothing has just happened, now names the phase. It used to repeat the last card activated.
+- Every opponent shows on the opponent screen from the start, with name and portrait, later chapters included. You still unlock them in order.
+- Bosses are named character first, as in Yugi (Duelist Kingdom).
 - Starting a duel no longer makes the board jump before it settles.
 - On a narrow, short phone the menu in a duel shows every setting over its buttons again.
 - The computer no longer uses cards that would be negated, such as a Trap under Royal Decree, Jinzo or Trap Stun, a Spell under Imperial Order, or a monster's effect under Skill Drain. It no longer attacks into Waboku.
