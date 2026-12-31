@@ -895,3 +895,32 @@ test("every card a duel can give has a rarity to show", () => {
     if (kind !== "special") for (const id of ids) assert.ok(C.TIERS[C.wonTier(data, id)], data.cards[id].name);
   assert.equal(C.wonTier(data, +Object.keys(data.cards).find((id) => data.cards[id].name === "Slifer the Sky Dragon")), "secret"); // listed as "Promo" alone
 });
+
+// Activating Fiend's Hand Mirror turns it face-up, so it is no new target for a Spell that needs a Set card.
+test("Fiend's Hand Mirror is only offered when the Spell has another target once it is face-up", async () => {
+  const at = (team, name, location, position, sequence = 0) => ({ team, code: id(name), location, sequence, position });
+  // The Spell aimed at Messenger of Peace, what else is Set beside the Mirror, and whether the Mirror can answer.
+  for (const [spell, others, usable] of [["De-Spell", [], false], ["De-Spell", ["Trap Hole"], true], ["Mystical Space Typhoon", [], true]]) {
+    const setup = [at(0, spell, Loc.HAND, Pos.FACEDOWN_DEFENSE), at(1, "Messenger of Peace", Loc.SZONE, Pos.FACEUP_ATTACK, 2),
+      at(1, "Fiend's Hand Mirror", Loc.SZONE, Pos.FACEDOWN_DEFENSE),
+      ...others.map((name) => at(1, name, Loc.SZONE, Pos.FACEDOWN_DEFENSE, 1))];
+    let played = false, offered = false;
+    const [first, second] = bots(1);
+    const ask = [(m, ctx) => {
+      if (m.type === M.SELECT_CARD) return { type: 5, indicies: [m.selects.findIndex((c) => c.code === id("Messenger of Peace"))] };
+      const i = m.type === M.SELECT_IDLECMD && !played ? m.activates.findIndex((c) => c.code === id(spell)) : -1;
+      if (i < 0) return first(m, ctx);
+      played = true;
+      return { type: 1, action: Idle.SELECT_ACTIVATE, index: i };
+    }, (m, ctx) => {
+      const i = m.type === M.SELECT_CHAIN ? m.selects.findIndex((c) => c.code === id("Fiend's Hand Mirror")) : -1;
+      if (i < 0) return second(m, ctx);
+      offered = true;
+      return { type: 8, index: i };
+    }];
+    const r = await (await createDuel({ data, decks: [forty("Mystical Elf"), forty("Mystical Elf")], setup, seed: 1, ask, limits: { turns: 1, stepsPerTurn: 500 } })).run();
+    assert.deepEqual(r.problems, [], spell);
+    assert.ok(played, `${spell} was never used`);
+    assert.equal(offered, usable, `${spell}, ${others}`);
+  }
+});
