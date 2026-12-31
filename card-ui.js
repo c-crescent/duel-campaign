@@ -172,18 +172,24 @@ export function cardPreview(data) {
   const panel = h("aside.card-panel", { hidden: true, "aria-label": "Card details" });
   let chosen = null;
   const close = () => { panel.hidden = true; chosen?.focus({ preventScroll: true }); };
-  const card = (c) => h("button.card", { type: "button", "aria-label": c.name,
+  // `copies`, if given, is how many of the card the player has: it goes on the card as a badge.
+  const card = (c, copies) => h("button.card", { type: "button", "aria-label": copies ? `${c.name}, you have ${copies}` : copies === 0 ? `${c.name}, missing` : c.name,
     onclick: (e) => {
       chosen = e.currentTarget;
       panel.replaceChildren(button("Close card", close), ...details(data, c)); panel.hidden = false;
-    } }, cardFace(c));
+    } }, cardFace(c), copies ? h("span.copies", { "aria-hidden": "true" }, `${copies}`) : null);
   return { card, panel, close };
 }
-// A window of cards under headings, to read through. `groups` holds [heading, cards] pairs.
-export function cardList(data, title, groups, buttons = (close) => [button("Close", close, "main")]) {
+// A window of cards under headings, to read through. `groups` holds [heading, cards] pairs. With `owned`, a card's id to
+// how many of it the player has, each card shows that number, and the ones the player lacks are dimmed. `note` goes on top.
+export function cardList(data, title, groups, buttons = (close) => [button("Close", close, "main")], { note = null, owned = null } = {}) {
   const preview = cardPreview(data);
-  const d = dialog(title, h("div.scroll", {}, groups.flatMap(([label, cards]) => [h("h3", {}, label), cards.length
-    ? h("ul.cards", {}, [...cards].sort((a, b) => b.atk - a.atk || a.name.localeCompare(b.name)).map((c) => h("li", {}, preview.card(c))))
+  const item = (c) => {
+    const copies = owned?.(c.id);
+    return h("li", { class: copies === 0 ? "missing" : "" }, preview.card(c, copies));
+  };
+  const d = dialog(title, note ? h("p.quiet", {}, note) : "", h("div.scroll", {}, groups.flatMap(([label, cards]) => [h("h3", {}, label), cards.length
+    ? h("ul.cards", {}, [...cards].sort((a, b) => b.atk - a.atk || a.name.localeCompare(b.name)).map(item))
     : h("p.quiet", {}, "None")])), h("div.buttons", {}, buttons(() => d.close())));
   d.classList.add("wide");
   d.append(preview.panel);
