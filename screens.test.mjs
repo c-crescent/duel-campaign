@@ -278,6 +278,35 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     assert.deepEqual(errors, []);
   });
 
+test("an old save has its extra copies turned into DP once, and so do new cards", { timeout: 60000 }, async () => {
+  const { page, errors } = await open({ viewport: { width: 390, height: 750 }, hasTouch: true, isMobile: true });
+  const save = newSave(data, data.starters[0]), [id] = activeDeck(save).main;
+  save.owned[id] = 6; // three more than are kept
+  await page.evaluate((s) => localStorage.setItem("ygo-campaign-save", JSON.stringify(s)), save);
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("ygo-campaign-save")));
+  await press(page, "Campaign");
+  assert.match(await page.locator("dialog .converted").innerText(), /3 extra copies were turned into [\d,]+ DP: .* ×3/);
+  const after = await saved();
+  assert.equal(after.owned[id], 3);
+  assert.ok(after.dp > save.dp);
+  assert.deepEqual(after.decks, save.decks);
+  await press(page, "OK");
+  await page.reload();
+  await press(page, "Campaign");
+  assert.equal(await page.locator("dialog").count(), 0, "it happens once");
+  // With three of every card in the pack's set, everything a pack brings is turned into DP.
+  await page.evaluate((s) => localStorage.setItem("ygo-campaign-save", JSON.stringify(s)), { ...after, dp: 100, owned: { ...after.owned, ...Object.fromEntries(data.sets[data.packs[0].set].map((c) => [c.id, 3])) } });
+  await page.reload();
+  await press(page, "Campaign", "Shop");
+  await page.getByRole("button", { name: "Buy", exact: true }).first().click();
+  await page.locator("dialog .act.main").click();
+  assert.match(await page.locator(".pulls .converted").innerText(), /9 extra copies were turned into/);
+  assert.ok(Object.values((await saved()).owned).every((n) => n <= 3));
+  assert.deepEqual(await overflowing(page), []);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/converted.png` });
+  assert.deepEqual(errors, []);
+});
+
 test("a dropdown works by keyboard, and Escape closes only the list", { timeout: 60000 }, async () => {
   const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
   await freeDuel(page);

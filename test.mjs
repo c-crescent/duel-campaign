@@ -102,7 +102,7 @@ function winsToCollectAll(rand) {
       if (values.get(best) <= C.PACK_PRICE) break;
       C.openPack(data, s, best, rand); values.set(best, packValue(s, best.set));
     }
-    C.sellSpares(data, s);
+    C.convertExtras(data, s);
     // Once a set's packs stop paying off, its last cards are bought one by one.
     for (const p of open) if (values.get(p) <= C.PACK_PRICE) for (const { id } of data.sets[p.set]) {
       const cost = priceIn(p.set, id);
