@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- In the shop, a starter deck you own stays on the shelf, marked **Bought**, as a structure deck does.
 - Starting a duel no longer makes the board jump before it settles.
 - On a narrow, short phone the menu in a duel shows every setting over its buttons again.
 - The computer no longer uses cards that would be negated, such as a Trap under Royal Decree, Jinzo or Trap Stun, a Spell under Imperial Order, or a monster's effect under Skill Drain. It no longer attacks into Waboku.

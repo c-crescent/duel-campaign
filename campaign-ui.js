@@ -371,19 +371,19 @@ export function campaign(shell) {
         bought ? "Bought" : unlocked ? `Buy for ${dpText(C.STRUCTURE_PRICE)}` : "Locked", !bought && unlocked && save.dp >= C.STRUCTURE_PRICE,
         () => buyDeck(d.title, d.cards.length, C.STRUCTURE_PRICE, () => C.buyStructure(data, save, d)));
     });
-    // Start on the newest era that is open. Starter decks have a tab of their own while any are left to buy.
-    const decks = [...data.starters, ...data.laterStarters.map((d) => d.set)].filter((s) => !save.starters.includes(s));
-    const tab = (decks.length || picked.shop !== "decks" ? picked.shop : null) ?? `era-${openEras().at(-1)}`, era = +tab.slice(4);
+    // Start on the newest era that is open.
+    const tab = picked.shop ?? `era-${openEras().at(-1)}`, era = +tab.slice(4);
     const starter = (set) => {
       const later = data.laterStarters.find((d) => d.set === set), unlocked = C.starterOpen(data, save, set), ids = data.sets[set].map((c) => c.id);
+      const bought = save.starters.includes(set);
       return offer(productArt(data, set, coverOf(set), "box"), deckName(nameOfStarter(set), () => shell.showCards(set, marks(ids))),
-        unlocked ? `All ${ids.length} cards of the deck.` : `Starter deck. Sold once you have beaten the boss of ${C.ERAS[later.after[0]]} ${YEARS[later.after[0]][later.after[1] - 1]}.`,
-        unlocked ? `Buy for ${dpText(C.STARTER_PRICE)}` : "Locked", unlocked && save.dp >= C.STARTER_PRICE,
+        unlocked || bought ? `All ${ids.length} cards of the deck.` : `Starter deck. Sold once you have beaten the boss of ${C.ERAS[later.after[0]]} ${YEARS[later.after[0]][later.after[1] - 1]}.`,
+        bought ? "Bought" : unlocked ? `Buy for ${dpText(C.STARTER_PRICE)}` : "Locked", !bought && unlocked && save.dp >= C.STARTER_PRICE,
         () => buyDeck(nameOfStarter(set), ids.length, C.STARTER_PRICE, () => C.buyStarter(data, save, set)));
     };
-    const shelf = tab === "structures" ? structures() : tab === "decks" ? decks.map(starter)
+    const shelf = tab === "structures" ? structures() : tab === "decks" ? [...data.starters, ...data.laterStarters.map((d) => d.set)].map(starter)
       : C.eraOpen(data, save, era) ? [...boosters(era), specialOffer(era)] : null;
-    const offers = [eraTabs("shop", tab, () => shop(), [...(decks.length ? [["decks", "Starter decks"]] : []), ["structures", "Structure decks"]]),
+    const offers = [eraTabs("shop", tab, () => shop(), [["decks", "Starter decks"], ["structures", "Structure decks"]]),
       shelf ? h("ul.list.offers.shelves", { "data-list": `shop-${tab}` }, shelf) : h("p.quiet", {}, `Beat ${before(era).at(-1).name} to open these packs.`)];
     // The cards from a pack take the place of the shelves until they are put away.
     page("shop", "Shop",
