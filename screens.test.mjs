@@ -189,12 +189,15 @@ test("an attacking card keeps its own size and face, whatever it goes for", { ti
   assert.deepEqual(actors, [["60px", "face"], ["60px", "face"]]);
 });
 
-for (const [era, button] of ["Duel Monsters", "GX", "5D's"].entries())
-  test(`a whole duel with random ${button} decks, and its record replays to the same result`, { timeout: 90000 }, async () => {
+for (const [era, boss, rival] of [["Duel Monsters", "Ovid", "The Founder"], ["GX", "Magpie", "Chairman Ashby"], ["5D's", "Jackdaw", "The Night Printer"]].map(([, ...names], i) => [i, ...names]))
+  test(`a whole duel with the decks of ${boss} and ${rival}, and its record replays to the same result`, { timeout: 90000 }, async () => {
     const { page, errors } = await open(era === 1 ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true } : { viewport: { width: 1280, height: 800 } });
-    await press(page, "Free Duel", "Random Decks", button);
-    assert.ok(await page.locator("dialog ul.cards li").count() >= 40);
-    await page.locator("dialog").getByRole("button", { name: "Start the duel" }).click();
+    await press(page, "Free Duel", "Boss Decks");
+    assert.equal(await page.locator(".panel section.choice").count(), data.opponents.filter((o) => o.bestOf).length);
+    assert.deepEqual(await overflowing(page), [], "the boss deck choice");
+    await press(page, `Choose ${boss}`);
+    await choose(page, "#rival", rival);
+    await press(page, "Start the duel");
     let over = false;
     for (let i = 1; !over && i < 6000; i++) { over = await page.evaluate(click, i * 7919 + era); await page.waitForTimeout(5); }
     if (!over) assert.fail(`the duel didn't finish: ${await page.evaluate(() => document.querySelector(".status")?.textContent ?? "no duel on screen")}`);

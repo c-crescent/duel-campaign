@@ -1,6 +1,7 @@
 # Changelog
 
 ## Not yet released
+- Free Duel offers the decks of all nine bosses, for you or the computer, in place of the random decks.
 - You can change your mind after pressing **Respond** or **Yes**: **Back**, Escape or the right button return you to the question until you have made the last choice the card asks for, even after its cost is paid. Once the card has asked for everything, or shown you something new, the response stands.
 - In the shop, a magnifying glass beside every pack and deck lists its cards, including packs that are still locked. Booster cards are grouped by rarity, and each card shows how many you have, dimmed if none.
 - A new campaign can start with a structure deck as well as a starter deck: any of the five from 2005.

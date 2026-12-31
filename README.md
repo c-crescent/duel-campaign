@@ -18,7 +18,7 @@ Press **Campaign** and choose a starter deck, or one of the five structure decks
 
 You win when the computer's life points reach 0 or it has to draw from an empty deck. The same goes for you. The rules are those of 2005, before Synchro, Xyz, Pendulum and Link Monsters. Duels with GX or 5D's cards use the rules of 2008, which add Synchro Monsters.
 
-**Random decks.** Press **Free Duel**, then **Random Decks**, and choose Duel Monsters, GX or 5D's. Both sides get a random deck of that era's cards. Look through yours, deal again if you like, and start the duel.
+**Boss decks.** Press **Free Duel**, then **Boss Decks**. All nine are open from the start. Choose one for yourself, or pick one for the computer from **The computer plays**, which also lists the starter decks. It is a single duel with the deck as the boss first plays it, with no Side Deck.
 
 Good to know:
 - **Sound effects** play in duels and when you open packs. Turn them off in the menu or in **Settings**.
