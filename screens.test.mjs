@@ -511,6 +511,17 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
 
     await tab("Shop");
     const before = after.dp;
+    // The glass beside a pack lists its cards, locked or not, and dims the ones the player lacks.
+    for (const set of [data.packs[0].set, data.packs.filter((p) => p.era === 1).at(-1).set]) {
+      await page.getByRole("button", { name: `See the cards in ${set}` }).click();
+      const ids = new Set(data.sets[set].map((c) => c.id)), lacked = [...ids].filter((id) => !after.owned[id]).length;
+      assert.equal(await page.locator("dialog ul.cards li").count(), ids.size);
+      assert.equal(await page.locator("dialog ul.cards li.missing").count(), lacked);
+      await page.locator("dialog ul.cards button").first().click();
+      assert.ok(await page.locator("dialog .card-panel h3").innerText());
+      assert.deepEqual(await overflowing(page), [], "a pack's cards");
+      await page.locator("dialog").getByRole("button", { name: "Close", exact: true }).click();
+    }
     await page.getByRole("button", { name: "Buy", exact: true }).first().click();
     await page.locator("dialog .act.main").click(); // one pack, unless the player types another number
     assert.equal(await page.locator(".pulls ul.cards li").count(), 9);

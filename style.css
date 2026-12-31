@@ -315,6 +315,8 @@ dialog .quiet, dialog small { color: var(--soft); }
 .option input:checked::after { content: ""; width: 14px; height: 14px; background: var(--shadow); clip-path: polygon(0 50%, 15% 35%, 40% 60%, 85% 10%, 100% 25%, 40% 90%); }
 .option small { display: block; font-size: 15px; color: var(--soft); }
 dialog .log { max-height: 34dvh; }
+/* A phone held sideways has no height to spare over a list of cards. */
+@media (max-height: 500px) { dialog.wide { height: calc(100dvh - 12px); max-height: calc(100dvh - 12px); padding: 8px 14px; gap: 6px; } dialog.wide h2 { font-size: 18px; } }
 .scroll { overflow: auto; flex: 1; min-height: 0; padding: 4px; }
 .cards { --w: 84px; list-style: none; padding: 8px 0 18px; display: grid; grid-template-columns: repeat(auto-fill, 84px); justify-content: space-between; gap: 10px; }
 /* A card from a list: a preview under the mouse, or a panel over the right of the list once chosen. */
