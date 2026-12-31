@@ -19,7 +19,9 @@ const decks = () => [
 if (isMainThread) {
   const [games = "200", ref = "origin/main"] = process.argv.slice(2);
   mkdirSync(".sources", { recursive: true });
-  writeFileSync(OLD, execFileSync("git", ["show", `${ref}:bot.js`], { encoding: "utf8" }).replace('"./engine.js"', '"../engine.js"'));
+  for (const [name, file] of [["bot.js", OLD], ["planner.js", "./.sources/old-planner.mjs"]])
+    writeFileSync(file, execFileSync("git", ["show", `${ref}:${name}`], { encoding: "utf8" })
+      .replace('"./engine.js"', '"../engine.js"').replace('"./planner.js"', '"./old-planner.mjs"').replace('"./bot.js"', '"./old-bot.mjs"'));
   const all = decks(), jobs = all.map((_, d) => d), results = [], workers = Math.min(8, availableParallelism());
   await Promise.all(Array.from({ length: workers }, () => new Promise((resolve, reject) => {
     const worker = new Worker(new URL(import.meta.url), { workerData: { games: +games } });

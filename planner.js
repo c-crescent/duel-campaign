@@ -1,7 +1,7 @@
 // The CPU's look ahead. In its Main Phase it tries lines of play in trial duels, built only from what `context.view`
 // shows it, and takes the first move of a line that ends the turn clearly better off than its usual choices would.
 // Their hidden cards are stood in for by cards that do nothing, and its own deck is in no particular order.
-import { OcgResponseType as R, SelectIdleCMDAction as Idle } from "ocgcore-wasm";
+import { OcgResponseType as R, SelectBattleCMDAction as Battle, SelectIdleCMDAction as Idle } from "ocgcore-wasm";
 import { Loc, M, Pos, createSimulator, isFaceDown, simulation } from "./engine.js";
 import { makeBot } from "./bot.js";
 
@@ -57,6 +57,22 @@ function board(data, v, dummy) {
   return cards;
 }
 
+const LOSS = -1e6, WIN = 1e6;
+const WORSE = 300; // how much worse than holding back an attack must end, to be called off
+
+// Equip Cards are left out of a trial duel, so what the monsters gain or lose by them is added by hand. `seen` is the
+// trial duel's first view, `v` the real one.
+function makeUp(duel, seen, v) {
+  const changes = [];
+  [["me", 0], ["opp", 1]].forEach(([side, controller]) => seen[side].monsters.forEach((c, sequence) => {
+    const real = v[side].monsters[sequence];
+    if (!c || !real || c.hidden || real.hidden || isFaceDown(c.position)) return;
+    if (c.atk !== real.atk || c.def !== real.def) changes.push({ controller, sequence, atk: real.atk - c.atk, def: real.def - c.def });
+  }));
+  if (changes.length) duel.adjust(changes);
+  return changes.length > 0;
+}
+
 // How good it is for the CPU to have the turn end like this, on about the scale of a monster's ATK.
 export function judge(v, before) {
   const mine = alive(v.me.monsters), theirs = alive(v.opp.monsters);
@@ -65,7 +81,7 @@ export function judge(v, before) {
   const threat = strongest(theirs);
   let score = mine.reduce((a, c) => a + value(c), 0) - theirs.reduce((a, c) => a + value(c), 0) + 0.5 * (strongest(mine) - threat);
   // A monster left in Attack Position under a stronger one is likely to cost life points next turn.
-  for (const c of mine) if (!isFaceDown(c.position) && c.position & Pos.ATTACK && c.atk < threat) score -= 0.3 * (threat - c.atk);
+  for (const c of mine) if (!isFaceDown(c.position) && c.position & Pos.ATTACK && c.atk < threat) score -= 300 + 0.7 * (threat - c.atk);
   score += 600 * alive(v.me.hand).length + 450 * alive(v.me.spells).length - 600 * alive(v.opp.spells).length - 150 * alive(v.opp.hand).length;
   return score + 0.2 * (before.opp.lp - v.opp.lp) - 0.15 * (before.me.lp - v.me.lp);
 }
@@ -73,18 +89,88 @@ export function judge(v, before) {
 export function makePlanner(data, onError) {
   let dummy = null, turn = -1, summoned = false, broken = false;
 
+  // Their side of a trial duel. Cards in it that the CPU can't see do nothing, so whatever is offered comes from a card
+  // it knows, such as a face-up monster's effect in battle. Each is used once.
+  function opponent(bot) {
+    const used = new Set();
+    return async (m, ctx) => {
+      if (m.type !== M.SELECT_CHAIN || m.forced) return bot(m, ctx);
+      const index = m.selects.findIndex((c) => !used.has(`${c.code}:${c.location}:${c.sequence}`));
+      if (index < 0) return { type: R.SELECT_CHAIN, index: null };
+      const c = m.selects[index];
+      used.add(`${c.code}:${c.location}:${c.sequence}`);
+      return { type: R.SELECT_CHAIN, index };
+    };
+  }
+
+  // Tries one attack in a trial duel, or with no `plan` the turn without attacking, and scores how the turn ends.
+  // Null if the trial can't tell: a coin or die decides it, or a card in the fight isn't as strong there as here
+  // (something in the duel that a trial duel lacks).
+  async function fight(start, plan, v) {
+    const bot = makeBot(data, () => 0.5, { plan: false }), theirs = opponent(bot);
+    let duel = null, end = null, asked = 0, attacked = false, unsure = false, even = false;
+    const stop = () => { unsure = true; duel.stop(); return command(Idle.TO_EP); };
+    const same = (a, b) => a && b && (b.hidden || a.atk === b.atk && a.def === b.def);
+    const answer = async (m, ctx) => {
+      if (m.player !== 0) return theirs(m, ctx);
+      if (++asked > LOOK.questions || ctx.retries > 3) return stop();
+      if (!even) { even = true; if (makeUp(duel, ctx.view, v)) ctx = { ...ctx, view: duel.view(0) }; }
+      const now = ctx.view;
+      if (m.type === M.SELECT_IDLECMD) return command(m.to_bp && !attacked && plan ? Idle.TO_BP : Idle.TO_EP);
+      if (m.type === M.SELECT_BATTLECMD) {
+        const index = attacked ? -1 : m.attacks.findIndex((c) => c.sequence === plan.sequence);
+        if (index < 0) {
+          if (!attacked || !(m.to_m2 || m.to_ep)) return stop();
+          return { type: R.SELECT_BATTLECMD, action: m.to_m2 ? Battle.TO_M2 : Battle.TO_EP, index: null };
+        }
+        if (!same(now.me.monsters[plan.sequence], v.me.monsters[plan.sequence])) return stop();
+        if (plan.target && !same(now.opp.monsters[plan.target.sequence], v.opp.monsters[plan.target.sequence])) return stop();
+        attacked = true;
+        return { type: R.SELECT_BATTLECMD, action: Battle.SELECT_BATTLE, index };
+      }
+      // With a monster to aim at, the question whether to attack directly is answered with no.
+      if (m.type === M.SELECT_YESNO && plan?.target) return { type: R.SELECT_YESNO, yes: false };
+      if (m.type === M.SELECT_CARD && /attack target/i.test(ctx.hint)) {
+        const i = m.selects.findIndex((c) => c.sequence === plan.target?.sequence);
+        return i < 0 ? stop() : { type: R.SELECT_CARD, indicies: [i] };
+      }
+      return bot(m, ctx);
+    };
+    duel = await start([answer, answer], (events, view) => {
+      if (events.some((e) => e.type === M.TOSS_COIN || e.type === M.TOSS_DICE)) unsure = true;
+      if (!end && events.some((e) => e.type === M.NEW_TURN && e.player === 1)) end = view(0);
+    });
+    const result = await duel.run();
+    if (unsure) return null;
+    if (result.winner === 0) return WIN;
+    if (result.winner === 1) return LOSS;
+    return end && (attacked || !plan) ? judge(end, v) : null;
+  }
+
+  // The first of `plans` that doesn't end clearly worse than holding back, or null if all of them do.
+  async function choose(simulator, v, plans) {
+    dummy ??= standIns(data);
+    const start = simulation(simulator, { rules: v.rules, lp: [v.me.lp, v.opp.lp], cards: board(data, v, dummy) });
+    const held = await fight(start, null, v);
+    if (held === null) return plans[0];
+    for (const plan of plans) {
+      const score = await fight(start, plan, v);
+      if (score === null || score >= held - WORSE) return plan;
+    }
+    return null;
+  }
+
   // Makes the moves of `path`, then, with `usual`, carries on as the CPU would without looking ahead. Either way the
   // turn is then played out, battle and all, so that what only lasts until the End Phase is not counted.
   async function attempt(start, path, { usual, before, used }) {
     const bot = makeBot(data, () => 0.5, { plan: false }), made = [];
-    let duel = null, at = null, end = null, next = [], asked = 0, step = 0, failed = false;
+    let duel = null, at = null, end = null, next = [], asked = 0, step = 0, failed = false, even = false;
     const stop = () => { failed = true; duel.stop(); return command(Idle.TO_EP); };
     const answer = async (m, ctx) => {
-      if (m.player !== 0) { // their turn to answer: they pass
-        if (m.type === M.SELECT_CHAIN && !m.forced) return { type: R.SELECT_CHAIN, index: null };
-        return bot(m, ctx);
-      }
+      if (m.player !== 0) return theirs(m, ctx);
       if (++asked > LOOK.questions || ctx.retries > 3) return stop();
+      // The question was put before the monsters were made up to strength, so the view is taken again.
+      if (!even) { even = true; if (makeUp(duel, ctx.view, before)) ctx = { ...ctx, view: duel.view(0) }; }
       if (m.type !== M.SELECT_IDLECMD) return bot(m, ctx);
       const over = () => command(m.to_bp && !at.fought ? Idle.TO_BP : Idle.TO_EP);
       if (at) { at.fought = true; return command(Idle.TO_EP); } // back from the Battle Phase
@@ -110,10 +196,14 @@ export function makePlanner(data, onError) {
       made.push(chosen.key);
       return command(chosen.action, chosen.index);
     };
+    const theirs = opponent(bot);
     duel = await start([answer, answer], (events, view) => { if (!end && events.some((e) => e.type === M.NEW_TURN && e.player === 1)) end = view(0); });
     const result = await duel.run();
-    if (result.winner === 0) return { score: 1e6, next, made, view: at?.view ?? before };
-    if (failed || result.winner === 1 || !at || !end) return null;
+    if (result.winner === 0) return { score: WIN, next, made, view: at?.view ?? before };
+    if (failed) return null;
+    // A line that loses is kept with the worst score, so that any other is taken over it, and it may still be added to.
+    if (result.winner === 1) return { score: LOSS, next, made, view: at?.view ?? before };
+    if (!at || !end) return null;
     return { score: judge(end, before), next, made, view: at.view };
   }
 
@@ -156,6 +246,13 @@ export function makePlanner(data, onError) {
   }
 
   return {
+    // Which of the attacks in `plans`, best first, to declare. Each is { sequence, target }.
+    async attack(v, plans) {
+      if (broken) return plans[0];
+      try { return await alone(data, (simulator) => choose(simulator, v, plans)); }
+      catch (e) { broken = true; onError(e); return plans[0]; }
+    },
+
     // The move to make at this Main Phase question, or null to keep the usual one.
     async idle(m, v, { usual, used, asked, patience }) {
       if (v.turn !== turn) { turn = v.turn; summoned = false; }

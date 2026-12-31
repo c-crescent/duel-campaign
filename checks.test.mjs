@@ -154,8 +154,6 @@ test("the CPU Fusion Summons and Ritual Summons", async () => {
 });
 
 // ---- What a player may see -----------------------------------------------------------------
-// No card in either starter deck shows a hand for longer than its own effect, so between effects
-// every card in the other hand must be hidden.
 test("the CPU looks ahead to the order that gets more onto the field", async () => {
   // Gale can join another Blackwing from the hand, so Blizzard has to be summoned first for both to get out.
   const simulator = await createSimulator(data);
@@ -177,6 +175,51 @@ test("the CPU looks ahead to the order that gets more onto the field", async () 
   assert.equal(await summoned(true), "Blackwing - Blizzard the Far North");
 });
 
+// The first answer of a CPU that has these face-up monsters and faces those. `set` are its own face-down ones.
+async function firstAnswer(plan, { mine = [], set = [], theirs, hidden = [] }) {
+  const put = (controller, position) => (name, i) => ({ code: id(name), controller, location: Loc.MZONE, sequence: i, position });
+  const cards = [...mine.map(put(0, Pos.FACEUP_ATTACK)), ...set.map(put(0, Pos.FACEDOWN_DEFENSE)), ...theirs.map(put(1, Pos.FACEUP_ATTACK)),
+    ...hidden.map((name, i) => put(1, Pos.FACEDOWN_DEFENSE)(name, theirs.length + i))];
+  const sim = simulation(await createSimulator(data), { rules: "MODE_GOAT", lp: [8000, 8000], cards });
+  const bot = makeBot(data, rng(1), { plan });
+  let first;
+  const duel = await sim([async (m, ctx) => {
+    if (m.type === M.SELECT_IDLECMD && mine.length) return { type: 1, action: Idle.TO_BP, index: null };
+    first = { m, answer: await bot(m, ctx) };
+    duel.stop();
+    return first.answer;
+  }, bot]);
+  await duel.run();
+  return first;
+}
+
+test("the CPU tries an attack out before declaring it", async () => {
+  // Cipher Soldier gains 2000 in battle with a Warrior, which its ATK doesn't show.
+  const board = { mine: ["Amazoness Paladin"], theirs: ["Cipher Soldier"] };
+  assert.equal((await firstAnswer(false, board)).answer.action, Battle.SELECT_BATTLE);
+  assert.equal((await firstAnswer(true, board)).answer.action, Battle.TO_M2);
+});
+
+test("the CPU doesn't flip a monster up to be run over", async () => {
+  // It could beat the Set monster, and Summoned Skull would then beat it.
+  const flips = async (theirs) => (await firstAnswer(false, { set: ["Dark Blade"], theirs, hidden: ["Mystical Elf"] })).answer.action === Idle.SELECT_POS_CHANGE;
+  assert.equal(await flips([]), true);
+  assert.equal(await flips(["Summoned Skull"]), false);
+});
+
+test("Amazoness Spellcaster is aimed where the attack gets the most", async () => {
+  const at = (sequence, name, atk) => ({ controller: 1, location: Loc.MZONE, sequence, position: Pos.FACEUP_ATTACK, code: id(name), atk, def: 0 });
+  const paladin = { controller: 0, location: Loc.MZONE, sequence: 0, position: Pos.FACEUP_ATTACK, code: id("Amazoness Paladin"), atk: 2300, def: 0 };
+  // Two Jirai Gumo, one of them equipped: swapping with the other one leaves it the weaker target.
+  const theirs = [at(0, "Jirai Gumo", 2700), at(1, "Jirai Gumo", 3400)];
+  const view = { turn: 1, player: 0, source: id("Amazoness Spellcaster"), me: { lp: 8000, monsters: [paladin], spells: [], hand: [] }, opp: { lp: 8000, monsters: theirs, spells: [], hand: [] } };
+  const question = { type: M.SELECT_CARD, min: 1, max: 1, selects: theirs };
+  const answer = await makeBot(data, rng(1), { plan: false })(question, { view, hint: "Select a face-up card(s)", retries: 0 });
+  assert.deepEqual(answer.indicies, [0]);
+});
+
+// No card in either starter deck shows a hand for longer than its own effect, so between effects
+// every card in the other hand must be hidden.
 test("a player's view never names hidden cards", async () => {
   let faceDown = 0, hands = 0;
   for (let seed = 1; seed <= 12; seed++) {

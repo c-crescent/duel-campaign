@@ -261,6 +261,15 @@ The CPU now tries lines of play before moving in its Main Phase (planner.js). It
 - Tried and dropped, none measurably different over 1,600 duels each: a larger or smaller margin for leaving the usual choice, 200 lines, more caution against Set cards, a higher value for cards held, ending the phase when that looks best, and leaving Spells to the usual choice.
 - In Chromium a Main Phase choice took about 40 ms on average and 250 ms at most. `npm test` takes about twice as long, and plays most of its duels without looking ahead.
 
+### Fixes from a tester's duel, 31 December 2026
+A tester reported odd play by Coach Hild. All the damage the CPU took came through monsters it had in Attack Position. The owner asked for the fixes without measuring strength or the bosses, so the figures above are from before them.
+
+- The look-ahead never reached a Battle Phase: its trial duels stood on a first turn, when nobody may attack. They now allow it, the opponent in them uses what its known cards offer, and monsters get the ATK and DEF their Equip Cards give.
+- Each attack is tried out before it is declared, and called off if it ends clearly worse than holding back (Cipher Soldier against a Warrior).
+- A monster that a face-up monster would run over is not flipped up or switched to attack, is Special Summoned in defense, and counts for much less in a line that leaves it in attack. It may still be summoned in attack to destroy something.
+- Amazoness Spellcaster has a role of its own (`swap`).
+- Not done: activating draw cards before the Normal Summon.
+
 ### Order
 1. Matches and side decking.
 2. The three boss decks, measured, then the other decks around them.
