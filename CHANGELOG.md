@@ -18,6 +18,7 @@ A longer campaign, a computer that plays better, and phones held upright: 90 opp
 - In the shop, a magnifying glass beside every pack and deck lists its cards, including packs that are still locked. Booster cards are grouped by rarity, and each card shows how many you have, dimmed if none.
 - You keep three copies of a card. Each one past that is turned into DP as soon as you get it, at the price spare cards sold for, and the game says which. A saved campaign with extra copies has them turned the first time it is opened. The button that sold spare cards is gone.
 - The photos of packs and starter decks are sharper, and more of their white borders are cut off.
+- Starter and structure deck boxes are cut out along their edges, so the white background of their photos no longer shows.
 - You can keep up to 20 named decks. **Deck Construction** opens a list of them, where you add, copy, rename and delete decks, give each a ban list, and pick the one you duel with. A saved deck becomes "Deck 1".
 - In Deck Construction you can rename a deck by clicking its name, in the list of decks or above the deck you are editing.
 - In Deck Construction you can drag cards: from the storage into the Main or Side Deck, between them by dropping on the other tab, and back to the storage. On a touch screen, rest a finger on a card to pick it up.
