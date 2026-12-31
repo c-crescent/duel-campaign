@@ -821,7 +821,7 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     const { page, errors } = await open(options);
     await page.evaluate((save) => localStorage.setItem("ygo-campaign-save", JSON.stringify(save)), beforeTheHeadmaster());
     await press(page, "Campaign", "Duel");
-    await page.getByRole("button", { name: "Duel The Headmaster" }).click();
+    await page.getByRole("button", { name: "Best of 3 against The Headmaster" }).click();
     let games = 0, sided = false;
     while (!await page.locator("main.over").count()) {
       let done = false;

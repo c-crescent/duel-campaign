@@ -1,6 +1,8 @@
 // Campaign rules: save data, currency, packs, unlocks and deck legality. No interface code.
 export const SPECIAL_SIZE = 3, SPECIAL_AFTER = 4;
 export const PACK_PRICE = 100, PACK_SIZE = 9, START_DP = 300, LOSS_DP = 100, STARTER_PRICE = 400, STRUCTURE_PRICE = 800;
+// A boss beaten over a match pays this many of its repeat rewards on top of what one won duel pays.
+export const MATCH_BONUS = 2;
 export const DECK_MIN = 40, DECK_MAX = 60, EXTRA_MAX = 15, SIDE_MAX = 15;
 export const DECKS_MAX = 20, NAME_MAX = 24;
 
@@ -260,9 +262,10 @@ export function deckProblems(data, s, deck = activeDeck(s)) {
   }
   return out;
 }
-export function recordDuel(s, opponent, won) {
+// `match` says the result is that of a match, not of one duel.
+export function recordDuel(s, opponent, won, match = false) {
   const first = won && !s.wins[opponent.id];
-  const dp = won ? (first ? opponent.first : opponent.repeat) : LOSS_DP;
+  const dp = won ? (first ? opponent.first : opponent.repeat) + (match ? MATCH_BONUS * opponent.repeat : 0) : LOSS_DP;
   if (won) s.wins[opponent.id] = (s.wins[opponent.id] ?? 0) + 1; else s.losses++;
   s.dp += dp;
   return { first, dp };
@@ -273,7 +276,7 @@ export function progress(data, s, set) {
   const ids = [...new Set([...sets.flatMap((name) => data.sets[name].map((c) => c.id)), ...(set ? [] : allExtras(data))])];
   return { have: ids.filter((id) => s.owned[id]).length, total: ids.length };
 }
-// ---- Matches: some opponents are beaten over several games --------------------------------------
+// ---- Matches: a boss can also be played over several games --------------------------------------
 // `wins` holds the player's games, then the opponent's. A drawn or broken game counts for neither.
 export const newMatch = (bestOf) => ({ need: Math.floor(bestOf / 2) + 1, wins: [0, 0], game: 1, winner: null, last: null });
 // `result` is a duel's: "win", "loss", "draw" or anything else. A card that wins the whole match does so at once.
