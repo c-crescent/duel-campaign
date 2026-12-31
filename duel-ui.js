@@ -1,5 +1,5 @@
 // The duel screen. It draws what `context.view` allows, and turns clicks into answers for the engine.
-import { OcgResponseType as R, SelectBattleCMDAction as Battle, SelectIdleCMDAction as Idle } from "ocgcore-wasm";
+import { OcgHintType, OcgResponseType as R, SelectBattleCMDAction as Battle, SelectIdleCMDAction as Idle } from "ocgcore-wasm";
 import { Loc, M, Pos, TAKE_BACK, cardKey, declarable, describe, isFaceDown, sumIsValid } from "./engine.js";
 import { automatic, bits } from "./bot.js";
 import { hostDuel } from "./duel-host.js";
@@ -14,6 +14,8 @@ const PHASES = [[1, "Draw"], [2, "Standby"], [4, "Main 1"], [BATTLE, "Battle"], 
 const phaseStep = (p) => (p >= 8 && p <= 128 ? BATTLE : p); // the engine splits the Battle Phase into several
 const PHASE_KEYS = { [BATTLE]: "Q", [MAIN2]: "W", [END]: "E" }; // the only phases a player can move to
 const PHASE_NAMES = { 1: "Draw Phase", 2: "Standby Phase", 4: "Main Phase 1", [BATTLE]: "Battle Phase", [MAIN2]: "Main Phase 2", [END]: "End Phase" };
+// The engine names the moment before asking at a turn's own timings, where nothing has happened to respond to.
+const MOMENTS = { 20: ["Draw Phase"], 21: ["Standby Phase"], 23: ["Main Phase", "End of"], 25: ["Battle Phase", "End of"], 26: ["End Phase"], 27: ["Draw Phase"], 28: ["Battle Phase", "Start of"], 29: ["Battle Phase", "End of"] };
 const SPELL = 2, TRAP = 4, SYNCHRO = 0x2000, EQUIP = 0x40000, FIELD = 0x80000, ATTACK_DIRECTLY = 31, TOKEN = 0x4000; // card types; the number of the engine's question
 const PILE = { [Loc.DECK]: ["deck", "Deck"], [Loc.GRAVE]: ["grave", "Graveyard", "Grave"], [Loc.REMOVED]: ["banished", "Banished"], [Loc.EXTRA]: ["extra", "Extra Deck"] };
 const FATES = { destroy: "is destroyed", tribute: "is Tributed", discard: "is discarded", banish: "is banished" }; // what the log says
@@ -669,8 +671,16 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
           const step = phaseStep(m.phase), whose = turnMine ? "Your turn" : `${cpu.name}'s turn`;
           if (step === shownPhase || !PHASE_NAMES[step]) break;
           shownPhase = step;
+          lastEvent = ""; // what happened before is no longer what a question is about
           if (step > 1) sounds.play("phase"); // the Draw Phase has the sound of the new turn
           await (step === 1 ? flash(whose, PHASE_NAMES[step]) : flash(PHASE_NAMES[step], whose)); // the Draw Phase is also the new turn
+          break;
+        }
+        case M.HINT: {
+          const [name, edge] = (m.hint_type === OcgHintType.EVENT && MOMENTS[Number(m.hint)]) || [];
+          if (!name) break;
+          const whose = turnMine ? "your" : `${cpu.name}'s`;
+          lastEvent = edge ? `${edge} ${whose} ${name}` : `${whose[0].toUpperCase()}${whose.slice(1)} ${name}`;
           break;
         }
         case M.DRAW: sounds.play("draw"); say(`${verb(m.player, "draw", "draws")} ${plural(m.drawn.length, "card")}`); {
