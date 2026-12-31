@@ -414,9 +414,12 @@ export function campaign(shell) {
     const keep = button("Download", () => download(JSON.stringify(save))), over = button("Start over", () =>
       confirmDialog({ title: "Erase this campaign?", text: "Your cards, DP and wins are deleted from this browser.", yes: "Erase", no: "Keep it", cls: "danger", act: erase }));
     keep.disabled = over.disabled = !save;
+    over.classList.add("warns");
     return [h("p.quiet", {}, save ? "Your progress is kept in this browser. Download it to keep a copy or to move it to another device." : "No campaign is saved in this browser."),
       stored ? null : h("p.warn", { role: "alert" }, "This browser won't keep your progress."),
-      h("div.buttons", {}, keep, button("Load a file", () => importSave(redraw)), over)].filter(Boolean);
+      h("div.buttons", {}, keep, button("Load a file", () => importSave(redraw))),
+      // Erasing stands apart, so it isn't pressed by mistake.
+      h("div.erase", {}, over)].filter(Boolean);
   }
 
   return { enter: () => { if (!save) load(); if (save) menu(); else newGame(); }, saveControls };

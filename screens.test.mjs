@@ -464,6 +464,17 @@ test("the page survives an engine that never returns", { timeout: 60000 }, async
   assert.deepEqual(errors, []);
 });
 
+for (const viewport of [{ width: 844, height: 390 }, { width: 667, height: 375 }])
+  test(`the duel's menu at ${viewport.width} shows its settings and buttons without scrolling`, { timeout: 60000 }, async () => {
+    const { page, errors } = await open({ viewport, hasTouch: true, isMobile: true });
+    await freeDuel(page);
+    await page.getByRole("button", { name: "Start the duel" }).click();
+    await page.locator("#menu").click();
+    for (const control of [page.getByRole("switch", { name: "Confirm chosen cards" }), page.getByRole("button", { name: "Back to the duel" })])
+      assert.ok(await control.evaluate((e) => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }));
+    assert.deepEqual(errors, []);
+  });
+
 test("sound effects play in a duel, and the setting stops them", { timeout: 60000 }, async () => {
   const silence = Buffer.from("524946462600000057415645666d7420100000000100010040 1f0000803e00000200100064617461020000000000".replaceAll(" ", ""), "hex");
   for (const on of [true, false]) {
