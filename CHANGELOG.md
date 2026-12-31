@@ -2,6 +2,8 @@
 
 ## Unreleased
 - In the shop, a starter deck you own stays on the shelf, marked **Bought**, as a structure deck does.
+- Every opponent shows on the opponent screen from the start, with name and portrait, later chapters included. You still unlock them in order.
+- Bosses are named character first, as in Yugi (Duelist Kingdom).
 - Starting a duel no longer makes the board jump before it settles.
 - On a narrow, short phone the menu in a duel shows every setting over its buttons again.
 - The computer no longer uses cards that would be negated, such as a Trap under Royal Decree, Jinzo or Trap Stun, a Spell under Imperial Order, or a monster's effect under Skill Drain. It no longer attacks into Waboku.
@@ -17,6 +19,7 @@
 - A magnifying glass beside each opponent's name lists the cards in their deck, and a boss's Side Deck.
 - Collection has a search for card names that forgives typing slips. It lists every set a card was printed in, with its rarity, and choosing one opens that set at the card.
 - The Collection's set list says how many of each set's cards you have. The line under the chosen card that said how many you own is gone; the number on the card says it.
+- Looking at the board during a long question no longer stretches the duel layout.
 
 ## 0.4 (31 December 2026)
 A longer campaign, a computer that plays better, and phones held upright: 90 opponents with a boss at each checkpoint, starter and structure decks, 32 more packs, ban lists, several decks and sound.

@@ -207,7 +207,7 @@ test("an attacking card keeps its own size and face, whatever it goes for", { ti
   assert.deepEqual(actors, Array(4).fill(["60px", "face"]));
 });
 
-for (const [era, boss, rival] of [["Duel Monsters", "Duelist Kingdom Yugi", "Pharaoh Yugi"], ["GX", "Freshman Jaden", "Neo-Spacian Jaden"], ["5D's", "Fortune Cup Yusei", "Grand Prix Yusei"]].map(([, ...names], i) => [i, ...names]))
+for (const [era, boss, rival] of [["Duel Monsters", "Yugi (Duelist Kingdom)", "Yugi (Pharaoh)"], ["GX", "Jaden (Freshman)", "Jaden (Neo-Spacian)"], ["5D's", "Yusei (Fortune Cup)", "Yusei (Grand Prix)"]].map(([, ...names], i) => [i, ...names]))
   test(`a whole duel with the decks of ${boss} and ${rival}, and its record replays to the same result`, { timeout: 90000 }, async () => {
     const { page, errors } = await open(era === 1 ? { viewport: { width: 390, height: 750 }, hasTouch: true, isMobile: true } : { viewport: { width: 1280, height: 800 } });
     await press(page, "Free Duel", "Boss Decks");
@@ -367,6 +367,10 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     await press(page, "Look at the board");
     assert.equal(await box.count(), 0);
     assert.equal(await page.locator(".prompt p").innerText(), asked, "the question is still there to read");
+    // However long the question is, the line it moves to takes no room, so the board stays as it was.
+    await page.locator(".prompt p").evaluate((p) => { p.textContent = p.textContent.repeat(3); });
+    assert.deepEqual(await page.locator(".board").boundingBox(), board);
+    await page.locator(".prompt p").evaluate((p, text) => { p.textContent = text; }, asked);
     // Nothing is written or pressed under the hand, but for the turn control on a phone.
     const below = () => page.evaluate(() => { const foot = document.querySelector(".hand").getBoundingClientRect().bottom;
       return [...document.querySelectorAll(".table p, .table button, .prompt, .ask .box")].filter((e) => !e.matches(".unseen") && !(innerWidth < 600 && e.closest(".phases")) && e.getBoundingClientRect().top >= foot).map((e) => e.textContent); });
@@ -569,7 +573,11 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     assert.deepEqual(await overflowing(page), [], "the opponents");
     // Each era has a tab, which stays put above its list.
     await page.getByRole("tab", { name: "GX" }).click();
-    assert.match(await page.locator(".panel").innerText(), /more opponents\. Beat/);
+    assert.match(await page.locator(".panel").innerText(), /Beat .+ to duel these \d+ opponents\./);
+    const later = data.opponents.filter((o) => o.era === 2);
+    assert.equal(await page.locator("[data-opponent].locked").count(), later.length); // shown, though none will duel yet
+    assert.equal(await page.locator("[data-opponent] h3").first().textContent(), later[0].name);
+    assert.equal(await page.locator("[data-opponent] .act").count(), 0);
     await page.getByRole("tab", { name: "Duel Monsters" }).click();
     const tabAt = async () => (await page.getByRole("tab", { name: "Duel Monsters" }).boundingBox()).y, place = await tabAt();
     await page.locator("[data-opponent]").last().scrollIntoViewIfNeeded();
@@ -933,11 +941,11 @@ test("a campaign can start with a structure deck", { timeout: 60000 }, async () 
   }
 });
 
-// A campaign with everyone before Graduating Jaden beaten, and a Side Deck.
+// A campaign with everyone before Jaden (Graduating) beaten, and a Side Deck.
 function beforeGraduatingJaden() {
   const save = newSave(data, data.starters[0]), boss = data.opponents.find((o) => o.id === "headmaster");
   for (const o of data.opponents) if (o.tier < boss.tier) save.wins[o.id] = 1;
-  // The starter's cards that Graduating Jaden's ban list forbids come out, or there is no duel.
+  // The starter's cards that Jaden (Graduating)'s ban list forbids come out, or there is no duel.
   const deck = activeDeck(save), banned = new Set(listBreaks(data, listOf(data, boss), deck).map((b) => b.id));
   deck.main = deck.main.filter((id) => !banned.has(id));
   const side = deck.main.slice(0, 2); // two of the deck's own cards, with spare copies to side in
@@ -950,7 +958,7 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     const { page, errors } = await open(options);
     await page.evaluate((save) => localStorage.setItem("ygo-campaign-save", JSON.stringify(save)), beforeGraduatingJaden());
     await press(page, "Campaign", "Duel");
-    await page.getByRole("button", { name: "Best of 3 against Graduating Jaden" }).click();
+    await page.getByRole("button", { name: "Best of 3 against Jaden (Graduating)" }).click();
     let games = 0, sided = false;
     while (!await page.locator("main.over").count()) {
       let done = false;
@@ -1064,7 +1072,8 @@ test("an open opponent's deck can be looked through before duelling", { timeout:
   await press(page, "Campaign", "Duel");
   assert.equal(await page.locator(".opponent.locked .look").count(), 0);
   await page.getByRole("button", { name: `See the cards in ${boss.name}'s deck` }).click();
-  const dialog = page.locator("dialog"), size = (d) => d.main.length + d.extra.length;
+  // Only the open one: a dialog that was just closed stays in the page for a moment.
+  const dialog = page.locator("dialog[open]"), size = (d) => d.main.length + d.extra.length;
   assert.equal(await dialog.locator("ul.cards li").count(), size(boss.deck));
   await dialog.getByRole("button", { name: "Match deck" }).click();
   assert.equal(await dialog.locator("ul.cards li").count(), size(boss.match.deck) + boss.match.side.length);

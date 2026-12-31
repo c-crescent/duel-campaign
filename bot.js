@@ -38,6 +38,7 @@ export function worthIt(data, code, v, used = {}) {
       const stuck = up.every((x) => theirs.every((t) => x.atk <= wall(t)));
       return theirs.some((t) => pumped > wall(t) && (stuck || t.position & Pos.ATTACK && pumped - t.atk >= v.opp.lp));
     }
+    case "waste": return false;
     default: return true;
   }
 }
