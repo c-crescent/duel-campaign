@@ -565,6 +565,20 @@ test("a structure deck is sold once the boss of the checkpoint before its year i
   assert.ok(C.parseSave(data, JSON.stringify(s)).starters.includes(deck.set));
 });
 
+test("a GX or 5D's starter deck is sold once the boss of the year before is beaten", () => {
+  const checkpoints = [[1, 1], [1, 2], [1, 3], [2, 1], [2, 2], [2, 3], [3, 1], [3, 2]];
+  const released = [2006, 2007, 2007, 2008, 2009, 2010];
+  assert.deepEqual(data.laterStarters.map((d) => d.after), released.map((year) => checkpoints[year - 2003]));
+  const s = { ...C.newSave(data, data.starters[0]), dp: 1e6 };
+  for (const deck of data.laterStarters) assert.ok(!C.starterOpen(data, s, deck.set) && !C.buyStarter(data, s, deck.set), deck.set);
+  for (const deck of data.laterStarters) {
+    s.wins[C.gateOf(data, deck).id] = 1;
+    assert.ok(C.buyStarter(data, s, deck.set) && !C.buyStarter(data, s, deck.set), deck.set);
+  }
+  assert.equal(s.dp, 1e6 - data.laterStarters.length * C.STARTER_PRICE);
+  assert.ok(C.starterOpen(data, s, data.starters[1]));
+});
+
 test("every card can be had in the campaign, each era from its own opponents", () => {
   const s = C.newSave(data, data.starters[0]), r = rng(1);
   const sold = new Set([...data.starters, ...data.packs.map((p) => p.set)].flatMap((set) => data.sets[set].map((c) => c.id)));
