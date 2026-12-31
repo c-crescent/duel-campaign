@@ -1,6 +1,6 @@
 // Campaign rules: save data, currency, packs, unlocks and deck legality. No interface code.
 export const SPECIAL_SIZE = 3, SPECIAL_AFTER = 4;
-export const PACK_PRICE = 100, PACK_SIZE = 9, START_DP = 300, LOSS_DP = 100, STARTER_PRICE = 400, STRUCTURE_PRICE = 800;
+export const PACK_PRICE = 100, PACK_SIZE = 9, START_DP = 400, LOSS_DP = 100, STARTER_PRICE = 400, STRUCTURE_PRICE = 800;
 // A boss beaten over a match pays this many of its repeat rewards on top of what one won duel pays.
 export const MATCH_BONUS = 2;
 export const DECK_MIN = 40, DECK_MAX = 60, EXTRA_MAX = 15, SIDE_MAX = 15;

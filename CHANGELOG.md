@@ -2,6 +2,7 @@
 
 ## Not yet released
 - Rewards are flat within an era: a win pays 700 DP in Duel Monsters, 1,000 in GX and 1,300 in 5D's, and every boss pays 3,000 the first time.
+- A new campaign starts with 400 DP instead of 300.
 - One won duel now beats a boss. Best of three is a choice: winning the match pays twice the boss's repeat reward on top.
 - You can change your mind after pressing **Respond** or **Yes**: **Back**, Escape or the right button return you to the question until you have made the last choice the card asks for, even after its cost is paid. Once the card has asked for everything, or shown you something new, the response stands.
 - In the shop, a magnifying glass beside every pack and deck lists its cards, including packs that are still locked. Booster cards are grouped by rarity, and each card shows how many you have, dimmed if none.
