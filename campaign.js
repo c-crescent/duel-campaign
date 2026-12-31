@@ -196,8 +196,10 @@ function buyDeck(s, set, ids, price) {
   for (const id of ids) s.owned[id] = (s.owned[id] ?? 0) + 1;
   return true;
 }
-export const buyStarter = (data, s, name) => buyDeck(s, name, data.sets[name].map((c) => c.id), STARTER_PRICE);
-// The opponent to beat before a structure deck is sold: the boss of its checkpoint.
+// A later starter deck is sold from its checkpoint on, like a structure deck. The others are always for sale.
+export const starterOpen = (data, s, name) => { const later = data.laterStarters.find((d) => d.set === name); return !later || structureOpen(data, s, later); };
+export const buyStarter = (data, s, name) => starterOpen(data, s, name) && buyDeck(s, name, data.sets[name].map((c) => c.id), STARTER_PRICE);
+// The opponent to beat before a structure deck or later starter deck is sold: the boss of its checkpoint.
 export const gateOf = (data, deck) => data.opponents.find((o) => o.bestOf && o.era === deck.after[0] && o.checkpoint === deck.after[1]);
 export const structureOpen = (data, s, deck) => Boolean(ladder(data, s).passed(gateOf(data, deck)));
 export const buyStructure = (data, s, deck) => structureOpen(data, s, deck) && buyDeck(s, deck.set, deck.cards, STRUCTURE_PRICE);

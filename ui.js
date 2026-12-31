@@ -40,7 +40,8 @@ function showSet(set, marks) {
   const starter = starters.find((d) => d.set === set);
   if (starter) return showCards(starter, undefined, undefined, marks);
   const deck = data.structures.find((d) => d.set === set);
-  showCards({ cards: deck.cards.map((id) => data.cards[id]) }, `${deck.title} structure deck`, undefined, marks);
+  if (deck) return showCards({ cards: deck.cards.map((id) => data.cards[id]) }, `${deck.title} structure deck`, undefined, marks);
+  showCards({ cards: data.sets[set].map((c) => data.cards[c.id]) }, set, undefined, marks); // a later starter deck
 }
 
 const show = createMenu(root);

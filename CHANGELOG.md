@@ -1,5 +1,8 @@
 # Changelog
 
+## Not yet released
+- The shop sells the six starter decks of GX and 5D's: Starter Deck 2006, Jaden Yuki, Syrus Truesdale, 5D's, 5D's 2009 and Duelist Toolbox. Each is sold once you have beaten the boss of the year before it came out, for 400 DP.
+
 ## 0.4 (31 December 2026)
 A longer campaign, a computer that plays better, and phones held upright: 90 opponents with a boss at each checkpoint, structure decks, ban lists, several decks and sound.
 
