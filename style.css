@@ -123,6 +123,13 @@ ul.list { list-style: none; margin: 0; }
 .opponent .act { min-height: 32px; padding-block: 1px; font-size: 15px; }
 .opponent .duels { display: flex; flex-wrap: wrap; gap: 4px; }
 .opponent .duels .act { flex: 1 1 auto; padding-inline: 6px; white-space: nowrap; }
+/* The glass sits beside an opponent's name, or under it in a tile too narrow for both. */
+.opponent { container-type: inline-size; }
+.opponent .who { display: flow-root; }
+.opponent .look { float: right; width: 28px; height: 28px; margin: -2px -5px -6px 4px; border-color: transparent; }
+.opponent .look:hover, .opponent .look:focus-visible { border-color: var(--go); }
+.opponent .look .icon { width: 17px; height: 17px; }
+@container (max-width: 124px) { .opponent .who { display: flex; flex-direction: column-reverse; align-items: stretch; } .opponent .look { float: none; width: auto; margin: 0; border-color: var(--line); } }
 .opponent.boss .place { display: none; }
 .opponent.boss { border-top-color: var(--amber); }
 .opponent.won { border-top-color: var(--go); }

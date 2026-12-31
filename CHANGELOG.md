@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- A magnifying glass beside each opponent's name lists the cards in their deck, and a boss's Side Deck.
+
 ## 0.4 (31 December 2026)
 A longer campaign, a computer that plays better, and phones held upright: 90 opponents with a boss at each checkpoint, starter and structure decks, 32 more packs, ban lists, several decks and sound.
 
