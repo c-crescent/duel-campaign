@@ -207,11 +207,12 @@ test("an attacking card keeps its own size and face, whatever it goes for", { ti
   assert.deepEqual(actors, Array(4).fill(["60px", "face"]));
 });
 
-for (const [era, boss, rival] of [["Duel Monsters", "Ovid", "The Founder"], ["GX", "Magpie", "Chairman Ashby"], ["5D's", "Jackdaw", "The Night Printer"]].map(([, ...names], i) => [i, ...names]))
+for (const [era, boss, rival] of [["Duel Monsters", "Duelist Kingdom Yugi", "Pharaoh Yugi"], ["GX", "Magpie", "Chairman Ashby"], ["5D's", "Jackdaw", "The Night Printer"]].map(([, ...names], i) => [i, ...names]))
   test(`a whole duel with the decks of ${boss} and ${rival}, and its record replays to the same result`, { timeout: 90000 }, async () => {
     const { page, errors } = await open(era === 1 ? { viewport: { width: 390, height: 750 }, hasTouch: true, isMobile: true } : { viewport: { width: 1280, height: 800 } });
     await press(page, "Free Duel", "Boss Decks");
-    assert.equal(await page.locator(".panel section.choice").count(), data.opponents.filter((o) => o.bestOf).length);
+    assert.equal(await page.locator(".panel section.choice").count(), data.opponents.filter((o) => o.bestOf)
+      .reduce((n, o) => n + (JSON.stringify(o.match.deck) === JSON.stringify(o.deck) ? 1 : 2), 0));
     assert.deepEqual(await overflowing(page), [], "the boss deck choice");
     await press(page, `Choose ${boss}`);
     await choose(page, "#rival", rival);
@@ -1032,8 +1033,10 @@ test("an open opponent's deck can be looked through before duelling", { timeout:
   await press(page, "Campaign", "Duel");
   assert.equal(await page.locator(".opponent.locked .look").count(), 0);
   await page.getByRole("button", { name: `See the cards in ${boss.name}'s deck` }).click();
-  const dialog = page.locator("dialog");
-  assert.equal(await dialog.locator("ul.cards li").count(), boss.deck.main.length + boss.deck.extra.length + boss.side.length);
+  const dialog = page.locator("dialog"), size = (d) => d.main.length + d.extra.length;
+  assert.equal(await dialog.locator("ul.cards li").count(), size(boss.deck));
+  await dialog.getByRole("button", { name: "Match deck" }).click();
+  assert.equal(await dialog.locator("ul.cards li").count(), size(boss.match.deck) + boss.match.side.length);
   assert.ok((await dialog.locator("h3").allInnerTexts()).includes("Side Deck"));
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
   await dialog.waitFor({ state: "hidden" });

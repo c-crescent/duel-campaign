@@ -1,7 +1,7 @@
 // The campaign's screens: opponents, shop, collection and deck editor. Their rules are in campaign.js.
 import * as C from "./campaign.js";
 import { deckChoice, deckEditor, deckShelf } from "./deck-ui.js";
-import { NAME, button, cardFace, cardList, cardNumbers, cardTags, cardText, confirmDialog, deckFacts, deckName, dialog, dropdown, h, isMonster, lookButton, productArt, rightClick, showBanList, tabBar } from "./card-ui.js";
+import { NAME, button, cardFace, portrait, cardList, cardNumbers, cardTags, cardText, confirmDialog, deckFacts, deckName, dialog, dropdown, h, isMonster, lookButton, productArt, rightClick, showBanList, tabBar } from "./card-ui.js";
 
 const SAVE_KEY = "ygo-campaign-save", LOST_KEY = "ygo-campaign-save-unreadable";
 
@@ -193,18 +193,21 @@ export function campaign(shell) {
   function listHeading(row) {
     const list = C.listOf(data, row[0]), breaks = C.listBreaks(data, list, C.activeDeck(save)), boss = row.find((o) => o.bestOf);
     const open = row.some((o) => C.opponentOpen(data, save, o));
-    const outside = boss && C.listBreaks(data, list, { ...boss.deck, side: boss.side }).length;
+    const outside = boss && [boss.deck, { ...boss.match.deck, side: boss.match.side }].some((d) => C.listBreaks(data, list, d).length);
     return [h("p.quiet", {}, h("button.plain", { type: "button", title: "See the cards on this list", onclick: () => showBanList(data, list) }, `${list.name} ban list`),
-      open && outside ? " The boss's deck is played as recorded, outside it." : ""),
+      open && outside ? " The boss's decks don't have to keep to it." : ""),
       open && breaks.length ? h("p.warn", {}, `Take out ${breaks.map((b) => `${b.remove} ${data.cards[b.id].name}`).join(", ")} `,
         h("button.plain", { type: "button", "aria-label": `Fix your deck for the ${list.name} ban list`, onclick: () => editor(save.active, list) }, "Fix your deck")) : null];
   }
-  // An opponent's deck as the first duel plays it, with a boss's Side Deck.
-  function showOpponent(o) {
-    const { main, extra } = o.deck, cards = (ids) => ids.map((id) => data.cards[id]);
+  // An opponent's deck as a single duel plays it. A boss whose match uses another deck offers that one too, and a
+  // boss with a Side Deck shows it beside the deck it belongs to.
+  function showOpponent(o, match = false) {
+    const own = !o.match || JSON.stringify(o.match.deck) === JSON.stringify(o.deck), deck = match ? o.match.deck : o.deck;
+    const { main, extra } = deck, cards = (ids) => ids.map((id) => data.cards[id]);
     const kinds = [["Monsters", 1], ["Spells", 2], ["Traps", 4]].map(([label, bit]) => [label, cards(main).filter((c) => c.type & bit)]);
-    const piles = [["Extra Deck", cards(extra)], ["Side Deck", cards(o.side ?? [])]].filter(([, pile]) => pile.length);
-    cardList(data, `${o.name}'s deck`, [...kinds, ...piles], undefined, { note: deckFacts(data, o.deck) });
+    const piles = [["Extra Deck", cards(extra)], ["Side Deck", cards(match || own ? o.match?.side ?? [] : [])]].filter(([, pile]) => pile.length);
+    const other = own ? undefined : (close) => [button(match ? "Single duel deck" : "Match deck", () => { close(); showOpponent(o, !match); }), button("Close", close, "main")];
+    cardList(data, `${o.name}'s ${match ? "match deck" : "deck"}`, [...kinds, ...piles], other, { note: deckFacts(data, deck) });
   }
   function offerDuel(o, problems) {
     const open = C.opponentOpen(data, save, o), wins = save.wins[o.id] ?? 0;
@@ -213,7 +216,7 @@ export function campaign(shell) {
       // The glass floats beside the name, so a long name wraps round it.
       h("div.who", {}, open ? lookButton(`${o.name}'s deck`, () => showOpponent(o)) : null, h("h3", {}, open ? o.name : "Locked")),
       o.bestOf ? h("p.match", {}, open ? `Boss. Best of ${o.bestOf}: +${dpText(C.MATCH_BONUS * o.repeat)}` : "Boss") : null,
-      open ? [h("p.place", {}, o.place), h("p.line", {}, `“${o.line}”`),
+      open ? [portrait(data.cards[o.face], o.portrait), h("p.place", {}, o.place),
         h("p.pay", {}, wins ? `✓ Beaten. ${dpText(o.repeat)}` : `First win ${dpText(o.first)}`),
         h("div.duels", {},
           h("button.act.main", { type: "button", disabled: problems.length > 0 || banned, "aria-label": `Duel ${o.name}`, onclick: () => fight(o) }, "Duel"),
@@ -237,8 +240,8 @@ export function campaign(shell) {
     finish(o, r);
   }
   async function nextGame(o, match, deck, first) {
-    const sided = match.game > 1 ? C.swapSide(data, { ...o.deck, side: o.side }, o.swap) : o.deck;
-    const r = await playGame({ ...o, cpuDeck: { main: sided.main, extra: sided.extra } }, deck, { first, match });
+    const { deck: theirs, side, swap } = o.match, sided = match.game > 1 ? C.swapSide(data, { ...theirs, side }, swap) : theirs;
+    const r = await playGame({ ...o, deck: theirs, cpuDeck: { main: sided.main, extra: sided.extra } }, deck, { first, match });
     // Giving up ends the match. So does a viewer that can't run the engine at all.
     if (r.result === "quit") return opponents();
     if (r.result === "blocked") return finish(o, r, true);

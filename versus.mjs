@@ -14,6 +14,8 @@ const decks = () => [
   ...data.starters.map((s) => ({ name: s, set: "starters", deck: C.activeDeck(C.newSave(data, s)) })),
   // A boss is measured with the deck it duels with, over the copy limits and all.
   ...data.opponents.map((o) => ({ name: o.name, set: o.bestOf ? "bosses" : `${["Duel Monsters", "GX", "5D's"][o.era - 1]} opponents`, deck: o.deck })),
+  ...data.opponents.filter((o) => o.bestOf && JSON.stringify(o.match.deck) !== JSON.stringify(o.deck))
+    .map((o) => ({ name: `${o.name}, match`, set: "boss match decks", deck: o.match.deck })),
 ];
 
 if (isMainThread) {

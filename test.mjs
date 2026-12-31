@@ -34,6 +34,9 @@ for (const era of [1, 2, 3]) {
   for (let n = 0; n < decks; n += 2) jobs.push({ i: n / 2 + 1, era, decks: [deck(n), deck(n + 1)], plan: n % 20 === 0 });
 }
 for (const starter of data.starters) for (const o of data.opponents) for (let i = 1; i <= K; i++) jobs.push({ starter, opponent: o.id, i, plan: i === 1 && bosses.has(o.id) });
+// A boss whose match has a deck of its own duels with that too.
+for (const starter of data.starters) for (const o of data.opponents)
+  if (o.bestOf && JSON.stringify(o.match.deck) !== JSON.stringify(o.deck)) jobs.push({ starter, opponent: o.id, match: true, i: 1, plan: true });
 const pairs = data.starters.flatMap((starter, a) => data.starters.slice(a + 1).map((rival) => ({ starter, rival })));
 // The structure decks a campaign may start with play the starters too, which is where their strength comes from.
 for (const starter of data.openingStructures) for (const rival of data.starters) pairs.push({ starter, rival, opening: true });
@@ -59,6 +62,7 @@ function runJobs() { // one worker; settles when no jobs are left
       if (job.rival) { // a structure deck's games count for it alone, so the starters' rates are against each other only
         for (const [name, won] of [[job.starter, r.won], ...(job.opening ? [] : [[job.rival, r.lost]])]) { const x = (starterWins[name] ??= { won: 0, duels: 0 }); x.duels++; x.won += won; }
       }
+      else if (job.match) { /* counted for problems only */ }
       else if (job.starter) { const x = (wins[`${job.starter}/${job.opponent}`] ??= { won: 0, duels: 0 }); x.duels++; x.won += r.won; }
       else if (!job.decks) { turns += r.turns; if (r.finished) done++; r.played.forEach((c) => played.add(c)); }
       give();

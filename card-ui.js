@@ -84,6 +84,19 @@ export function cardFace(d) {
   faces.set(face, d);
   return face;
 }
+// An opponent's portrait: their own picture where there is one (`src`), else the art of one card, cut out of its
+// picture. The drawn glyph is underneath for when neither can load.
+export function portrait(d, src) {
+  const at = h("span.portrait", { class: kindOf(d), "aria-hidden": "true" }, glyph(d));
+  const show = (url, cls, otherwise) => {
+    if (!url || broken.has(url)) return otherwise?.();
+    const img = h("img", { src: url, class: cls, alt: "", draggable: "false", referrerpolicy: "no-referrer" });
+    img.addEventListener("error", () => { broken.add(url); img.remove(); otherwise?.(); });
+    at.append(img);
+  };
+  show(src, "person", () => show(d.img, "art"));
+  return at;
+}
 // A booster pack or starter deck. The photo of the real product comes from another site; underneath is our own
 // design, a foil pack or a deck box with a card from the set on the front, for when the photo can't load.
 export function productArt(data, set, coverId, kind) {

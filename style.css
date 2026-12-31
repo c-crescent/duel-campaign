@@ -118,7 +118,13 @@ ul.list { list-style: none; margin: 0; }
 .opponent { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 5px 8px 6px; background: var(--felt); border-top: 3px solid var(--line); line-height: 1.15; overflow-wrap: break-word; }
 .opponent h3 { font: 700 17px/1.1 var(--display); text-transform: uppercase; letter-spacing: .02em; color: var(--ink); }
 .opponent .place, .opponent .pay { color: var(--soft); font-size: 14px; }
-.opponent .line { font-size: 13px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.opponent .portrait { position: relative; flex: none; align-self: center; width: min(100%, 104px); aspect-ratio: 1; overflow: hidden; display: grid; place-items: center; margin-block: 3px; }
+.opponent .portrait { background: #2a2e34; }
+.opponent .portrait svg { width: 60%; height: 60%; fill: var(--soft); }
+.opponent .portrait img { position: absolute; }
+.opponent .portrait img.art { width: 128.6%; max-width: none; left: -14.6%; top: -34.2%; }
+.opponent .portrait img.person { inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
+.opponent .portrait:has(img) svg { visibility: hidden; }
 .opponent .pay { margin-top: auto; }
 .opponent .act { min-height: 32px; padding-block: 1px; font-size: 15px; }
 .opponent .duels { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -573,7 +579,7 @@ dialog .log { max-height: 34dvh; }
   .read-card .picture { display: none; } .read-card h3 { order: -2; font-size: 15px; } .read-card .buttons { order: -1; } .read-card .words p { font-size: 13px; line-height: 1.2; } .read-card .words { gap: 4px; } .read-card #buy { min-height: 34px; padding: 4px 8px; font-size: 14px; }
   .over .outcome { padding-block: 8px; } .over .outcome h1 { font-size: 34px; } .over .outcome > div:last-child { gap: 8px; } .over .outcome .cards.won { --w: 44px; grid-template-columns: repeat(auto-fit, 44px); min-height: 0; padding: 2px; } .over .cards.won .note { display: none; } .over .cards.won .rarity { right: 1px; bottom: 1px; } .over .cards.won .rarity b { min-width: 16px; padding: 0 4px; font-size: 9px; line-height: 13px; }
   .choice { padding-block: 6px; }
-  .ladder { gap: 6px; } .ladder ul { gap: 5px; } .opponent { padding: 4px 5px; gap: 2px; } .opponent h3 { font-size: 13px; letter-spacing: 0; } .opponent :is(.place, .line) { display: none; } .opponent :is(.pay, .match, .quiet) { font-size: 12px; } .opponent .act { min-height: 30px; font-size: 13px; } .choice .thumb { --w: 40px; }
+  .ladder { gap: 6px; } .ladder ul { gap: 5px; } .opponent { padding: 4px 5px; gap: 2px; } .opponent h3 { font-size: 13px; letter-spacing: 0; } .opponent .place { display: none; } .opponent .portrait { width: min(100%, 64px); } .opponent :is(.pay, .match, .quiet) { font-size: 12px; } .opponent .act { min-height: 30px; font-size: 13px; } .choice .thumb { --w: 40px; }
   .between { gap: 4px; padding-block: 6px; } .between h1 { font-size: 18px; } .between header p, .between > footer p { font-size: 13px; line-height: 1.2; }
   .between footer .act { min-height: 34px; padding-block: 2px; font-size: 14px; } .siding h2 { font-size: 13px; padding-bottom: 2px; }
   .siding .cards.list { --w: 48px; grid-template-columns: repeat(auto-fill, 48px); }

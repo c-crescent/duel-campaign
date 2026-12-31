@@ -14,7 +14,7 @@ try { Object.assign(settings, JSON.parse(localStorage.getItem(KEY))); } catch { 
 const remember = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* play on without it */ } };
 
 const SITE = "https://c-crescent.github.io/duel-campaign/";
-// The decks of a free duel: the starter decks, then every boss's deck as the first game of a match has it.
+// The decks of a free duel: the starter decks, then every boss's deck, with the match deck after it where that differs.
 const made = (deck) => {
   const cards = [...deck.main, ...deck.extra].map((id) => data.cards[id]);
   return { deck, cards, facts: deckFacts(data, deck), stars: cards.filter(isMonster).sort((a, b) => b.atk - a.atk || b.def - a.def).slice(0, 3) };
@@ -24,7 +24,9 @@ const starters = data.starters.map((set) => {
   return { ...made(activeDeck(newSave(data, set))), set, tab: "starters", name, title: `${name} starter deck`, strength: data.strengths[set] };
 });
 const ERAS = ["Duel Monsters", "GX", "5D's"];
-const bosses = data.opponents.filter((o) => o.bestOf).map((o) => ({ ...made(o.deck), tab: "bosses", name: o.name, title: `${o.name}'s deck`, era: ERAS[o.era - 1] }));
+const boss = (o, deck, name) => ({ ...made(deck), tab: "bosses", name, title: `${name}'s deck`, era: ERAS[o.era - 1] });
+const bosses = data.opponents.filter((o) => o.bestOf).flatMap((o) => [boss(o, o.deck, o.name),
+  ...(JSON.stringify(o.match.deck) === JSON.stringify(o.deck) ? [] : [boss(o, o.match.deck, `${o.name}, match`)])]);
 const decks = [...starters, ...bosses];
 const sounds = createSounds(settings);
 hoverCards(data);
