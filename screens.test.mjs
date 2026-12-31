@@ -207,7 +207,7 @@ test("an attacking card keeps its own size and face, whatever it goes for", { ti
   assert.deepEqual(actors, Array(4).fill(["60px", "face"]));
 });
 
-for (const [era, boss, rival] of [["Duel Monsters", "Duelist Kingdom Yugi", "Pharaoh Yugi"], ["GX", "Magpie", "Chairman Ashby"], ["5D's", "Jackdaw", "The Night Printer"]].map(([, ...names], i) => [i, ...names]))
+for (const [era, boss, rival] of [["Duel Monsters", "Duelist Kingdom Yugi", "Pharaoh Yugi"], ["GX", "Freshman Jaden", "Neo-Spacian Jaden"], ["5D's", "Jackdaw", "The Night Printer"]].map(([, ...names], i) => [i, ...names]))
   test(`a whole duel with the decks of ${boss} and ${rival}, and its record replays to the same result`, { timeout: 90000 }, async () => {
     const { page, errors } = await open(era === 1 ? { viewport: { width: 390, height: 750 }, hasTouch: true, isMobile: true } : { viewport: { width: 1280, height: 800 } });
     await press(page, "Free Duel", "Boss Decks");
@@ -917,11 +917,11 @@ test("a campaign can start with a structure deck", { timeout: 60000 }, async () 
   }
 });
 
-// A campaign with everyone before The Headmaster beaten, and a Side Deck.
-function beforeTheHeadmaster() {
+// A campaign with everyone before Graduating Jaden beaten, and a Side Deck.
+function beforeGraduatingJaden() {
   const save = newSave(data, data.starters[0]), boss = data.opponents.find((o) => o.id === "headmaster");
   for (const o of data.opponents) if (o.tier < boss.tier) save.wins[o.id] = 1;
-  // The starter's cards that The Headmaster's ban list forbids come out, or there is no duel.
+  // The starter's cards that Graduating Jaden's ban list forbids come out, or there is no duel.
   const deck = activeDeck(save), banned = new Set(listBreaks(data, listOf(data, boss), deck).map((b) => b.id));
   deck.main = deck.main.filter((id) => !banned.has(id));
   const side = deck.main.slice(0, 2); // two of the deck's own cards, with spare copies to side in
@@ -932,9 +932,9 @@ function beforeTheHeadmaster() {
 for (const [name, options] of [["computer", { viewport: { width: 1280, height: 800 } }], ["phone", { viewport: { width: 390, height: 750 }, hasTouch: true, isMobile: true }]])
   test(`a boss match on a ${name}: games, side decking, who goes first, and one reward`, { timeout: 240000 }, async () => {
     const { page, errors } = await open(options);
-    await page.evaluate((save) => localStorage.setItem("ygo-campaign-save", JSON.stringify(save)), beforeTheHeadmaster());
+    await page.evaluate((save) => localStorage.setItem("ygo-campaign-save", JSON.stringify(save)), beforeGraduatingJaden());
     await press(page, "Campaign", "Duel");
-    await page.getByRole("button", { name: "Best of 3 against The Headmaster" }).click();
+    await page.getByRole("button", { name: "Best of 3 against Graduating Jaden" }).click();
     let games = 0, sided = false;
     while (!await page.locator("main.over").count()) {
       let done = false;
@@ -965,7 +965,7 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     assert.ok(games >= 2, "a match takes two games at least");
     assert.match(await page.locator("h1").innerText(), /(win|lose) the match/i);
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("ygo-campaign-save")));
-    const before = beforeTheHeadmaster();
+    const before = beforeGraduatingJaden();
     assert.equal((saved.wins.headmaster ?? 0) + saved.losses, 1, "the match is recorded once, not each game");
     assert.deepEqual(saved.decks, before.decks, "siding lasts only for the match");
     assert.deepEqual(errors, []);
