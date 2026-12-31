@@ -400,7 +400,7 @@ export const opponents = [
       |2 Insect Knight|2 Dark Blade|2 Gagagigo|2 Mad Dog of Darkness|2 Blazing Inpachi|2 Robotic Knight`,
     extra: `2 Cyber Twin Dragon|2 Cyber End Dragon` },
   { id: "magpie", name: "Jaden (Freshman)", place: "The academy's main arena", face: "Elemental HERO Flame Wingman", portrait: "JadenYuki", bestOf: 3, era: 2, checkpoint: 1, tier: 16, first: 3000, repeat: 1000,
-    deck: `3 Elemental HERO Sparkman|1 Elemental HERO Avian|1 Elemental HERO Burstinatrix|3 Elemental HERO Bladedge|3 Cyber Dragon|2 D.D. Warrior Lady|3 Mystic Tomato
+    deck: `3 Elemental HERO Sparkman|1 Elemental HERO Avian|1 Elemental HERO Burstinatrix|2 Elemental HERO Clayman|1 Elemental HERO Bladedge|3 Cyber Dragon|2 D.D. Warrior Lady|3 Mystic Tomato
       |1 Winged Kuriboh|2 Polymerization|1 E - Emergency Call|1 Jinzo|1 Dark Hole|1 Monster Reborn|1 Delinquent Duo|1 Confiscation|1 Change of Heart|2 Bottomless Trap Hole
       |1 Pot of Greed|1 Graceful Charity|1 Heavy Storm|1 Mystical Space Typhoon|1 Snatch Steal|1 Mirror Force|1 Ring of Destruction|1 Torrential Tribute|2 Smashing Ground
       |2 Sakuretsu Armor`,
@@ -454,10 +454,10 @@ export const opponents = [
       |1 Dust Tornado|1 Snatch Steal|2 Bottomless Trap Hole|1 Ring of Destruction|1 Solemn Judgment|2 Gemini Elf|2 Archfiend Soldier` },
   { id: "ashby", name: "Jaden (Neo-Spacian)", place: "The rooftop under the stars", face: "Elemental HERO Neos", portrait: "JadenYuki", bestOf: 3, era: 2, checkpoint: 2, tier: 20, first: 3000, repeat: 1000,
     deck: `3 Elemental HERO Neos|3 Elemental HERO Stratos|3 Neo-Spacian Aqua Dolphin|2 Neo-Spacian Grand Mole|1 Elemental HERO Sparkman|1 Elemental HERO Bladedge
-      |1 Winged Kuriboh|2 Polymerization|1 E - Emergency Call|2 Cyber Dragon|1 Jinzo|1 Dark Hole|1 Monster Reborn|1 Delinquent Duo|1 Confiscation|1 Change of Heart
+      |1 Winged Kuriboh|1 Book of Moon|1 E - Emergency Call|2 Cyber Dragon|1 Jinzo|1 Dark Hole|1 Monster Reborn|1 Delinquent Duo|1 Confiscation|1 Change of Heart
       |2 Bottomless Trap Hole|1 Pot of Greed|1 Graceful Charity|1 Heavy Storm|1 Mystical Space Typhoon|1 Snatch Steal|1 Mirror Force|1 Ring of Destruction
-      |1 Torrential Tribute|2 Smashing Ground|2 Sakuretsu Armor|1 Call of the Haunted`,
-    extra: `2 Elemental HERO Flame Wingman|2 Elemental HERO Thunder Giant|2 Elemental HERO Shining Flare Wingman|2 Elemental HERO Aqua Neos`,
+      |1 Torrential Tribute|3 Smashing Ground|2 Sakuretsu Armor|1 Call of the Haunted`,
+    extra: `2 Elemental HERO Aqua Neos|2 Elemental HERO Grand Neos`,
     // The best-of-three is played with a tournament deck of the time.
     match: {
       deck: `3 Thestalos the Firestorm Monarch|3 Raiza the Storm Monarch|3 Cyber Dragon|3 Dekoichi the Battlechanted Locomotive|3 Gravekeeper's Spy|1 Sangan|3 Card Trooper|1 Spirit Reaper|1 Morphing Jar|1 Treeborn Frog
@@ -508,10 +508,10 @@ export const opponents = [
       |2 Insect Knight` },
   { id: "headmaster", name: "Jaden (Graduating)", place: "The academy at dawn", face: "Elemental HERO Neos", portrait: "JadenYubel", bestOf: 3, era: 2, checkpoint: 3, tier: 24, first: 3000, repeat: 1000,
     end: "Class dismissed. The older students are waiting at the depot gates.",
-    deck: `3 Elemental HERO Neos|3 Elemental HERO Neos Alius|3 Elemental HERO Stratos|3 Super Polymerization|3 Miracle Fusion|2 Elemental HERO Ocean|2 Elemental HERO Woodsman
+    deck: `3 Elemental HERO Neos|3 Elemental HERO Neos Alius|3 Elemental HERO Stratos|3 Miracle Fusion|2 Elemental HERO Ocean|2 Elemental HERO Woodsman
       |3 Elemental HERO Prisma|2 Cyber Dragon|1 Dark Hole|1 Monster Reborn|1 Delinquent Duo|1 Confiscation|1 Change of Heart|2 Bottomless Trap Hole|1 Pot of Greed
-      |1 Graceful Charity|1 Heavy Storm|1 Mystical Space Typhoon|1 Snatch Steal|1 Mirror Force|1 Ring of Destruction|1 Torrential Tribute|1 Smashing Ground`,
-    extra: `2 Elemental HERO Flame Wingman|2 Elemental HERO Thunder Giant|2 Elemental HERO Shining Flare Wingman`,
+      |1 Graceful Charity|1 Heavy Storm|1 Mystical Space Typhoon|1 Snatch Steal|1 Mirror Force|1 Ring of Destruction|1 Torrential Tribute|2 Smashing Ground|1 Book of Moon|1 Sakuretsu Armor`,
+    extra: `2 Elemental HERO Terra Firma`,
     // The best-of-three is played with a tournament deck of the time.
     match: {
       deck: `3 Gladiator Beast Bestiari|1 Gladiator Beast Darius|2 Gladiator Beast Laquari|1 Gladiator Beast Hoplomus|1 Gladiator Beast Murmillo|1 Gladiator Beast Andal|2 Cyber Dragon|2 Elemental HERO Prisma|1 Spirit Reaper|3 D.D. Crow

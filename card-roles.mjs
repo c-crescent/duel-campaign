@@ -13,6 +13,8 @@ export const byHand = {
   burn: "Dark Strike Fighter",
   allIn: "Blackwing - Sirocco the Dawn",
   pump: "Blackwing - Kalut the Moon Shadow",
+  // Gives up two monsters for 1000 life points.
+  waste: "Hysteric Fairy",
   crossout: "Nobleman of Crossout",
   exterminate: "Nobleman of Extermination",
   removeTrap: "Remove Trap",
