@@ -19,7 +19,7 @@ export function createMenu(root) {
     close = panel?.close ?? back;
 
     const item = ([id, label, go, disabled], i) => h("li", {},
-      h("button.item", { type: "button", "data-item": id, disabled, "aria-current": panel?.key === id ? "page" : undefined, onclick: go },
+      h("button.item", { type: "button", "data-item": id, "data-sound": "menu", disabled, "aria-current": panel?.key === id ? "page" : undefined, onclick: go },
         h("span", {}, label)), h("span.number", { "aria-hidden": "true" }, String(i + 1).padStart(3, "0")));
     const slot = panel
       ? h("section.panel", { class: shown === key ? "" : "enter", tabindex: -1, "data-panel": panel.key, "aria-label": panel.title },

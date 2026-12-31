@@ -22,7 +22,7 @@ You win when the computer's life points reach 0 or it has to draw from an empty 
 **Boss decks.** Press **Free Duel**, then **Boss Decks**. All nine are open from the start. Choose one for yourself, or pick one for the computer from **The computer plays**, which also lists the starter decks. It is a single duel with the deck as the boss first plays it, with no Side Deck.
 
 Good to know:
-- **Sound effects** play in duels and when you open packs. Turn them off in the menu or in **Settings**.
+- **Sound effects** play in the menus, in duels and when a duel ends. Turn them off in the duel's menu or in **Settings**.
 - **Fast duels** in the menu shortens the animations. They're off if your device asks for reduced motion.
 - Choose any card you can see to read it. On a phone its details drop from the top; tap anywhere else to close them. Choose a Graveyard to look through it.
 - **Menu** holds the duel log, faster duels, a setting to be asked at every chance to respond, one to take your choices without **Confirm** or a second button, and **Give up**.
@@ -110,7 +110,9 @@ The sounds are not part of this repository. The game links to them in [Lahrenhei
 - CC BY 3.0: the draw sound ([MTJohnson](https://freesound.org/people/MTJohnson/sounds/444431/)), the coin toss ([bone666138](https://freesound.org/people/bone666138/sounds/198877/)), the dice roll ([Aiwha](https://freesound.org/people/Aiwha/sounds/250714/)) and removing a counter ([MikeOscarFoxtrot](https://freesound.org/people/MikeOscarFoxtrot/sounds/484380/)).
 - CC0: adding a counter, attack, damage, equip, flip, gaining life points, the next turn, a phase, Set, shuffle and Summon, all from freesound.org.
 - Activate, destroyed and Special Summon come from "YGOPro Percy sound effects", with no licence stated.
-- Banished, direct attack and token have no credit.
+- Banished, direct attack, token, chain, a negated effect (info), reveal, question, button and menu have no credit.
+
+The tunes for winning, losing and drawing a duel are made by the game itself (sound.js).
 
 ## Licence
 The code is AGPL-3.0-or-later; see [LICENSE](LICENSE). This is an unofficial fan project. Card names, text and art belong to Konami and its partners.

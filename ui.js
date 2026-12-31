@@ -60,7 +60,7 @@ const option = (key, label, note) => h("label.option", {},
   h("span", {}, h("b", { id: `name-${key}` }, label), h("small", { id: `note-${key}` }, note)),
   h("input", { type: "checkbox", role: "switch", id: `set-${key}`, "aria-labelledby": `name-${key}`, "aria-describedby": `note-${key}`, checked: settings[key], onchange: (e) => { settings[key] = e.target.checked; remember(); } }));
 const group = (title, ...rows) => h("section", {}, h("h2", {}, title), ...rows);
-const playOptions = () => [option("sound", "Sound effects", "Cards, attacks and life points. From the internet."),
+const playOptions = () => [option("sound", "Sound effects", "Buttons, cards and duel results. Most come from the internet."),
   option("fast", "Fast duels", "Shorter pauses when cards are played.")];
 const choiceOptions = () => [option("askAlways", "Ask at every chance to respond", "When off, you're asked only when your cards answer what happened."),
   option("confirmTargets", "Confirm chosen cards", "When off, a choice is taken as soon as you make it.")];
@@ -116,6 +116,7 @@ async function play(you, cpu, { first, match } = {}) {
   } catch (e) { console.error(e); r = { result: "error", detail: e.message }; }
   document.querySelector("dialog[open]")?.close();
   if (r.result === "quit") return r;
+  sounds.play({ win: "victory", loss: "defeat", draw: "tie" }[r.result]);
   const rival = cpu.name === "CPU" ? "the CPU" : cpu.name, Rival = cpu.name === "CPU" ? "The CPU" : cpu.name;
   const title = { win: "You win", loss: "You lose", draw: "It's a draw", stuck: "No result", blocked: "The duel can't start here", error: "No result" }[r.result];
   const how = r.result === "blocked" ? ["The app or browser showing this page blocks the duel engine. If this is a preview inside another app, download the file and open it in a browser, or ",
@@ -143,7 +144,10 @@ async function duel(you = decks[settings.deck], cpu = decks[settings.rival]) {
 }
 
 const campaignMenu = campaign({ data, root, show, leave: () => home(), showCards: showSet, duel: play,
-  packSound: () => sounds.play("shuffle") });
+  sound: (name) => sounds.play(name) });
+// Every press is heard. `data-sound` names another sound for it, or none where what the press does has its own.
+addEventListener("click", (e) => { const b = e.target.closest?.("button, summary"); if (b) sounds.play(b.dataset.sound ?? "button"); });
+addEventListener("change", (e) => { if (e.target.matches?.("input[type=checkbox]")) sounds.play("button"); }); // once the setting has changed
 // Back closes what is on top: a dialog, then a duel's menu, a result or a panel. On the main menu it leaves.
 holdBack(() => {
   const top = [...document.querySelectorAll("dialog[open]")].at(-1), out = root.querySelector("[data-back]");
