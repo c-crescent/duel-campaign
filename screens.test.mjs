@@ -1028,6 +1028,21 @@ test("the right button adds and takes out cards, and the browser's menu stays sh
   await page.locator(".near button.cancel").waitFor();
   assert.equal(await right(page.locator(".phases p")), true);
   await page.locator(".near button").first().waitFor({ state: "detached" });
+
+  // With nothing chosen it offers the next phase, with No selected, and closes that again.
+  const offer = page.locator(".ask .box"), phase = () => page.locator(".phase[aria-current]").innerText(), now = await phase();
+  await page.waitForTimeout(600);
+  await right(page.locator(".phases p"));
+  assert.equal(await offer.locator(":focus").innerText().then((t) => t.replace(/^\d/, "")), "No");
+  await right(page.locator(".phases p"));
+  assert.equal(await offer.count(), 0);
+  await right(page.locator(".phases p"));
+  await page.keyboard.press("Enter"); // No
+  assert.equal(await offer.count(), 0);
+  assert.equal(await phase(), now);
+  await right(page.locator(".phases p"));
+  await offer.getByRole("button", { name: "Yes" }).click();
+  await page.waitForFunction((was) => document.querySelector(".phase[aria-current]")?.textContent !== was, now);
   assert.deepEqual(errors, []);
 });
 

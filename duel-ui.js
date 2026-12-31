@@ -194,7 +194,12 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     if (prompt?.popup && prompt.choosing) rest = others.slice(1); // all but "Respond"
     if (prompt?.popup && (prompt.choosing || prompt.hidden)) rest = [...rest, prompt.choosing && !prompt.forced ? button("Back", () => peek(false), "show") : button("Show the question", () => peek(false), prompt.choosing ? "show" : "main show")];
     else if (prompt?.hidden) rest = [button("Show the question", () => peek(false), "main show")];
-    if (modal) {
+    if (selected || openPile) delete prompt?.next; // something else was begun instead
+    if (prompt?.next) { // the right button asked: No is the answer already chosen
+      const { next } = prompt, no = button("No", () => { delete prompt.next; drawPrompts(); }, "main");
+      no.dataset.key = "stay";
+      box(h("p", { id: "question" }, next === END ? "End your turn?" : `Go to ${PHASE_NAMES[next]}?`), h("div.buttons", {}, button("Yes", () => prompt.phases[next]()), no));
+    } else if (modal) {
       box(h("p", { id: "question" }, message),
         prompt?.popup && asking && prompt.cards.length ? h("div.asked", {}, prompt.cards.map(askedCard)) : null,
         laid ? h("div.strip", { role: "group", "aria-label": openPile ? PILE[openPile.location][1] : "Choices" }, laid.map((c) => cardButton(c, { offered: !openPile && Boolean(p) }))) : null,
@@ -343,6 +348,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
       for (const el of screen.querySelectorAll(".card.selected")) el.classList.remove("selected");
       if (!popup.contains(e.target) && !bar.contains(e.target) && !near.contains(e.target)) drawPrompts();
     }
+    if (prompt?.next && e.button === 0 && !popup.contains(e.target)) { delete prompt.next; drawPrompts(); }
     const el = e.target.closest?.(".card.drags");
     if (el && !drag && e.button === 0 && e.isPrimary) drag = { el, key: el.dataset.key, id: e.pointerId, x: e.clientX, y: e.clientY, slack: e.pointerType === "mouse" ? 5 : 9, held: grip(el.firstElementChild, e.clientX, e.clientY) };
   }
@@ -544,7 +550,8 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
       }
       case M.SELECT_EFFECTYN: case M.SELECT_YESNO: {
         const type = m.type === M.SELECT_YESNO ? R.SELECT_YESNO : R.SELECT_EFFECTYN, asked = text(m.description, m) || (m.code ? `Use the effect of ${nameOf(m)}?` : "Use this effect?");
-        return { buttons: [{ label: "Yes", main: true, act: () => reply({ type, yes: true }) }, { label: "No", act: () => reply({ type, yes: false }) }], popup: true, cards: m.type === M.SELECT_EFFECTYN ? [visible(m)] : [], lit: new Set(m.type === M.SELECT_EFFECTYN ? [cardKey(m)] : []), message: () => asked };
+        const no = () => reply({ type, yes: false });
+        return { buttons: [{ label: "Yes", main: true, act: () => reply({ type, yes: true }) }, { label: "No", act: no }], pass: no, popup: true, cards: m.type === M.SELECT_EFFECTYN ? [visible(m)] : [], lit: new Set(m.type === M.SELECT_EFFECTYN ? [cardKey(m)] : []), message: () => asked };
       }
       case M.SELECT_OPTION:
         // Some older versions of a card have no wording for their choices: name the card, or the plain summon.
@@ -772,6 +779,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
   // then a response.
   const backOut = () => {
     if (drag?.moving || selected || openPile || compact.matches && !info.classList.contains("empty")) { cancelDrag(); unselect(); }
+    else if (prompt?.next) { delete prompt.next; drawPrompts(); }
     else if (prompt?.choosing) peek(false);
     else if (prompt?.takeBack && prompt.pick?.chosen.size && !prompt.pick.instant) { prompt.pick.chosen.clear(); draw(); } // the cards first
     else if (prompt?.takeBack && !prompt.hidden) prompt.takeBack();
@@ -787,14 +795,24 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     const choice = document.querySelector(`[data-hotkey="${key}"]`);
     if (choice) { e.preventDefault(); choice.click(); }
   };
-  // With nothing to back out of, the right button says "Don't respond", or hurries along what is playing. A question
-  // that has only just appeared isn't declined, so that clicking to hurry can't pass it by.
+  // With nothing to back out of, the right button says "Don't respond" or "No", offers the next phase when the move is
+  // the player's, or hurries along what is playing. A question that has only just appeared isn't declined, or followed
+  // by another, so that clicking to hurry can't pass it by.
+  const offerNext = () => {
+    const next = Number(Object.keys(prompt.phases).find((p) => prompt.phases[p])); // in the order of the turn
+    if (!next) return;
+    prompt.next = next;
+    drawPrompts();
+    popup.querySelector('[data-key="stay"]')?.focus({ preventScroll: true });
+  };
   const rightButton = () => {
     // As with declining, a question that has only just appeared isn't taken back: the click may have been to hurry.
     if (document.querySelector("dialog[open]") || prompt?.takeBack && performance.now() - prompt.asked <= 500 || backOut()) return;
     if (!prompt) { hurry = true; skipWait?.(); }
     else if (prompt.hidden) peek(false);
-    else if (prompt.pass && performance.now() - prompt.asked > 500) prompt.pass();
+    else if (performance.now() - prompt.asked <= 500) return;
+    else if (prompt.pass) prompt.pass();
+    else if (prompt.phases) offerNext();
   };
   const on = (type, f, options = {}) => window.addEventListener(type, f, { signal: listening.signal, ...options });
   on("keydown", keys); on("contextmenu", rightClick(rightButton)); on("pointerdown", press); on("pointermove", move); on("pointerup", release); on("pointercancel", () => cancelDrag()); on("blur", () => cancelDrag()); on("resize", placeNear);
