@@ -200,6 +200,34 @@ test("the CPU tries an attack out before declaring it", async () => {
   assert.equal((await firstAnswer(true, board)).answer.action, Battle.TO_M2);
 });
 
+// Call of the Haunted brings back Summoned Skull once the CPU's Battle Ox has declared its attack. Under the 2008
+// rules the engine then asks whether to go on with it; under the 2005 ones it is simply asked for an attack again.
+test("the CPU calls off an attack when the new target is bad", async () => {
+  for (const rules of ["MODE_GOAT", "MODE_MR1"]) for (const theirs of [[], ["Mystical Elf"]]) {
+    const at = (team, name, location, position, sequence = 0) => ({ team, code: id(name), location, sequence, position });
+    const setup = [at(0, "Call of the Haunted", Loc.SZONE, Pos.FACEDOWN_DEFENSE), at(0, "Summoned Skull", Loc.GRAVE, Pos.FACEUP_ATTACK),
+      ...theirs.map((name) => at(0, name, Loc.MZONE, Pos.FACEUP_ATTACK)), at(1, "Battle Ox", Loc.MZONE, Pos.FACEUP_ATTACK)];
+    const [waiting, attacking] = bots(1);
+    let declared = false, called = false;
+    const ask = [(m, ctx) => {
+      if (m.type === M.SELECT_IDLECMD) return { type: 1, action: m.to_ep ? Idle.TO_EP : Idle.TO_BP, index: null };
+      if (m.type !== M.SELECT_CHAIN) return waiting(m, ctx);
+      if (!declared || called || !m.selects.length) return { type: 8, index: m.forced ? 0 : null };
+      called = true;
+      return { type: 8, index: 0 };
+    }, async (m, ctx) => {
+      const a = await attacking(m, ctx);
+      declared ||= m.type === M.SELECT_BATTLECMD && a.action === Battle.SELECT_BATTLE;
+      return a;
+    }];
+    const r = await (await createDuel({ data, decks: [forty("Mystical Elf"), forty("Mystical Elf")], setup, rules, ask, seed: 1, limits: { turns: 2, stepsPerTurn: 500 } })).run();
+    assert.deepEqual(r.problems, []);
+    assert.ok(called, `${rules}: Call of the Haunted was never used`);
+    // It may still turn on the Mystical Elf, which it beats by 900, but never runs into the Skull.
+    assert.deepEqual(r.lp, [8000 - 900 * theirs.length, 8000], `${rules}, ${theirs}`);
+  }
+});
+
 test("the CPU doesn't flip a monster up to be run over", async () => {
   // It could beat the Set monster, and Summoned Skull would then beat it.
   const flips = async (theirs) => (await firstAnswer(false, { set: ["Dark Blade"], theirs, hidden: ["Mystical Elf"] })).answer.action === Idle.SELECT_POS_CHANGE;
