@@ -1,14 +1,14 @@
 # YGO campaign: master plan
 
 Read this first in any chat that works on the game. Update the Status table when a workstream changes.
-Last updated: 30 December 2026.
+Last updated: 31 December 2026.
 
 ## The game
 Single-player, in the browser, free and open source. No online play.
 Loop: pick a starter or structure deck -> duel CPU opponents -> earn DP -> open packs -> improve the deck -> face stronger opponents -> complete the collection.
 
 ## MVP 0.1 (released 29 December 2026)
-The owner marked it as released. CHANGELOG.md lists what each version contains. 0.2 followed the same day, and 0.3, the campaign with every card, on 30 December. The next target is 0.4.
+The owner marked it as released. CHANGELOG.md lists what each version contains. 0.2 followed the same day, and 0.3, the campaign with every card, on 30 December. 0.4, with 90 opponents and upright phones, followed on 31 December. The next target is 0.5.
 Scope decided by the owner on 29 December 2026: a few playable decks (the old Yugi and Kaiba starter decks) and a working CPU player.
 
 - In: choose a deck, choose which deck the CPU plays, duel, see the result.
@@ -127,7 +127,7 @@ Each version is playable. Card counts are cumulative. 0.3 shipped the cards and 
 | **0.1** Two decks | Yugi or Kaiba against the CPU | 87 | Released 29 December 2026 |
 | **0.2** Six decks | The other era 1 starter decks: Joey, Pegasus, Yugi Evolution, Kaiba Evolution. A CPU that uses its cards on the right side | 196 | Released 29 December 2026 |
 | **0.3** The campaign | Opponent ladder, DP, shop, packs, collection, deck editor, saved progress. LOB to PSV, 8 opponents | 4,515 | Released 30 December 2026, with all three eras and 40 opponents |
-| **0.4** Duel Monsters complete | Three checkpoints, each ending in a best-of-three boss with a tournament deck. See 0.4 plan | 1,628 | The three bosses can be beaten in matches, and the chapter has been played through |
+| **0.4** Duel Monsters complete | Three checkpoints, each ending in a best-of-three boss with a tournament deck. See 0.4 plan | 1,628 | Released 31 December 2026. Difficulty and rewards are still to be settled by real play |
 | **0.5** GX | 13 boosters, GX products, 15 opponents | 2,846 | Every era 2 card can be obtained. The CPU plays archetype decks |
 | **0.6** 5D's | 12 boosters, Hidden Arsenal, 15 opponents | 4,514 | Every card in card-pool.csv can be obtained. The CPU uses Synchro Monsters |
 | **1.0** Finished game | Dark Highlander as the final reward, balance across all eras, public release | 4,515 | A full playthrough on desktop and on a phone held upright, with the grind target met |
@@ -299,7 +299,7 @@ A tester reported odd play by Coach Hild. All the damage the CPU took came throu
 - **Great Dezard** caused no hang in these duels, which doesn't show the cause is gone.
 
 ## 0.5 and 0.6 plan (approved, 30 December 2026)
-GX and 5D's get what Duel Monsters gets in 0.4. The owner approved the boss decks, the ban lists and 15 opponents an era. Their cards, 25 boosters and 10 opponents each are already in the game.
+GX and 5D's get what Duel Monsters gets in 0.4. The owner approved the boss decks, the ban lists and 15 opponents an era. Their cards, 25 boosters and 30 opponents each are already in the game, released in 0.4 (nine before each boss replaced the 15 an era).
 
 ### Checkpoints
 Booster dates are North American, from [Yu-Gi-Oh! Card Guide](https://www.yugiohcardguide.com/yugioh-sets-by-date.html). Its date for Shadow of Infinity looks wrong; that set stays in GX checkpoint 1, as its place in the set order says.
@@ -377,7 +377,7 @@ In the data, each opponent has `era` (1 to 3) and `checkpoint` (1 to 3).
 | B | CPU player | Working at one strength, full skill, for every opponent. Judges cards by role, plans attacks, and tries out lines of play before moving in its Main Phase | Looks ahead within a turn (planner.js), not to the next one. Jackdaw stays weak. Check roles of cards that opponent decks use |
 | C | Campaign logic | Working: saves, packs, special packs, unlocks, rewards, shop, deck checks | Balance with real play (see Risks) |
 | D | Content, era 1 | Cards and campaign in: 14 boosters, 6 starters, 30 opponents in three checkpoints | The owner plays it through |
-| E | Interface | Deck choice, duel, result and the campaign screens (opponents, shop, collection, deck editor, save files) | 0.4: the owner plays it through |
+| E | Interface | Deck choice, duel, result and the campaign screens (opponents, shop, collection, deck editor, save files) | The owner plays it through |
 | F | Content, eras 2 and 3 | Cards and campaign in: 13 GX and 12 5D's boosters, a special pack each, 30 opponents each in three checkpoints | Play them through |
 
 Order: follow the road map above. B and D can run beside E.
