@@ -21,7 +21,7 @@ export const tierOf = (rarity) => /Secret|Ghost/.test(rarity) ? "secret" : /Ultr
 export const newSave = (data, set) => {
   const structure = data.structures.find((d) => d.set === set);
   const deck = emptyDeck(structure?.title ?? set.replace("Starter Deck: ", ""));
-  const s = { version: 1, dp: START_DP, owned: {}, decks: [deck], active: 0, wins: {}, losses: 0, packsOpened: 0, starters: [set] };
+  const s = { version: 2, dp: START_DP, owned: {}, decks: [deck], active: 0, wins: {}, losses: 0, packsOpened: 0, starters: [set] };
   for (const id of structure?.cards ?? data.sets[set].map((c) => c.id)) {
     s.owned[id] = (s.owned[id] ?? 0) + 1;
     deck[isExtra(data, id) ? "extra" : "main"].push(id);
@@ -72,21 +72,42 @@ export function typeCounts(data, ids) {
   return counts;
 }
 export const beaten = (data, s) => data.opponents.filter((o) => s.wins[o.id]).length;
-// The ladder can change between versions, so a save may hold wins over later opponents and none over some before them.
-// What it had reached stays open: every tier up to the furthest one beaten, and everything up to a beaten boss counts
-// as passed.
+// A tier opens once every opponent below it is beaten. A beaten boss also counts everything before it as passed, so
+// opponents added since don't stand in the way. `kept` holds what a save from a smaller campaign had open (parseSave).
 function ladder(data, s) {
-  const won = data.opponents.filter((o) => s.wins[o.id]);
-  const mark = Math.max(0, ...won.map((o) => o.tier)), gate = Math.max(0, ...won.filter((o) => o.bestOf).map((o) => o.tier));
-  return { mark, passed: (o) => s.wins[o.id] || o.tier < mark || o.tier <= gate };
+  const gate = Math.max(0, ...data.opponents.filter((o) => o.bestOf && s.wins[o.id]).map((o) => o.tier));
+  const kept = data.opponents.find((o) => o.id === s.kept?.opponent)?.tier ?? 0;
+  const passed = (o) => Boolean(s.wins[o.id]) || o.tier <= gate;
+  const open = (o) => Boolean(s.wins[o.id]) || o.tier <= kept || data.opponents.every((x) => x.tier >= o.tier || passed(x));
+  return { gate, kept, passed, open };
 }
 // How far up the ladder a save is, as a number of opponents. Packs open by it.
-const reached = (data, s) => data.opponents.filter(ladder(data, s).passed).length;
+const reached = (data, s) => Math.max(s.kept?.reached ?? 0, data.opponents.filter(ladder(data, s).passed).length);
 export const packOpen = (data, s, pack) => reached(data, s) >= pack.after;
-export const opponentOpen = (data, s, o) => {
-  const { mark, passed } = ladder(data, s);
-  return o.tier <= mark || data.opponents.every((x) => x.tier >= o.tier || passed(x));
-};
+export const opponentOpen = (data, s, o) => ladder(data, s).open(o);
+// How many opponents still have to be beaten before this one opens.
+export function stillToBeat(data, s, o) {
+  const { passed } = ladder(data, s);
+  return data.opponents.filter((x) => x.tier < o.tier && !passed(x)).length;
+}
+// The opponent to beat next. One added to a checkpoint whose boss the player has already reached doesn't count.
+export function nextOpponent(data, s) {
+  const { gate, kept } = ladder(data, s);
+  const reachedBoss = (o) => data.opponents.find((b) => b.bestOf && b.era === o.era && b.checkpoint === o.checkpoint)?.tier <= Math.max(gate, kept);
+  return data.opponents.find((o) => !s.wins[o.id] && !(o.added && reachedBoss(o)));
+}
+
+// Saves of version 1 were made when a checkpoint had four opponents before its boss, and a tier opened once it was no
+// higher than the furthest one beaten, or everything below it was beaten or passed. What that had open stays open.
+function keep(data, s) {
+  const old = data.opponents.filter((o) => !o.added), won = old.filter((o) => s.wins[o.id]);
+  if (!won.length) return;
+  const mark = Math.max(...won.map((o) => o.tier)), gate = Math.max(0, ...won.filter((o) => o.bestOf).map((o) => o.tier));
+  const passed = (o) => s.wins[o.id] || o.tier < mark || o.tier <= gate;
+  const open = old.filter((o) => o.tier <= mark || old.every((x) => x.tier >= o.tier || passed(x)));
+  // Pack counts doubled with the number of opponents.
+  s.kept = { opponent: open.reduce((a, o) => (o.tier > a.tier ? o : a)).id, reached: 2 * old.filter(passed).length };
+}
 
 export function openPack(data, s, pack, rand) {
   if (s.dp < PACK_PRICE || !packOpen(data, s, pack)) return null;
@@ -213,7 +234,7 @@ export function sellSpares(data, s, dryRun = false) {
 
 // ---- Ban lists: a duel follows the list of the opponent's checkpoint, on both sides --------------
 export const listOf = (data, { era, checkpoint }) => data.lists.find((l) => l.era === era && l.checkpoint === checkpoint);
-export const nextList = (data, s) => listOf(data, data.opponents.find((o) => !s.wins[o.id]) ?? data.opponents.at(-1));
+export const nextList = (data, s) => listOf(data, nextOpponent(data, s) ?? data.opponents.at(-1));
 // The lists of the checkpoints the player has reached.
 export const openLists = (data, s) => data.lists.filter((l) => data.opponents.some((o) => listOf(data, o) === l && opponentOpen(data, s, o)));
 export const listKey = (list) => `${list.era}-${list.checkpoint}`;
@@ -307,9 +328,10 @@ export function parseSave(data, text) {
   }
   const sound = (d) => typeof d?.name === "string" && (d.list === null || typeof d.list === "string")
     && [d.main, d.extra, d.side].every((pile) => Array.isArray(pile) && pile.every((id) => data.cards[id]));
-  const ok = s?.version === 1 && Number.isFinite(s.dp) && s.owned && Array.isArray(s.decks) && s.decks.every(sound) && s.decks[s.active]
+  const ok = (s?.version === 1 || s?.version === 2) && Number.isFinite(s.dp) && s.owned && Array.isArray(s.decks) && s.decks.every(sound) && s.decks[s.active]
     && s.wins && Array.isArray(s.starters) && Object.keys(s.owned).every((id) => data.cards[id]);
   if (!ok) throw new Error("That file isn't a save from this game.");
+  if (s.version === 1) { keep(data, s); s.version = 2; }
   return s;
 }
 
