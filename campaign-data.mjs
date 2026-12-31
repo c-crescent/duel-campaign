@@ -242,7 +242,7 @@ export const opponents = [
     deck: `3 Harpie Lady|3 Harpie Lady Sisters|3 Elegant Egotist|2 Cyber Harpie Lady|1 Harpie's Pet Dragon|3 Sky Scout|2 Blue-Winged Crown|2 Mountain|2 Rising Air Current
       |1 Pot of Greed|1 Raigeki|1 Dark Hole|1 Monster Reborn|1 Heavy Storm|1 Sangan|2 Fissure|2 Trap Hole|1 Mirror Force|1 Call of the Haunted|2 Whiptail Crow
       |2 Skull Red Bird|2 Hayabusa Knight|1 Winged Dragon, Guardian of the Fortress #1` },
-  { id: "ovid", name: "Duelist Kingdom Yugi", place: "The castle's duel tower", face: "Dark Magician", portrait: "YugiMuto", era: 1, checkpoint: 1, tier: 4, bestOf: 3, first: 3000, repeat: 700,
+  { id: "ovid", name: "Yugi (Duelist Kingdom)", place: "The castle's duel tower", face: "Dark Magician", portrait: "YugiMuto", era: 1, checkpoint: 1, tier: 4, bestOf: 3, first: 3000, repeat: 700,
     deck: `3 Dark Magician|3 Summoned Skull|2 Curse of Dragon|1 Gaia The Fierce Knight|1 Buster Blader|3 Celtic Guardian|3 Magician of Faith|1 Kuriboh|2 Man-Eater Bug
       |2 Wall of Illusion|2 Mystical Elf|1 Pot of Greed|1 Raigeki|1 Dark Hole|1 Monster Reborn|1 Change of Heart|1 Heavy Storm|1 Sangan|1 Witch of the Black Forest
       |1 Mirror Force|2 Trap Hole|2 Waboku|1 Swords of Revealing Light|2 Fissure|1 La Jinn the Mystical Genie of the Lamp`,
@@ -292,7 +292,7 @@ export const opponents = [
     deck: `3 Gravekeeper's Spy|3 Gravekeeper's Spear Soldier|2 Gravekeeper's Assailant|2 Gravekeeper's Guard|1 Gravekeeper's Chief|2 Necrovalley|2 Rite of Spirit
       |2 Gravekeeper's Cannonholder|2 Mudora|2 Kelbek|2 Agido|1 Pot of Greed|1 Dark Hole|1 Raigeki|1 Monster Reborn|1 Sangan|1 Mystical Space Typhoon|1 Heavy Storm
       |2 Sakuretsu Armor|1 Mirror Force|1 Ring of Destruction|1 Torrential Tribute|1 Snatch Steal|2 Nobleman of Crossout|2 Luster Dragon` },
-  { id: "oriel", name: "Battle City Yugi", place: "The finals platform", face: "Slifer the Sky Dragon", portrait: "YamiYugi", era: 1, checkpoint: 2, tier: 8, bestOf: 3, first: 3000, repeat: 700,
+  { id: "oriel", name: "Yugi (Battle City)", place: "The finals platform", face: "Slifer the Sky Dragon", portrait: "YamiYugi", era: 1, checkpoint: 2, tier: 8, bestOf: 3, first: 3000, repeat: 700,
     deck: `1 Slifer the Sky Dragon|2 Dark Magician Girl|1 Dark Magician|1 Buster Blader|2 Skilled Dark Magician|3 Magician of Faith|1 Jinzo|1 Kuriboh|1 Pot of Greed
       |1 Graceful Charity|1 Dark Hole|1 Raigeki|1 Monster Reborn|1 Change of Heart|1 Snatch Steal|1 Heavy Storm|1 Harpie's Feather Duster|3 Mystical Space Typhoon
       |1 Mirror Force|1 Ring of Destruction|1 Call of the Haunted|1 Imperial Order|1 Delinquent Duo|1 Confiscation|1 The Forceful Sentry|1 Sangan
@@ -345,7 +345,7 @@ export const opponents = [
       |2 Goblin Attack Force|2 Zombyra the Dark|1 Butterfly Dagger - Elma|2 Reinforcement of the Army|2 D.D. Warrior Lady|1 Pot of Greed|1 Heavy Storm|2 Smashing Ground
       |1 Mystical Space Typhoon|2 Sakuretsu Armor|1 Nobleman of Crossout|1 Book of Moon|1 Torrential Tribute|1 Snatch Steal|1 Premature Burial|1 Ring of Destruction
       |1 Call of the Haunted|1 Breaker the Magical Warrior|2 Luster Dragon|2 Insect Knight|1 Archfiend Soldier` },
-  { id: "founder", name: "Pharaoh Yugi", place: "The stone tablet chamber", face: "Black Luster Soldier - Envoy of the Beginning", portrait: "YamiYugi(Events)", era: 1, checkpoint: 3, tier: 12,
+  { id: "founder", name: "Yugi (Pharaoh)", place: "The stone tablet chamber", face: "Black Luster Soldier - Envoy of the Beginning", portrait: "YamiYugi(Events)", era: 1, checkpoint: 3, tier: 12,
     end: "That is where it began. It did not end there. Go and see what came next.", bestOf: 3, first: 3000, repeat: 700,
     deck: `1 Slifer the Sky Dragon|1 Black Luster Soldier - Envoy of the Beginning|1 Dark Magician of Chaos|3 D.D. Warrior Lady|2 Kycoo the Ghost Destroyer|3 D.D. Assailant
       |2 Magician of Faith|2 Skilled Dark Magician|1 Pot of Greed|1 Graceful Charity|1 Delinquent Duo|1 Snatch Steal|1 Heavy Storm|1 Mystical Space Typhoon
@@ -399,7 +399,7 @@ export const opponents = [
       |1 Mystical Space Typhoon|1 Sakuretsu Armor|1 Mirror Force|1 Book of Moon|1 Call of the Haunted|2 Gemini Elf|2 Archfiend Soldier|2 Luster Dragon|2 Great Angus
       |2 Insect Knight|2 Dark Blade|2 Gagagigo|2 Mad Dog of Darkness|2 Blazing Inpachi|2 Robotic Knight`,
     extra: `2 Cyber Twin Dragon|2 Cyber End Dragon` },
-  { id: "magpie", name: "Freshman Jaden", place: "The academy's main arena", face: "Elemental HERO Flame Wingman", portrait: "JadenYuki", bestOf: 3, era: 2, checkpoint: 1, tier: 16, first: 3000, repeat: 1000,
+  { id: "magpie", name: "Jaden (Freshman)", place: "The academy's main arena", face: "Elemental HERO Flame Wingman", portrait: "JadenYuki", bestOf: 3, era: 2, checkpoint: 1, tier: 16, first: 3000, repeat: 1000,
     deck: `3 Elemental HERO Sparkman|1 Elemental HERO Avian|1 Elemental HERO Burstinatrix|3 Elemental HERO Bladedge|3 Cyber Dragon|2 D.D. Warrior Lady|3 Mystic Tomato
       |1 Winged Kuriboh|2 Polymerization|1 E - Emergency Call|1 Jinzo|1 Dark Hole|1 Monster Reborn|1 Delinquent Duo|1 Confiscation|1 Change of Heart|2 Bottomless Trap Hole
       |1 Pot of Greed|1 Graceful Charity|1 Heavy Storm|1 Mystical Space Typhoon|1 Snatch Steal|1 Mirror Force|1 Ring of Destruction|1 Torrential Tribute|2 Smashing Ground
@@ -452,7 +452,7 @@ export const opponents = [
     deck: `3 Spiral Serpent|3 Giant Red Seasnake|3 Sea Serpent Warrior of Darkness|3 Serpentine Princess|3 Mother Grizzly|3 Great White|1 Heavy Storm|1 Sangan|2 Smashing Ground
       |1 Mystical Space Typhoon|1 Sakuretsu Armor|1 Mirror Force|1 Book of Moon|1 Call of the Haunted|1 Nobleman of Crossout|1 Torrential Tribute|1 Premature Burial
       |1 Dust Tornado|1 Snatch Steal|2 Bottomless Trap Hole|1 Ring of Destruction|1 Solemn Judgment|2 Gemini Elf|2 Archfiend Soldier` },
-  { id: "ashby", name: "Neo-Spacian Jaden", place: "The rooftop under the stars", face: "Elemental HERO Neos", portrait: "JadenYuki", bestOf: 3, era: 2, checkpoint: 2, tier: 20, first: 3000, repeat: 1000,
+  { id: "ashby", name: "Jaden (Neo-Spacian)", place: "The rooftop under the stars", face: "Elemental HERO Neos", portrait: "JadenYuki", bestOf: 3, era: 2, checkpoint: 2, tier: 20, first: 3000, repeat: 1000,
     deck: `3 Elemental HERO Neos|3 Elemental HERO Stratos|3 Neo-Spacian Aqua Dolphin|2 Neo-Spacian Grand Mole|1 Elemental HERO Sparkman|1 Elemental HERO Bladedge
       |1 Winged Kuriboh|2 Polymerization|1 E - Emergency Call|2 Cyber Dragon|1 Jinzo|1 Dark Hole|1 Monster Reborn|1 Delinquent Duo|1 Confiscation|1 Change of Heart
       |2 Bottomless Trap Hole|1 Pot of Greed|1 Graceful Charity|1 Heavy Storm|1 Mystical Space Typhoon|1 Snatch Steal|1 Mirror Force|1 Ring of Destruction
@@ -506,7 +506,7 @@ export const opponents = [
       |2 Penguin Soldier|1 Heavy Storm|1 Smashing Ground|1 Mystical Space Typhoon|1 Sakuretsu Armor|1 Mirror Force|1 Book of Moon|1 Nobleman of Crossout
       |1 Torrential Tribute|1 Premature Burial|1 Dust Tornado|2 Bottomless Trap Hole|1 Solemn Judgment|2 Gemini Elf|2 Archfiend Soldier|2 Luster Dragon|2 Great Angus
       |2 Insect Knight` },
-  { id: "headmaster", name: "Graduating Jaden", place: "The academy at dawn", face: "Elemental HERO Neos", portrait: "JadenYubel", bestOf: 3, era: 2, checkpoint: 3, tier: 24, first: 3000, repeat: 1000,
+  { id: "headmaster", name: "Jaden (Graduating)", place: "The academy at dawn", face: "Elemental HERO Neos", portrait: "JadenYubel", bestOf: 3, era: 2, checkpoint: 3, tier: 24, first: 3000, repeat: 1000,
     end: "Class dismissed. The older students are waiting at the depot gates.",
     deck: `3 Elemental HERO Neos|3 Elemental HERO Neos Alius|3 Elemental HERO Stratos|3 Super Polymerization|3 Miracle Fusion|2 Elemental HERO Ocean|2 Elemental HERO Woodsman
       |3 Elemental HERO Prisma|2 Cyber Dragon|1 Dark Hole|1 Monster Reborn|1 Delinquent Duo|1 Confiscation|1 Change of Heart|2 Bottomless Trap Hole|1 Pot of Greed
@@ -566,7 +566,7 @@ export const opponents = [
       |1 Gorz the Emissary of Darkness|1 Emergency Teleport|1 Monster Reborn|1 Heavy Storm|1 Mystical Space Typhoon|1 Smashing Ground|2 Dust Tornado|1 Brain Control
       |1 Mirror Force|1 Torrential Tribute|3 Sakuretsu Armor|2 Bottomless Trap Hole|1 Fissure|2 Book of Moon`,
     extra: `2 Magical Android|2 Thought Ruler Archfiend|2 Stardust Dragon|1 Goyo Guardian` },
-  { id: "jackdaw", name: "Fortune Cup Yusei", place: "The Fortune Cup arena", face: "Stardust Dragon", portrait: "YuseiFudo", bestOf: 3, era: 3, checkpoint: 1, tier: 28, first: 3000, repeat: 1300,
+  { id: "jackdaw", name: "Yusei (Fortune Cup)", place: "The Fortune Cup arena", face: "Stardust Dragon", portrait: "YuseiFudo", bestOf: 3, era: 3, checkpoint: 1, tier: 28, first: 3000, repeat: 1300,
     deck: `3 Junk Synchron|2 Speed Warrior|2 Quillbolt Hedgehog|3 Cyber Dragon|3 Gene-Warped Warwolf|2 D.D. Warrior Lady|3 Mystic Tomato|2 Caius the Shadow Monarch|1 Dark Hole
       |1 Monster Reborn|1 Heavy Storm|1 Mystical Space Typhoon|1 Mirror Force|1 Torrential Tribute|2 Bottomless Trap Hole|1 Solemn Judgment|2 Book of Moon
       |1 Ring of Destruction|1 Call of the Haunted|2 Smashing Ground|1 Pot of Avarice|1 Sangan|3 Luster Dragon`,
@@ -626,7 +626,7 @@ export const opponents = [
       |2 Caius the Shadow Monarch|3 Mystic Tomato|1 Judgment Dragon|1 Gorz the Emissary of Darkness|1 Sangan|3 Solar Recharge|1 Heavy Storm|1 Mystical Space Typhoon
       |2 Smashing Ground|1 Mirror Force|1 Torrential Tribute|2 Bottomless Trap Hole|2 Dust Tornado|3 Gemini Elf|1 Archfiend Soldier|1 Fissure`,
     extra: `3 Stardust Dragon|2 Junk Warrior|2 Colossal Fighter|1 Goyo Guardian|1 Brionac, Dragon of the Ice Barrier|1 Black Rose Dragon|1 Red Dragon Archfiend` },
-  { id: "thorne", name: "Dark Signer Yusei", place: "The burning lines", face: "Road Warrior", portrait: "YuseiFudo(RidingSuit)", bestOf: 3, era: 3, checkpoint: 2, tier: 32, first: 3000, repeat: 1300,
+  { id: "thorne", name: "Yusei (Dark Signer)", place: "The burning lines", face: "Road Warrior", portrait: "YuseiFudo(RidingSuit)", bestOf: 3, era: 3, checkpoint: 2, tier: 32, first: 3000, repeat: 1300,
     deck: `3 Junk Synchron|2 Road Synchron|2 Quickdraw Synchron|2 Quillbolt Hedgehog|1 Dandylion|3 Cyber Dragon|3 Gene-Warped Warwolf|2 D.D. Warrior Lady|3 Mystic Tomato
       |2 Caius the Shadow Monarch|1 Dark Hole|1 Monster Reborn|1 Heavy Storm|1 Mystical Space Typhoon|1 Mirror Force|1 Torrential Tribute|2 Bottomless Trap Hole
       |1 Solemn Judgment|2 Book of Moon|1 Ring of Destruction|1 Call of the Haunted|2 Smashing Ground|1 Pot of Avarice|1 Sangan`,
@@ -690,7 +690,7 @@ export const opponents = [
       |2 Swap Frog|2 Dupe Frog|3 Cyber Dragon|1 Sangan|1 Gorz the Emissary of Darkness|2 Salvage|1 Monster Reborn|1 Mystical Space Typhoon|2 Smashing Ground|1 Mirror Force
       |2 Sakuretsu Armor|1 Torrential Tribute|2 Bottomless Trap Hole|2 Fissure`,
     extra: `1 Brionac, Dragon of the Ice Barrier|2 Gungnir, Dragon of the Ice Barrier|2 Stardust Dragon` },
-  { id: "printer", name: "Grand Prix Yusei", place: "The final circuit", face: "Shooting Star Dragon", portrait: "YuseiFudo(TheEnforcers)", bestOf: 3, era: 3, checkpoint: 3, tier: 36, first: 3000, repeat: 1300,
+  { id: "printer", name: "Yusei (Grand Prix)", place: "The final circuit", face: "Shooting Star Dragon", portrait: "YuseiFudo(TheEnforcers)", bestOf: 3, era: 3, checkpoint: 3, tier: 36, first: 3000, repeat: 1300,
     end: "That one was never for sale. Now the collection is whole.",
     deck: `3 Junk Synchron|2 Quickdraw Synchron|2 Quillbolt Hedgehog|1 Dandylion|3 Cyber Dragon|3 Gene-Warped Warwolf|2 D.D. Warrior Lady|3 Mystic Tomato
       |3 Caius the Shadow Monarch|1 Snatch Steal|1 Dark Hole|1 Monster Reborn|1 Heavy Storm|1 Mystical Space Typhoon|1 Mirror Force|1 Torrential Tribute
