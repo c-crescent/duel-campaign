@@ -324,10 +324,11 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     assert.deepEqual(await box.locator(".act").allInnerTexts(), answers);
     // Just the two answers: the cards that can respond are lit on the table, and chosen there.
     assert.equal(answers.length, 2);
+    assert.deepEqual(await box.locator(".act").evaluateAll((all) => all.map((b) => b.dataset.hotkey)), ["1", "2"]);
     assert.equal(await box.locator(".card").count(), 0);
     const lit = page.locator(".duel .card.answers");
     assert.ok(await lit.count(), "nothing is highlighted");
-    await respond.click();
+    await page.keyboard.press("1"); // Respond
     assert.equal(await box.count(), 0);
     if (await lit.count() > 1) await lit.first().click();
     await page.locator(".near").getByRole("button", { name: /^Activate/ }).first().waitFor();
@@ -345,6 +346,20 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     }
     assert.deepEqual(errors, []);
   });
+
+test("a letter moves to a phase that can be chosen", { timeout: 90000 }, async () => {
+  const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
+  await freeDuel(page);
+  await page.getByRole("button", { name: "Start the duel" }).click();
+  await page.locator('.phase[data-hotkey="E"]').waitFor();
+  // Every phase that can be moved to has its letter, and no other.
+  const keys = await page.locator(".phases .phase").evaluateAll((all) => all.map((b) => [b.disabled, b.dataset.hotkey ?? null]));
+  assert.ok(keys.every(([disabled, key]) => disabled === !key), JSON.stringify(keys));
+  const turn = await page.locator(".phases p").innerText();
+  await page.keyboard.press("e");
+  await page.waitForFunction((t) => document.querySelector(".phases p").innerText !== t, turn);
+  assert.deepEqual(errors, []);
+});
 
 test("without \"Confirm chosen cards\", choosing the card that responds is enough", { timeout: 90000 }, async () => {
   const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
