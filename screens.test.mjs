@@ -601,8 +601,22 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     await tab("Collection");
     assert.equal(await page.locator("ul.cards li").count(), data.sets["Legend of Blue Eyes White Dragon"].length);
     await page.locator("ul.cards li.missing button").first().click();
-    assert.match(await page.locator(".read-card").innerText(), /You own 0/);
+    assert.ok((await page.locator("ul.cards li.missing button").first().getAttribute("aria-label")).startsWith(await page.locator(".read-card h3").innerText()));
     assert.deepEqual(await overflowing(page), [], "the collection");
+    // Each set says how much of it is owned, and a search result opens its set at that card.
+    assert.match(await page.locator("#set .tally").innerText(), /^\d+\/126$/);
+    await page.locator("#search").fill("dark magican");
+    const result = page.locator(".results button", { hasText: "Retro Pack" }).first();
+    assert.match(await result.innerText(), /Dark Magician\s+Retro Pack · Ultra Rare/);
+    assert.deepEqual(await overflowing(page), [], "the search results");
+    await result.click();
+    assert.match(await page.locator("#set").innerText(), /Retro Pack/);
+    assert.equal(await page.locator(".read-card h3").innerText(), "Dark Magician");
+    assert.equal(await page.locator("ul.cards .card.found").count(), 1);
+    await page.locator("#search").fill("dark");
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator(".results").isVisible(), false);
+    assert.equal(await page.locator(".panel").count(), 1, "Escape puts the results away, not the panel");
 
     // Copy counts sit on the cards as badges, with no line under them.
     assert.equal(await page.locator("ul.cards li .note").count(), 0);

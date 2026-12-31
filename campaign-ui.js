@@ -397,25 +397,74 @@ export function campaign(shell) {
   // Cards from outside the boosters and starter decks share one shelf per era.
   const EXTRAS = "Special, tournament and promo cards";
   const extraShelves = new Map(Object.entries(C.ERAS).map(([era, name]) => [`${EXTRAS}: ${name}`, +era]));
+  const shelf = (set) => (extraShelves.has(set) ? C.extrasOf(data, extraShelves.get(set)) : data.sets[set].map((c) => c.id));
   const shelves = () => {
-    const entry = (set) => [set, set];
+    const entry = (set) => [set, set, `${shelf(set).filter((id) => save.owned[id]).length}/${shelf(set).length}`];
     return [...Object.entries(C.ERAS).map(([era, name]) => ({ group: name, options: [...C.allPacks(data).filter((p) => p.era === +era).map((p) => p.set), `${EXTRAS}: ${name}`].map(entry) })),
       { group: "Starter decks", options: [...data.starters, ...data.laterStarters.map((d) => d.set)].map(entry) },
       { group: "Structure decks", options: data.structures.map((d) => entry(d.set)) }];
   };
-  const shelf = (set) => (extraShelves.has(set) ? C.extrasOf(data, extraShelves.get(set)) : data.sets[set].map((c) => c.id));
+  // Every place each card was printed, in the order of the shelves. Worked out when first searched.
+  let printed = null;
+  function printings(id) {
+    if (!printed) {
+      printed = new Map();
+      for (const [set] of shelves().flatMap((g) => g.options)) {
+        for (const card of extraShelves.has(set) ? shelf(set).map((id) => ({ id })) : data.sets[set]) {
+          if (!printed.has(card.id)) printed.set(card.id, []);
+          printed.get(card.id).push({ set, ...card });
+        }
+      }
+    }
+    return printed.get(id) ?? [];
+  }
+  const SHOWN = 50;
+  // A search box for card names. A result is one printing of a card, and `go` is given the one chosen.
+  function finder(go) {
+    const results = h("div.results", { id: "found", tabindex: -1, hidden: true });
+    const list = () => [...results.querySelectorAll("button")];
+    const show = () => {
+      const text = input.value.trim(), found = C.findCards(data, text).flatMap(printings);
+      results.hidden = !text;
+      results.scrollTop = 0;
+      results.replaceChildren(h("p.quiet", { role: "status" }, !found.length ? `No card name matches "${text}". Try fewer letters.`
+        : found.length > SHOWN ? `First ${SHOWN} of ${found.length.toLocaleString("en")} printings` : `${found.length} printing${found.length === 1 ? "" : "s"}`),
+        h("ul", {}, found.slice(0, SHOWN).map((p) => h("li", {}, h("button", { type: "button", onclick: () => go(p) }, cardFace(data.cards[p.id]),
+          h("span.what", {}, h("b", {}, data.cards[p.id].name), h("small", {}, [p.set.replace(" (TCG)", ""), p.rarity].filter(Boolean).join(" · "))),
+          h("span.tally", { class: save.owned[p.id] ? "" : "none" }, save.owned[p.id] ? `Owned ${save.owned[p.id]}` : "Missing"))))));
+    };
+    const input = h("input", { type: "search", id: "search", placeholder: "Search card names", "aria-label": "Search card names", "aria-controls": "found", autocomplete: "off", spellcheck: "false", oninput: show, onfocus: show });
+    return h("div.search", {
+      // Leaving the box and its results puts them away; so does Escape, which must not also close the panel.
+      onfocusout: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) results.hidden = true; },
+      onkeydown: (e) => {
+        const all = list(), at = all.indexOf(document.activeElement);
+        if (e.key === "Escape" && !results.hidden) { e.preventDefault(); e.stopPropagation(); input.focus(); results.hidden = true; }
+        else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); (e.key === "ArrowDown" ? all[at + 1] : all[at - 1] ?? input)?.focus(); }
+        else if (e.key === "Enter" && at < 0 && !results.hidden) { e.preventDefault(); all[0]?.click(); }
+      },
+    }, input, results);
+  }
+  // Opens the set a search result is in, at its card.
+  function reveal({ set, id }) {
+    collection(set, id);
+    const card = root.querySelector(`ul.cards [data-card="${id}"]`), list = card.closest("ul");
+    list.scrollTop += card.getBoundingClientRect().top - list.getBoundingClientRect().top - (list.clientHeight - card.offsetHeight) / 2;
+    card.classList.add("found");
+    card.focus({ preventScroll: true });
+  }
   function collection(set = data.packs[0].set, chosen = null) {
-    const { have, total } = C.progress(data, save), here = { have: shelf(set).filter((id) => save.owned[id]).length, total: shelf(set).length };
+    const { have, total } = C.progress(data, save);
     const box = h("section.read-card", { "aria-live": "polite" }), ids = shelf(set).sort(order);
     const show = (id) => {
       const tier = C.cardTier(data, save, id), owned = save.owned[id] ?? 0, limit = data.cards[id].limit;
-      read(box, id, h("p.quiet", {}, `You own ${owned}. A deck may hold up to ${limit}, fewer under some ban lists.`),
+      read(box, id,
         tier && owned < limit ? h("button.act", { type: "button", id: "buy", disabled: save.dp < C.TIERS[tier].buy, onclick: () => { if (C.buyCard(data, save, id)) { remember(); collection(set, id); } } }, `Buy for ${dpText(C.TIERS[tier].buy)}`)
           : tier ? null : h("p.quiet", {}, C.allExtras(data).includes(id) ? "Not sold alone. Win it, or find it in the special pack." : "Not for sale until a pack or deck that holds it is in the shop."));
     };
     page("collection", "Collection",
-      h("p.lead", {}, `${have.toLocaleString("en")} of ${total.toLocaleString("en")} cards. ${here.have} of ${here.total} in this set.`),
-      h("div.filters", {},
+      h("p.lead", {}, `${have.toLocaleString("en")} of ${total.toLocaleString("en")} cards.`),
+      h("div.filters.finder", {}, finder(reveal),
         dropdown({ id: "set", label: "Set", value: set, options: shelves(), onpick: (s) => { collection(s); document.getElementById("set").focus({ preventScroll: true }); } })),
       h("div.browse", {}, box,
         h("ul.cards.list", { "data-list": `set-${set}` }, ids.map((id) => tile(id, save.owned[id] || null, () => show(id), save.owned[id] ? "" : "missing")))));
