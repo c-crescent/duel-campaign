@@ -209,7 +209,8 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     for (const el of screen.querySelectorAll("[data-hotkey]")) { delete el.dataset.hotkey; el.removeAttribute("aria-keyshortcuts"); }
     for (const [p, key] of Object.entries(PHASE_KEYS)) { const el = phases.querySelector(`[data-key="phase-${p}"]:enabled`); if (el) hotkey(el, key); }
     const card = menu ?? (near.querySelector(".cancel") ? near : null);
-    const all = card ? card.querySelectorAll(".act:not(.cancel)") : [...popup.querySelectorAll(".strip .card, .act"), ...bar.querySelectorAll(".act"), ...near.querySelectorAll(".act")];
+    // Once the player has said they respond, the lit cards are the choices, wherever they are.
+    const all = card ? card.querySelectorAll(".act:not(.cancel)") : [...(prompt?.choosing ? screen.querySelectorAll(".card.answers") : []), ...popup.querySelectorAll(prompt?.choosing ? ".act" : ".strip .card, .act"), ...bar.querySelectorAll(".act"), ...near.querySelectorAll(".act")];
     [...all].slice(0, 10).forEach((el, i) => hotkey(el, `${(i + 1) % 10}`));
   }
   // A card the question is about. Choosing it only shows its details, so that reading it can't activate it.
@@ -224,14 +225,15 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     draw();
     screen.querySelector(hidden ? ".prompt .show" : ".ask .to-board")?.focus({ preventScroll: true });
   }
-  // The player will respond: the popup makes way, and they choose one of the lit cards. Cards that are
-  // neither on the field nor in the hand are laid out to be chosen.
+  // The player will respond: the popup makes way, and they choose one of the lit cards, even when there is only
+  // one, so that they can still go back. Cards that are neither on the field nor in the hand are laid out to be
+  // chosen. An effect that has to be used is different: with one card there is nothing to decide.
   function respond(cards) {
-    const only = prompt.lit.size === 1 ? prompt.actions.get([...prompt.lit][0]) : null;
+    const lone = prompt.forced && prompt.lit.size === 1 ? [...prompt.lit][0] : null, only = lone && prompt.actions.get(lone);
     if (!settings.confirmTargets && only?.length === 1) return only[0].act();
     const loose = cards.filter((c) => !(c.location & (Loc.HAND | Loc.MZONE | Loc.SZONE)));
     prompt.choosing = true; prompt.strip = loose.length ? loose : null;
-    selected = prompt.lit.size === 1 ? [...prompt.lit][0] : null; // only one card: its buttons are ready beside it
+    selected = lone; // its buttons are ready beside it
     if (selected && !compact.matches) showInfo(cards[0]);
     draw();
     (near.querySelector("button") ?? screen.querySelector("button.card.answers"))?.focus({ preventScroll: true });

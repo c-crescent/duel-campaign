@@ -1,6 +1,7 @@
 # Changelog
 
 ## Not yet released
+- After pressing **Respond** you always choose the card, even when only one can respond, so there is still a chance to go back.
 - Free Duel offers the decks of all nine bosses, for you or the computer, in place of the random decks.
 - Each checkpoint now has nine opponents before its boss instead of four, 90 in all. Beat all nine to reach the boss. A saved campaign keeps everything it had open, including a boss you had already reached.
 - Rewards are flat within an era: a win pays 700 DP in Duel Monsters, 1,000 in GX and 1,300 in 5D's, and every boss pays 3,000 the first time.
@@ -13,7 +14,7 @@
 - The shop sells the 19 structure decks released before YF01, in a tab of their own. A deck is sold once you have beaten the boss of the checkpoint that stands for the year before it came out, for 800 DP, and you can look through it first.
 - Number keys answer the choices in a duel: what a chosen card can do, the answers to a question, and the cards laid out in one. **Q**, **W** and **E** move to the Battle Phase, Main Phase 2 and the end of the turn. With a keyboard and mouse, each key shows on its button.
 - The photos of packs and starter decks are sharper, and more of their white borders are cut off.
-- With **Confirm chosen cards** turned off, duels need fewer clicks: responding with a card no longer asks you to press Activate, a Tribute or a total is taken as soon as it's complete, a card dropped where it can do only one thing does it, and a choice with only one answer is made for you.
+- With **Confirm chosen cards** turned off, duels need fewer clicks: choosing the card to respond with no longer asks you to press Activate, a Tribute or a total is taken as soon as it's complete, a card dropped where it can do only one thing does it, and a choice with only one answer is made for you.
 - A Tributed monster rises into light, and a discarded card is pulled from the hand and tossed onto the Graveyard.
 - Monsters that can be Special Summoned from your Deck now can be: your Deck opens to show them. This was so for the Familiar-Possessed monsters, Metalzoa and Red-Eyes Black Metal Dragon, which only the computer could use.
 - Painful Choice and cards like it show you the cards you are choosing from, not their backs.

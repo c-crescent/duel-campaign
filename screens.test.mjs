@@ -339,7 +339,10 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     assert.ok(await lit.count(), "nothing is highlighted");
     await page.keyboard.press("1"); // Respond
     assert.equal(await box.count(), 0);
-    if (await lit.count() > 1) await lit.first().click();
+    const ready = page.locator(".near").getByRole("button", { name: /^Activate/ });
+    assert.equal(await ready.count(), 0, "a card is chosen first, even when only one can respond");
+    assert.equal(await lit.first().getAttribute("data-hotkey"), "1");
+    await page.keyboard.press("1"); // the card
     await page.locator(".near").getByRole("button", { name: /^Activate/ }).first().waitFor();
     await press(page, "Back");
     assert.equal(await box.count(), 1, "the choice can still be taken back");
@@ -389,9 +392,10 @@ test("without \"Confirm chosen cards\", choosing the card that responds is enoug
     await page.waitForTimeout(5);
   }
   const lit = page.locator(".duel .card.answers"), activations = () => page.locator(".story .log li", { hasText: /^You activate/ }).count();
-  const cards = new Set(await lit.evaluateAll((all) => all.map((c) => c.dataset.key))).size, before = await activations();
+  const before = await activations();
   await respond.click();
-  if (cards > 1) await lit.first().click();
+  assert.equal(await activations(), before, "Respond alone activates nothing");
+  await lit.first().click();
   await page.waitForFunction((n) => [...document.querySelectorAll(".story .log li")].filter((l) => l.textContent.startsWith("You activate")).length > n, before);
   assert.deepEqual(errors, []);
 });
