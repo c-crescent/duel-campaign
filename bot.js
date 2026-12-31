@@ -52,7 +52,7 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
   const inAttack = (c) => (c.position & Pos.ATTACK) !== 0;
   // Cards are declared by their original passcode.
   const anyName = (m) => { const all = declarable(data, m.opcodes), c = all[roll(all.length)]; return c.alias || c.id; };
-  let turn = -1, used = {}, attacker = null, target = null, asked = 0, drewFirst = false;
+  let turn = -1, used = {}, attacker = null, target = null, declared = null, asked = 0, drewFirst = false;
 
   // What a monster threatens us with / how hard it is to beat.
   const wall = (c) => (c.hidden ? 1400 : inAttack(c) ? c.atk : c.def);
@@ -233,8 +233,9 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
       const me = v.me.monsters[c.sequence], atk = me?.atk ?? 0;
       if (atk <= 0) return;
       // Winning outright comes before everything. Otherwise clear their monsters first, then hit them.
-      if (!theirs.length || c.can_direct) plans.push({ index, atk, target: null, score: atk >= v.opp.lp ? 1e6 : atk });
-      for (const t of theirs) { const score = prize(me, t, alive(v.me.monsters).length > theirs.length); if (score > 0) plans.push({ index, atk, target: t, score: 10000 + score }); }
+      const from = { index, atk, sequence: c.sequence, direct: c.can_direct && theirs.length > 0 };
+      if (!theirs.length || c.can_direct) plans.push({ ...from, target: null, score: atk >= v.opp.lp ? 1e6 : atk });
+      for (const t of theirs) { const score = prize(me, t, alive(v.me.monsters).length > theirs.length); if (score > 0) plans.push({ ...from, target: t, score: 10000 + score }); }
     });
     // The best first. The one declared is noted for the questions that follow.
     return plans.sort((a, b) => b.score - a.score);
@@ -242,8 +243,22 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
 
   function declare(m, p) {
     if (!p) return endBattle(m);
-    attacker = p.atk; target = p.target;
+    attacker = p.atk; target = p.target; declared = p;
     return { type: R.SELECT_BATTLECMD, action: Battle.SELECT_BATTLE, index: p.index };
+  }
+
+  // Their monsters changed during our attack, such as by Call of the Haunted: is it still worth going on with? If so,
+  // the target is chosen afresh.
+  function goOn(v) {
+    const me = declared && v.me.monsters[declared.sequence], theirs = alive(v.opp.monsters);
+    if (!me) return false;
+    attacker = me.atk; target = null;
+    if (!theirs.length || declared.direct) return true; // straight at the player, past any monsters
+    const ahead = alive(v.me.monsters).length > theirs.length;
+    const found = best(theirs, (t) => prize(me, t, ahead));
+    if (prize(me, found, ahead) <= 0) return false;
+    target = found;
+    return true;
   }
 
   function endBattle(m) {
@@ -351,7 +366,8 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
   function simple(m, v) {
     switch (m.type) {
       case M.SELECT_EFFECTYN: return { type: R.SELECT_EFFECTYN, yes: worthIt(data, m.code, v, used) };
-      case M.SELECT_YESNO: return { type: R.SELECT_YESNO, yes: true };
+      // 30 is the engine's "A replay occurred, continue the attack?"
+      case M.SELECT_YESNO: return { type: R.SELECT_YESNO, yes: Number(m.description) === 30 ? goOn(v) : true };
       case M.SELECT_OPTION: return { type: R.SELECT_OPTION, index: roll(m.options.length) };
       case M.SELECT_POSITION: {
         const d = data.cards[m.code], threat = Math.max(0, ...alive(v.opp.monsters).map(wall));
@@ -378,8 +394,7 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
       asked++;
       const plans = battle(m, v);
       if (!plans.length) return endBattle(m);
-      const tried = plans.map((p) => ({ ...p, sequence: m.attacks[p.index].sequence }));
-      return declare(m, await planner.attack(v, tried));
+      return declare(m, await planner.attack(v, plans));
     }
     if (planner && m.type === M.SELECT_IDLECMD) {
       const before = { ...used }, usual = answer(m, ctx);
