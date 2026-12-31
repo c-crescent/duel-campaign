@@ -534,14 +534,28 @@ test("every card can be had in the campaign, each era from its own opponents", (
   assert.equal(C.progress(data, s).total, 1620 + 1217 + 1678);
 });
 
-test("each era has three checkpoints of five, each ending in a boss who opens alone", () => {
-  assert.equal(data.opponents.length, 45);
+test("each era has three checkpoints of ten, nine opponents and then a boss who opens alone", () => {
+  assert.equal(data.opponents.length, 90);
   data.opponents.forEach((o, i) => {
-    assert.deepEqual([o.era, o.checkpoint], [1 + Math.floor(i / 15), 1 + Math.floor((i % 15) / 5)], o.name);
-    assert.equal(!!o.bestOf, i % 5 === 4, o.name);
+    assert.deepEqual([o.era, o.checkpoint], [1 + Math.floor(i / 30), 1 + Math.floor((i % 30) / 10)], o.name);
+    assert.equal(!!o.bestOf, i % 10 === 9, o.name);
     if (o.bestOf) assert.equal(data.opponents.filter((x) => x.tier === o.tier).length, 1, `${o.name} opens alone`);
     if (i) assert.ok(o.tier >= data.opponents[i - 1].tier, o.name);
   });
+  assert.equal(new Set(data.opponents.map((o) => o.id)).size, 90);
+  assert.equal(new Set(data.opponents.map((o) => o.name)).size, 90);
+});
+
+test("all nine of a checkpoint must be beaten before its boss opens", () => {
+  const s = C.newSave(data, data.starters[0]), boss = data.opponents[9], nine = data.opponents.slice(0, 9);
+  assert.equal(C.stillToBeat(data, s, boss), 9);
+  for (const o of nine) {
+    assert.ok(C.opponentOpen(data, s, o), o.name);
+    assert.ok(!C.opponentOpen(data, s, boss), o.name);
+    s.wins[o.id] = 1;
+  }
+  assert.ok(C.opponentOpen(data, s, boss));
+  assert.equal(C.nextOpponent(data, s), boss);
 });
 
 test("a deck before a boss uses no card from a later checkpoint", () => {
@@ -561,17 +575,28 @@ test("a deck before a boss uses no card from a later checkpoint", () => {
   }
 });
 
-test("a save from before the ladder changed keeps what it had open", () => {
-  const save = (...ids) => ({ ...C.newSave(data, data.starters[0]), wins: Object.fromEntries(ids.map((id) => [id, 1])) });
-  const find = (id) => data.opponents.find((o) => o.id === id);
-  // Beaten The Headmaster, but not the opponents added before them: 5D's stays open.
-  const gx = save("pim", "founder", "otto", "headmaster", "marrow");
-  assert.ok(C.eraOpen(data, gx, 3) && C.opponentOpen(data, gx, find("dot")) && C.opponentOpen(data, gx, find("fen")));
-  assert.ok(!C.opponentOpen(data, gx, find("jackdaw")));
-  assert.ok(C.packOpen(data, gx, data.packs.find((p) => p.code === "TDGS")));
-  // Part way into Duel Monsters: nothing later opens.
-  const early = save("pim", "bramble", "vesper");
-  assert.ok(C.opponentOpen(data, early, find("cog")) && !C.opponentOpen(data, early, find("ovid")) && !C.eraOpen(data, early, 2));
+test("a save from a smaller campaign keeps what it had open", () => {
+  // Version 1 is from when a checkpoint had four opponents before its boss.
+  const read = (...ids) => C.parseSave(data, JSON.stringify({ ...C.newSave(data, data.starters[0]), version: 1, wins: Object.fromEntries(ids.map((id) => [id, 1])) }));
+  const find = (id) => data.opponents.find((o) => o.id === id), open = (s, id) => C.opponentOpen(data, s, find(id));
+  const pack = (s, code) => C.packOpen(data, s, data.packs.find((p) => p.code === code));
+  // Stuck at the first boss: still open, with every new opponent before it, and it is still next.
+  const stuck = read("pim", "bramble", "vesper", "cog");
+  assert.equal(stuck.version, 2);
+  assert.ok(data.opponents.slice(0, 10).every((o) => C.opponentOpen(data, stuck, o)));
+  assert.equal(C.nextOpponent(data, stuck).id, "ovid");
+  assert.ok(pack(stuck, "PSV") && !pack(stuck, "LON") && !C.eraOpen(data, stuck, 2));
+  // Part way to a boss: what was open stays open, and the boss waits for all nine.
+  const early = read("pim", "bramble", "vesper");
+  assert.ok(open(early, "cog") && !open(early, "ovid") && pack(early, "PSV"));
+  // A boss beaten, with opponents before it never met: everything past it stays open.
+  const gx = read("pim", "founder", "otto", "headmaster");
+  assert.ok(C.eraOpen(data, gx, 3) && open(gx, "dot") && open(gx, "fen") && !open(gx, "jackdaw"));
+  assert.ok(pack(gx, "TDGS"));
+  // A save that beat nobody starts like a new one.
+  assert.equal(read().kept, undefined);
+  // Read a second time, nothing changes.
+  assert.deepEqual(C.parseSave(data, JSON.stringify(stuck)), stuck);
 });
 
 test("deck problems name what is wrong", () => {
@@ -608,7 +633,7 @@ test("a save survives a round trip, and damaged ones are refused", () => {
   const s = rich();
   assert.deepEqual(C.parseSave(data, JSON.stringify(s)), s);
   const damage = (f) => { const x = structuredClone(s); f(x); return JSON.stringify(x); };
-  for (const text of ["null", "{}", "not json", damage((x) => { x.version = 2; }), damage((x) => { x.dp = "lots"; }), damage((x) => { delete x.decks; }), damage((x) => { x.decks = []; }), damage((x) => { x.active = 1; }), damage((x) => { delete x.decks[0].name; }), damage((x) => { x.owned[1] = 1; }), damage((x) => { x.decks[0].main.push(1); })])
+  for (const text of ["null", "{}", "not json", damage((x) => { x.version = 3; }), damage((x) => { x.dp = "lots"; }), damage((x) => { delete x.decks; }), damage((x) => { x.decks = []; }), damage((x) => { x.active = 1; }), damage((x) => { delete x.decks[0].name; }), damage((x) => { x.owned[1] = 1; }), damage((x) => { x.decks[0].main.push(1); })])
     assert.throws(() => C.parseSave(data, text));
 });
 
