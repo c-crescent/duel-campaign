@@ -1,6 +1,8 @@
 # Changelog
 
 ## Not yet released
+- You can change your mind after pressing **Respond** or **Yes**: **Back**, Escape or the right button return you to the question until you have made the last choice the card asks for, even after its cost is paid. Once the card has asked for everything, or shown you something new, the response stands.
+- In the shop, a magnifying glass beside every pack and deck lists its cards, including packs that are still locked. Booster cards are grouped by rarity, and each card shows how many you have, dimmed if none.
 - A new campaign can start with a structure deck as well as a starter deck: any of the five from 2005.
 - Starter decks cost 400 DP in the shop instead of 800.
 - The shop sells the 19 structure decks released before YF01, in a tab of their own. A deck is sold once you have beaten the boss of the checkpoint that stands for the year before it came out, for 800 DP, and you can look through it first.

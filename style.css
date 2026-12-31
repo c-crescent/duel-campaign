@@ -313,6 +313,8 @@ dialog .quiet, dialog small { color: var(--soft); }
 .option input:checked::after { content: ""; width: 14px; height: 14px; background: var(--shadow); clip-path: polygon(0 50%, 15% 35%, 40% 60%, 85% 10%, 100% 25%, 40% 90%); }
 .option small { display: block; font-size: 15px; color: var(--soft); }
 dialog .log { max-height: 34dvh; }
+/* A phone held sideways has no height to spare over a list of cards. */
+@media (max-height: 500px) { dialog.wide { height: calc(100dvh - 12px); max-height: calc(100dvh - 12px); padding: 8px 14px; gap: 6px; } dialog.wide h2 { font-size: 18px; } }
 .scroll { overflow: auto; flex: 1; min-height: 0; padding: 4px; }
 .cards { --w: 84px; list-style: none; padding: 8px 0 18px; display: grid; grid-template-columns: repeat(auto-fill, 84px); justify-content: space-between; gap: 10px; }
 /* A card from a list: a preview under the mouse, or a panel over the right of the list once chosen. */
@@ -443,6 +445,7 @@ dialog .log { max-height: 34dvh; }
 .prompt:empty { display: none; }
 .prompt p { font-weight: 700; font-size: 15px; line-height: 1.2; }
 .prompt .act { min-height: 36px; padding: 4px 12px; font-size: 14px; } 
+.prompt .act[data-hotkey] { padding-left: 24px; } /* the number sits beside the words, not on them */
 .search { display: grid; gap: 8px; }
 /* What just happened, in a strip over the bottom of the computer's hand, just above the board. */
 .callout { grid-row: 1; grid-column: 1 / 3; align-self: end; justify-self: end; z-index: 8; max-width: 100%; --w: 22px; display: flex; align-items: center; gap: 9px; margin-bottom: 3px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--shadow); color: var(--ink); font-weight: 700; font-size: 14px; line-height: 1.2; text-align: left; box-shadow: 0 3px 10px #0009; }

@@ -29,13 +29,14 @@ export function hostDuel({ data, decks, human, ask, onEvents, onStuck }) {
   const send = (message) => { busy = performance.now(); worker.postMessage(message); };
 
   const receive = async ({ data: message }) => {
-    busy = message.type === "answer" || message.type === "record" ? performance.now() : null; // null: the engine waits for us
+    busy = message.type === "answer" || message.type === "record" || message.type === "takeback" ? performance.now() : null; // null: the engine waits for us
     setStuck(false);
     try {
       heard = true;
       switch (message.type) {
         case "record": record = message.record; break;
         case "answer": record.answers.push(message.answer); break;
+        case "takeback": record.answers.length = message.answers; break;
         case "events": await onEvents(message.events, message.view); send({ type: "reply" }); break;
         case "ask": send({ type: "reply", answer: await ask(message.m, message) }); break;
         case "done": close(); finish(message.result); break;

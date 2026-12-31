@@ -332,8 +332,11 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     assert.equal(await box.count(), 0);
     if (await lit.count() > 1) await lit.first().click();
     await page.locator(".near").getByRole("button", { name: /^Activate/ }).first().waitFor();
-    await press(page, "Show the question");
+    await press(page, "Back");
     assert.equal(await box.count(), 1, "the choice can still be taken back");
+    await respond.click();
+    for (let i = 0; i < 2 && !await box.count(); i++) await page.keyboard.press("Escape"); // lets go of the chosen card first
+    assert.equal(await box.count(), 1, "Escape goes back to the question too");
     if (!options.hasTouch) { // the right button: back to the question, then "Don't respond"
       const log = () => page.locator(".story .log li").count(), before = await log();
       await respond.click();
@@ -511,6 +514,17 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
 
     await tab("Shop");
     const before = after.dp;
+    // The glass beside a pack lists its cards, locked or not, and dims the ones the player lacks.
+    for (const set of [data.packs[0].set, data.packs.filter((p) => p.era === 1).at(-1).set]) {
+      await page.getByRole("button", { name: `See the cards in ${set}` }).click();
+      const ids = new Set(data.sets[set].map((c) => c.id)), lacked = [...ids].filter((id) => !after.owned[id]).length;
+      assert.equal(await page.locator("dialog ul.cards li").count(), ids.size);
+      assert.equal(await page.locator("dialog ul.cards li.missing").count(), lacked);
+      await page.locator("dialog ul.cards button").first().click();
+      assert.ok(await page.locator("dialog .card-panel h3").innerText());
+      assert.deepEqual(await overflowing(page), [], "a pack's cards");
+      await page.locator("dialog").getByRole("button", { name: "Close", exact: true }).click();
+    }
     await page.getByRole("button", { name: "Buy", exact: true }).first().click();
     await page.locator("dialog .act.main").click(); // one pack, unless the player types another number
     assert.equal(await page.locator(".pulls ul.cards li").count(), 9);

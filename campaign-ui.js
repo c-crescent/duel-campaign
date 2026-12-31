@@ -1,7 +1,7 @@
 // The campaign's screens: opponents, shop, collection and deck editor. Their rules are in campaign.js.
 import * as C from "./campaign.js";
 import { deckChoice, deckEditor, deckShelf } from "./deck-ui.js";
-import { NAME, button, cardFace, cardNumbers, cardTags, cardText, confirmDialog, deckFacts, deckName, dialog, dropdown, h, isMonster, productArt, rightClick, showBanList, tabBar } from "./card-ui.js";
+import { NAME, button, cardFace, cardList, cardNumbers, cardTags, cardText, confirmDialog, deckFacts, deckName, dialog, dropdown, h, isMonster, productArt, rightClick, showBanList, tabBar } from "./card-ui.js";
 
 const SAVE_KEY = "ygo-campaign-save", LOST_KEY = "ygo-campaign-save-unreadable";
 
@@ -85,6 +85,27 @@ export function campaign(shell) {
     const top = (rarity) => ["common", "rare", "super", "ultra"].indexOf(C.tierOf(rarity ?? "Common").replace("secret", "ultra"));
     return data.sets[set].filter((c) => isMonster(data.cards[c.id]))
       .sort((a, b) => top(b.rarity) - top(a.rarity) || data.cards[b.id].atk - data.cards[a.id].atk)[0].id;
+  };
+
+  // What the glass beside a pack or deck in the shop opens: its cards, marked with what the player has.
+  const marks = (ids) => {
+    const all = [...new Set(ids)], have = all.filter((id) => save.owned[id]).length;
+    return { note: `You have ${have} of ${all.length}${have < all.length ? ". The cards you don't have are dimmed." : "."}`, owned: (id) => save.owned[id] ?? 0 };
+  };
+  // A booster's cards go by rarity, rarest first. A card with two rarities in a set is under the higher one.
+  function showPack(pack) {
+    const rank = Object.keys(C.TIERS), best = new Map();
+    for (const c of data.sets[pack.set]) {
+      const tier = C.tierOf(c.rarity);
+      if (!best.has(c.id) || rank.indexOf(tier) > rank.indexOf(best.get(c.id))) best.set(c.id, tier);
+    }
+    const groups = [...rank].reverse().map((tier) => [C.TIERS[tier].label, [...best].filter(([, t]) => t === tier).map(([id]) => data.cards[id])]);
+    cardList(data, pack.set, groups.filter(([, cards]) => cards.length), undefined, marks(best.keys()));
+  }
+  // A special pack's cards have no rarity.
+  const showSpecial = (era) => {
+    const ids = data.extras[era].special;
+    cardList(data, special(era).set, [["Cards", ids.map((id) => data.cards[id])]], undefined, marks(ids));
   };
 
   // ---- A new game ------------------------------------------------------------------------------
@@ -293,7 +314,7 @@ export function campaign(shell) {
   const best = (a, b) => Object.keys(C.TIERS).indexOf(b.tier) - Object.keys(C.TIERS).indexOf(a.tier) || b.isNew - a.isNew || order(a.id, b.id);
   function shop(pulls = null, opened = null, packs = 0) {
     const box = h("section.read-card", { "aria-live": "polite" });
-    const offer = (art, name, about, label, enabled, act, count = "") => h("li", {}, art, typeof name === "string" ? h("h2", {}, name) : name, h("p", {}, about), h("p", { class: "count-of", title: "Cards you have" }, count),
+    const offer = (art, name, about, label, enabled, act, count = "") => h("li", {}, art, name, h("p", {}, about), h("p", { class: "count-of", title: "Cards you have" }, count),
       h("div.buttons", {}, h("button.act.main", { type: "button", disabled: !enabled, onclick: act }, label)));
     // A deck costs much more than a pack and has no quantity to ask for, so it is confirmed.
     const buyDeck = (name, cards, price, pay) => confirmDialog({ title: `Buy the ${name} deck?`, text: `All ${cards} cards for ${dpText(price)}. You have ${dpText(save.dp)}.`,
@@ -303,18 +324,18 @@ export function campaign(shell) {
       } });
     const boosters = (era) => data.packs.filter((pack) => pack.era === era).map((pack) => {
       const unlocked = C.packOpen(data, save, pack), { have, total } = C.progress(data, save, pack.set);
-      return offer(productArt(data, pack.set, coverOf(pack.set), "pack"), pack.set, unlocked ? `${C.PACK_SIZE} cards for ${dpText(C.PACK_PRICE)}` : `Sold once you have beaten ${pack.after} opponents.`,
+      return offer(productArt(data, pack.set, coverOf(pack.set), "pack"), deckName(pack.set, () => showPack(pack)), unlocked ? `${C.PACK_SIZE} cards for ${dpText(C.PACK_PRICE)}` : `Sold once you have beaten ${pack.after} opponents.`,
         unlocked ? "Buy" : "Locked", C.packsAffordable(data, save, pack) > 0, () => buy(pack), unlocked ? `${have}/${total}` : "");
     });
     const specialOffer = (era) => {
       const unlocked = C.specialOpen(data, save, era), left = leftIn(era), after = data.opponents.filter((o) => o.era < era).length + C.SPECIAL_AFTER;
-      return offer(productArt(data, special(era).set, data.extras[era].special[0], "pack"), special(era).set, unlocked ? `${C.SPECIAL_SIZE} cards you don't have, from reprint sets and decks, for ${dpText(C.PACK_PRICE)}.` : `Sold once you have beaten ${after} opponents.`,
+      return offer(productArt(data, special(era).set, data.extras[era].special[0], "pack"), deckName(special(era).set, () => showSpecial(era)), unlocked ? `${C.SPECIAL_SIZE} cards you don't have, from reprint sets and decks, for ${dpText(C.PACK_PRICE)}.` : `Sold once you have beaten ${after} opponents.`,
         !unlocked ? "Locked" : left ? "Buy" : "You have them all", C.packsAffordable(data, save, special(era)) > 0, () => buy(special(era)), unlocked ? `${left} left` : "");
     };
-    // Structure decks have a tab of their own, in order of release, each sold from its checkpoint on. The glass lists the cards.
+    // Structure decks have a tab of their own, in order of release, each sold from its checkpoint on.
     const structures = () => data.structures.map((d) => {
       const bought = save.starters.includes(d.set), unlocked = C.structureOpen(data, save, d), [e, c] = d.after;
-      return offer(productArt(data, d.set, coverOf(d.set), "box"), deckName(d.title, () => shell.showCards(d.set)),
+      return offer(productArt(data, d.set, coverOf(d.set), "box"), deckName(d.title, () => shell.showCards(d.set, marks(d.cards))),
         unlocked || bought ? `Structure deck of ${d.cards.length} cards.` : `Structure deck. Sold once you have beaten the boss of ${C.ERAS[e]} ${YEARS[e][c - 1]}.`,
         bought ? "Bought" : unlocked ? `Buy for ${dpText(C.STRUCTURE_PRICE)}` : "Locked", !bought && unlocked && save.dp >= C.STRUCTURE_PRICE,
         () => buyDeck(d.title, d.cards.length, C.STRUCTURE_PRICE, () => C.buyStructure(data, save, d)));
@@ -323,7 +344,7 @@ export function campaign(shell) {
     const decks = data.starters.filter((s) => !save.starters.includes(s));
     const tab = (decks.length || picked.shop !== "decks" ? picked.shop : null) ?? `era-${openEras().at(-1)}`, era = +tab.slice(4);
     const shelf = tab === "structures" ? structures() : tab === "decks" ? decks.map((set) =>
-      offer(productArt(data, set, coverOf(set), "box"), nameOfStarter(set), "All 50 cards of the deck.", `Buy for ${dpText(C.STARTER_PRICE)}`, save.dp >= C.STARTER_PRICE,
+      offer(productArt(data, set, coverOf(set), "box"), deckName(nameOfStarter(set), () => shell.showCards(set, marks(data.sets[set].map((c) => c.id)))), "All 50 cards of the deck.", `Buy for ${dpText(C.STARTER_PRICE)}`, save.dp >= C.STARTER_PRICE,
         () => buyDeck(nameOfStarter(set), 50, C.STARTER_PRICE, () => C.buyStarter(data, save, set))))
       : C.eraOpen(data, save, era) ? [...boosters(era), specialOffer(era)] : null;
     const offers = [eraTabs("shop", tab, () => shop(), [...(decks.length ? [["decks", "Starter decks"]] : []), ["structures", "Structure decks"]]),
