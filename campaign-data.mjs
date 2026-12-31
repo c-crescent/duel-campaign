@@ -45,7 +45,7 @@ export const productArt = {
 };
 
 // Photos kept in the repository, for products TCGplayer has none of. The owner supplied them.
-export const ownPhotos = { DB1: "art/DB1.jpg", DLG1: "art/DLG1.jpg" };
+export const ownPhotos = { DB1: "art/DB1.jpg", DLG1: "art/DLG1.jpg", SDRL: "art/SDRL.webp", SDDE: "art/SDDE.webp" };
 
 // Photos with a white border, which the game cuts off: [width, height, left, top, right, bottom] in the photo's pixels.
 export const photoCrops = {

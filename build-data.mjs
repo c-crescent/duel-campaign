@@ -240,6 +240,7 @@ function outlined([width, height, ...lines]) {
 }
 const photo = (product, key) => ({ src: `https://tcgplayer-cdn.tcgplayer.com/product/${product}_400w.jpg`,
   ...(photoOutlines[key] ? outlined(photoOutlines[key]) : { crop: photoCrops[key] }) });
+const ownPhoto = (file) => ({ src: `data:image/${file.endsWith(".webp") ? "webp" : "jpeg"};base64,${readFileSync(file).toString("base64")}` });
 for (const [set, key] of [...packs.map((p) => [p.set, p.code]), ...[...starters, ...laterStarters.map((d) => d.set)].map((s) => [s, s])]) {
   if (!productArt[key]) throw new Error(`No product photo for ${set}. Add it to productArt in campaign-data.mjs`);
   art[set] = photo(productArt[key], key);
@@ -248,9 +249,12 @@ for (const [set, key] of [...packs.map((p) => [p.set, p.code]), ...[...starters,
 for (const { set, code } of otherPacks) {
   if (!setLists[set]) throw new Error(`otherPacks: no set ${set}`);
   if (productArt[code]) art[set] = photo(productArt[code], code);
-  if (ownPhotos[code]) art[set] = { src: `data:image/jpeg;base64,${readFileSync(ownPhotos[code]).toString("base64")}` };
+  if (ownPhotos[code]) art[set] = ownPhoto(ownPhotos[code]);
 }
-for (const { set, code, product } of structureDecks) if (product) art[set] = photo(product, code);
+for (const { set, code, product } of structureDecks) {
+  if (product) art[set] = photo(product, code);
+  if (ownPhotos[code]) art[set] = ownPhoto(ownPhotos[code]);
+}
 const renumbered = Object.fromEntries(Object.entries(oldNumbers).map(([name, old]) => {
   if (!byName.get(name) || cards[old]) throw new Error(`oldNumbers: ${name} isn't in the game under a new number`);
   return [old, byName.get(name)];

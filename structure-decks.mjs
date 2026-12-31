@@ -3,7 +3,7 @@
 // `era` is the era it came out in, by release date. `after` is the checkpoint, [era, checkpoint], whose boss must be beaten first:
 // the one that stands for the year before the deck's release (2002 is the first, 2010 the last but one and the last).
 // The two decks of 2011 take the 5D's 2009–10 checkpoint, so that they aren't left until the campaign is over.
-// `product` is the deck's TCGplayer product number, for its photo. Two have none, and get our own box.
+// `product` is the deck's TCGplayer product number, for its photo. Two have none there, and use a photo of our own (ownPhotos in campaign-data.mjs).
 export const structureDecks = [
   { code: "SD1", title: "Dragon's Roar", set: "Structure Deck: Dragon's Roar", era: 1, after: [1, 3], product: 164642,
     cards: `Red-Eyes Darkness Dragon|Red-Eyes Black Dragon|2 Luster Dragon|Twin-Headed Behemoth|2 Armed Dragon LV3|2 Armed Dragon LV5|Red-Eyes Baby Dragon|Element Dragon
