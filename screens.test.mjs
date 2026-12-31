@@ -53,7 +53,18 @@ async function open(options, file = "out/index.html", hurry = true) {
   await page.goto(pathToFileURL(file).href);
   return { page, errors };
 }
-const press = (page, ...names) => names.reduce((done, name) => done.then(() => page.getByRole("button", { name, exact: true }).click()), Promise.resolve());
+// On a phone an open panel covers the menu, so it is closed to get to another part of the campaign.
+const SECTIONS = ["Duel", "Deck Construction", "Shop", "Collection"];
+async function section(page, name) {
+  if (await page.locator(".menu").count() && !await page.locator(".menu").isVisible()) await page.getByRole("button", { name: "Close panel" }).click();
+  await page.locator(".menu").getByRole("button", { name, exact: true }).click();
+}
+async function press(page, ...names) {
+  for (const name of names) {
+    if (SECTIONS.includes(name) && await page.locator(".menu").count()) await section(page, name);
+    else await page.getByRole("button", { name, exact: true }).click();
+  }
+}
 const freeDuel = (page) => press(page, "Free Duel", "Starter Decks");
 // The menus fit the window: whatever scrolls is a list, and nothing is wider than its box.
 const overflowing = (page) => page.evaluate(() => [...document.querySelectorAll("html, .shell, .ribbon, .menu, .panel, .panel-body, .list")]
@@ -62,7 +73,7 @@ const overflowing = (page) => page.evaluate(() => [...document.querySelectorAll(
 const choose = async (page, id, name) => { await page.locator(id).click(); await page.locator(`${id}-list`).getByRole("option", { name, exact: true }).click(); };
 const record = async (page, press) => { const [file] = await Promise.all([page.waitForEvent("download"), press()]); return loadRecord(readFileSync(await file.path(), "utf8")); };
 
-for (const [name, deck, rival, options] of [["computer", "Joey", "Pegasus", { viewport: { width: 1280, height: 800 } }], ["phone", "Pegasus", "Joey", { reducedMotion: "reduce", viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }]])
+for (const [name, deck, rival, options] of [["computer", "Joey", "Pegasus", { viewport: { width: 1280, height: 800 } }], ["phone", "Pegasus", "Joey", { reducedMotion: "reduce", viewport: { width: 390, height: 750 }, hasTouch: true, isMobile: true }]])
   test(`a whole duel on a ${name}, and its record replays to the same result`, { timeout: 90000 }, async () => {
     const { page, errors } = await open(options);
     await freeDuel(page);
@@ -100,7 +111,7 @@ async function dragger(page, touch) {
   };
 }
 
-for (const [name, touch, options] of [["a mouse", false, { viewport: { width: 1280, height: 800 } }], ["a finger", true, { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }]])
+for (const [name, touch, options] of [["a mouse", false, { viewport: { width: 1280, height: 800 } }], ["a finger", true, { viewport: { width: 390, height: 750 }, hasTouch: true, isMobile: true }]])
   test(`cards can be dragged with ${name} to Summon, Set and attack`, { timeout: 120000 }, async () => {
     const { page, errors } = await open(options), drag = await dragger(page, touch), done = new Set();
     await freeDuel(page);
@@ -197,7 +208,7 @@ test("an attacking card keeps its own size and face, whatever it goes for", { ti
 
 for (const [era, boss, rival] of [["Duel Monsters", "Ovid", "The Founder"], ["GX", "Magpie", "Chairman Ashby"], ["5D's", "Jackdaw", "The Night Printer"]].map(([, ...names], i) => [i, ...names]))
   test(`a whole duel with the decks of ${boss} and ${rival}, and its record replays to the same result`, { timeout: 90000 }, async () => {
-    const { page, errors } = await open(era === 1 ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true } : { viewport: { width: 1280, height: 800 } });
+    const { page, errors } = await open(era === 1 ? { viewport: { width: 390, height: 750 }, hasTouch: true, isMobile: true } : { viewport: { width: 1280, height: 800 } });
     await press(page, "Free Duel", "Boss Decks");
     assert.equal(await page.locator(".panel section.choice").count(), data.opponents.filter((o) => o.bestOf).length);
     assert.deepEqual(await overflowing(page), [], "the boss deck choice");
@@ -242,7 +253,7 @@ test("the top button of each menu is in the same place", { timeout: 60000 }, asy
   }
 });
 
-for (const [name, options] of [["computer", { viewport: { width: 1280, height: 800 } }], ["phone", { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }]])
+for (const [name, options] of [["computer", { viewport: { width: 1280, height: 800 } }], ["phone", { viewport: { width: 390, height: 750 }, hasTouch: true, isMobile: true }]])
   test(`several packs are bought at once on a ${name}, and each card shows once with its badges`, { timeout: 60000 }, async () => {
     const { page, errors } = await open(options);
     await press(page, "Campaign", "Choose Yugi", "Shop");
@@ -305,7 +316,7 @@ test("the deck choice lists every card, and never leaves both sides with a deck 
   assert.deepEqual(errors, []);
 });
 
-for (const [name, options] of [["computer", { viewport: { width: 1280, height: 800 } }], ["phone", { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }]])
+for (const [name, options] of [["computer", { viewport: { width: 1280, height: 800 } }], ["phone", { viewport: { width: 390, height: 750 }, hasTouch: true, isMobile: true }]])
   test(`a question that holds up a duel is over the board on a ${name}, and can be put away`, { timeout: 90000 }, async () => {
     const { page, errors } = await open(options);
     await freeDuel(page);
@@ -325,9 +336,9 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     await press(page, "Look at the board");
     assert.equal(await box.count(), 0);
     assert.equal(await page.locator(".prompt p").innerText(), asked, "the question is still there to read");
-    // Nothing is written or pressed under the hand.
+    // Nothing is written or pressed under the hand, but for the turn control on a phone.
     const below = () => page.evaluate(() => { const foot = document.querySelector(".hand").getBoundingClientRect().bottom;
-      return [...document.querySelectorAll(".table p, .table button, .prompt, .ask .box")].filter((e) => !e.matches(".unseen") && e.getBoundingClientRect().top >= foot).map((e) => e.textContent); });
+      return [...document.querySelectorAll(".table p, .table button, .prompt, .ask .box")].filter((e) => !e.matches(".unseen") && !(innerWidth < 600 && e.closest(".phases")) && e.getBoundingClientRect().top >= foot).map((e) => e.textContent); });
     assert.deepEqual(await below(), []);
     await press(page, "Show the question");
     assert.deepEqual(await box.locator(".act").allInnerTexts(), answers);
@@ -401,7 +412,7 @@ test("without \"Confirm chosen cards\", choosing the card that responds is enoug
 });
 
 test("the notice of what the computer does stays off the board", { timeout: 60000 }, async () => {
-  for (const viewport of [{ width: 1280, height: 800 }, { width: 844, height: 390 }]) {
+  for (const viewport of [{ width: 1280, height: 800 }, { width: 844, height: 390 }, { width: 390, height: 750 }]) {
     const { page, errors } = await open({ viewport });
     await freeDuel(page);
     await page.getByRole("button", { name: "Start the duel" }).click();
@@ -411,8 +422,8 @@ test("the notice of what the computer does stays off the board", { timeout: 6000
     // Shown and measured in one go: the computer's own moves put the notice away again.
     const [notice, board, held] = await page.locator(".callout").evaluate((el) => { el.textContent = "CPU activates The Inexperienced Spy"; el.hidden = false;
       return [el, document.querySelector(".board"), document.querySelector(".rival-hand")].map((e) => { const { y, height } = e.getBoundingClientRect(); return { y, height }; }); });
-    // On a sideways phone the computer's hand is only a strip, so the notice may cover all of it.
-    assert.ok(notice.y + notice.height <= board.y && notice.y >= (viewport.height > 500 ? held.y + held.height / 2 : held.y) && notice.height < 50, JSON.stringify({ notice, board, held }));
+    // In a short window the computer's hand is only a strip, so the notice may cover all of it.
+    assert.ok(notice.y + notice.height <= board.y && notice.y >= (viewport.width > 599 && viewport.height > 500 ? held.y + held.height / 2 : held.y) && notice.height < 50, JSON.stringify({ notice, board, held }));
     assert.deepEqual(errors, []);
   }
 });
@@ -464,7 +475,7 @@ test("the page survives an engine that never returns", { timeout: 60000 }, async
   assert.deepEqual(errors, []);
 });
 
-for (const viewport of [{ width: 844, height: 390 }, { width: 667, height: 375 }])
+for (const viewport of [{ width: 390, height: 750 }, { width: 360, height: 548 }])
   test(`the duel's menu at ${viewport.width} shows its settings and buttons without scrolling`, { timeout: 60000 }, async () => {
     const { page, errors } = await open({ viewport, hasTouch: true, isMobile: true });
     await freeDuel(page);
@@ -509,10 +520,10 @@ for (const [name, allowed, starts] of [["no workers", "'wasm-unsafe-eval'", true
     assert.ok((await page.locator(".result p").innerText()).includes(`${(await replayDuel({ data, record: saved })).turns}`));
   });
 
-for (const [name, options] of [["computer", { viewport: { width: 1280, height: 800 } }], ["phone", { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }]])
+for (const [name, options] of [["computer", { viewport: { width: 1280, height: 800 } }], ["phone", { viewport: { width: 390, height: 750 }, hasTouch: true, isMobile: true }]])
   test(`the campaign on a ${name}: duel, earn DP, open a pack, change the deck, and keep it all`, { timeout: 120000 }, async () => {
     const { page, errors } = await open(options);
-    const tab = (label) => page.locator(".menu").getByRole("button", { name: label, exact: true }).click();
+    const tab = (label) => section(page, label);
     const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("ygo-campaign-save")));
     await press(page, "Campaign", "Choose Yugi");
     const first = data.opponents.filter((o) => o.era === 1).length; // later eras are still closed
@@ -634,7 +645,7 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     assert.deepEqual(errors, []);
   });
 
-for (const [name, options] of [["computer", { viewport: { width: 1280, height: 800 } }], ["phone", { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }]])
+for (const [name, options] of [["computer", { viewport: { width: 1280, height: 800 } }], ["phone", { viewport: { width: 390, height: 750 }, hasTouch: true, isMobile: true }]])
   test(`several decks on a ${name}: add, copy, rename, delete, give ban lists and pick one to duel with`, { timeout: 90000 }, async () => {
     const { page, errors } = await open(options);
     const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("ygo-campaign-save")));
@@ -682,7 +693,7 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     await page.getByRole("button", { name: "Use to duel: Second" }).click();
     assert.equal((await saved()).active, 1);
 
-    await page.locator(".menu").getByRole("button", { name: "Duel", exact: true }).click();
+    await section(page, "Duel");
     await choose(page, "#duel-deck", "New deck");
     assert.match(await page.getByRole("alert").innerText(), /can't duel yet/);
     assert.equal(await page.getByRole("button", { name: "Duel Pim" }).isDisabled(), true);
@@ -690,7 +701,7 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     assert.equal(await page.getByRole("button", { name: "Duel Pim" }).isEnabled(), true);
     assert.deepEqual(await overflowing(page), [], "the opponents with several decks");
 
-    await page.locator(".menu").getByRole("button", { name: "Deck Construction", exact: true }).click();
+    await section(page, "Deck Construction");
     await page.getByRole("button", { name: "Delete Second" }).click();
     await page.locator("dialog").getByRole("button", { name: "Delete" }).click();
     assert.deepEqual(await names(), ["Deck 1", "New deck"]);
@@ -698,11 +709,11 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     assert.deepEqual(errors, []);
   });
 
-for (const [name, touch, options] of [["a mouse", false, { viewport: { width: 1280, height: 800 } }], ["a finger", true, { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }]])
+for (const [name, touch, options] of [["a mouse", false, { viewport: { width: 1280, height: 800 } }], ["a finger", true, { viewport: { width: 390, height: 750 }, hasTouch: true, isMobile: true }]])
   test(`cards can be dragged with ${name} between the parts of a deck and the storage`, { timeout: 60000 }, async () => {
     const { page, errors } = await open({ ...options, reducedMotion: "reduce" }, undefined, false), drag = await dragger(page, touch);
     await press(page, "Campaign", "Choose Yugi");
-    await page.locator(".menu").getByRole("button", { name: "Deck Construction", exact: true }).click();
+    await section(page, "Deck Construction");
     await page.getByRole("button", { name: "Edit Yugi" }).click();
     const sizes = () => page.evaluate(() => { const { main, side, extra } = JSON.parse(localStorage.getItem("ygo-campaign-save")).decks[0]; return [main.length, side.length, extra.length]; });
     const [main, , extra] = await sizes(), at = (css) => page.locator(css), first = (list) => at(`${list} button.card`).first();
@@ -731,12 +742,12 @@ for (const [name, touch, options] of [["a mouse", false, { viewport: { width: 12
     await at("#tab-main").click();
     await carry(first("#in-deck"), at("#spare"));
     assert.deepEqual(await sizes(), [main - 1, 0, extra], "out of the deck");
-    await drag(first("#spare"), at("#tab-side"));
+    await carry(first("#spare"), at("#tab-side")); // on a phone the storage is under the deck, so a finger rests first
     assert.deepEqual(await sizes(), [main - 1, 1, extra], "storage to the Side Deck");
     await at("#tab-side").click();
     await carry(first("#in-deck"), at("#spare"));
     await at("#tab-main").click();
-    await drag(first("#spare"), at("#in-deck"));
+    await carry(first("#spare"), at("#in-deck"));
     assert.deepEqual(await sizes(), [main, 0, extra], "storage onto the deck");
     // Escape puts a carried card back, and leaves the editor open. A drag to nowhere changes nothing.
     if (!touch) await drag(first("#in-deck"), at("#tab-side"), () => page.keyboard.press("Escape"));
@@ -762,35 +773,40 @@ test("a saved campaign this version can't read is kept, not written over", { tim
   assert.deepEqual(errors, []);
 });
 
-test("a phone held upright is asked to turn, and nothing else can be pressed", { timeout: 60000 }, async () => {
-  const { page, errors } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+test("a phone on its side is asked to turn upright, and nothing else can be pressed", { timeout: 60000 }, async () => {
+  const { page, errors } = await open({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
   const seen = () => page.evaluate(() => [getComputedStyle(document.querySelector("#app")).visibility, getComputedStyle(document.body, "::after").content]);
-  assert.deepEqual(await seen(), ["hidden", '"Turn your phone sideways to play."']);
-  await page.setViewportSize({ width: 844, height: 390 });
+  assert.deepEqual(await seen(), ["hidden", '"Turn your phone upright to play."']);
+  await page.setViewportSize({ width: 390, height: 750 });
   assert.deepEqual(await seen(), ["visible", "none"]);
   assert.deepEqual(errors, []);
 });
 
-test("on a sideways phone the hand is on screen, and a tap opens a card's details beside the board", { timeout: 60000 }, async () => {
-  for (const viewport of [{ width: 844, height: 390 }, { width: 667, height: 375 }, { width: 740, height: 340 }]) {
+test("on a phone the turn control is under the hand, and a tap opens a card's details clear of both", { timeout: 60000 }, async () => {
+  for (const viewport of [{ width: 390, height: 750 }, { width: 430, height: 820 }, { width: 360, height: 548 }]) {
     const { page, errors } = await open({ viewport, hasTouch: true, isMobile: true });
     await freeDuel(page);
     await page.getByRole("button", { name: "Start the duel" }).click();
     await page.locator(".hand .card").nth(4).waitFor();
     // Measure once the deal is over: a frame in the middle of it can be a few pixels taller.
     await page.waitForFunction(() => !document.querySelector(".away, .stage .actor"));
-    const fits = await page.evaluate(() => ({ hand: Math.max(...[...document.querySelectorAll(".hand .card")].map((c) => c.getBoundingClientRect().bottom)), height: innerHeight, scroll: document.querySelector(".duel").scrollHeight }));
-    assert.ok(fits.hand <= fits.height && fits.scroll <= fits.height + 1, JSON.stringify({ viewport, ...fits }));
+    const rows = await page.evaluate(() => Object.fromEntries([".board", ".hand", ".phases"].map((s) => { const { top, bottom, left, right } = document.querySelector(s).getBoundingClientRect(); return [s, { top, bottom, left, right }]; })));
+    assert.ok(rows[".board"].bottom <= rows[".hand"].top + 1 && rows[".hand"].bottom <= rows[".phases"].top + 1 && rows[".phases"].bottom <= viewport.height + 1, JSON.stringify({ viewport, rows }));
+    assert.ok(rows[".board"].left >= 0 && rows[".board"].right <= viewport.width, JSON.stringify({ viewport, rows }));
     const panel = page.locator(".info");
     assert.equal(await panel.isVisible(), false);
     await page.locator(".hand .card").first().tap();
     assert.ok(await panel.locator("h2").innerText());
-    const [box, phases] = await Promise.all([panel.boundingBox(), page.locator(".phases").boundingBox()]);
-    assert.ok(box.x + box.width <= phases.x, "the phases stay clear");
-    await panel.getByRole("button", { name: "Close card details" }).tap();
+    const box = await panel.boundingBox();
+    assert.ok(box.y <= 48 && box.y + box.height <= rows[".hand"].top, `the hand stays clear: ${JSON.stringify({ viewport, box, rows })}`);
+    const close = panel.getByRole("button", { name: "Close card details" });
+    // A card with choices has one way out, the cross beside them.
+    const cross = page.locator(".near .cancel");
+    if (await cross.count()) { assert.equal(await close.isVisible(), false, "two ways to close"); await cross.tap(); }
+    else await close.tap();
     assert.equal(await panel.isVisible(), false);
     await page.locator(".hand .card").nth(1).tap();
-    await page.touchscreen.tap(viewport.width - 40, viewport.height / 2); // a tap anywhere else puts them away too
+    await page.touchscreen.tap(viewport.width - 5, rows[".board"].bottom - 5); // a tap anywhere else puts them away too
     assert.equal(await panel.isVisible(), false);
     assert.deepEqual(errors, []);
   }
@@ -813,8 +829,8 @@ test("Back closes what is open instead of leaving the game", { timeout: 60000 },
   assert.deepEqual(errors, []);
 });
 
-test("on a sideways phone the buttons that matter are on screen without scrolling", { timeout: 60000 }, async () => {
-  for (const viewport of [{ width: 844, height: 390 }, { width: 740, height: 340 }]) {
+test("on a phone the buttons that matter are on screen without scrolling", { timeout: 60000 }, async () => {
+  for (const viewport of [{ width: 390, height: 750 }, { width: 360, height: 640 }]) {
     const { page, errors } = await open({ viewport, hasTouch: true, isMobile: true });
     // Whole, and not clipped by the list it is in.
     const shown = (l) => l.evaluate((e) => { const r = e.getBoundingClientRect(), box = (e.closest(".list, .read-card") ?? document.body).getBoundingClientRect(); return r.top >= box.top - 1 && r.bottom <= box.bottom + 1 && r.bottom <= innerHeight; });
@@ -822,7 +838,7 @@ test("on a sideways phone the buttons that matter are on screen without scrollin
     assert.equal(await shown(page.getByRole("button", { name: "Choose Yugi", exact: true })), true, "Choose");
     await press(page, "Choose Yugi", "Shop");
     assert.equal(await shown(page.getByRole("button", { name: "Buy", exact: true }).first()), true, "a pack's Buy");
-    await page.locator(".menu").getByRole("button", { name: "Collection", exact: true }).click();
+    await section(page, "Collection");
     await page.locator("ul.cards li.missing button").first().click();
     assert.equal(await shown(page.locator("#buy")), true, "a card's Buy");
     assert.deepEqual(errors, []);
@@ -854,7 +870,7 @@ function beforeTheHeadmaster() {
   deck.side = side;
   return save;
 }
-for (const [name, options] of [["computer", { viewport: { width: 1280, height: 800 } }], ["phone", { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }]])
+for (const [name, options] of [["computer", { viewport: { width: 1280, height: 800 } }], ["phone", { viewport: { width: 390, height: 750 }, hasTouch: true, isMobile: true }]])
   test(`a boss match on a ${name}: games, side decking, who goes first, and one reward`, { timeout: 240000 }, async () => {
     const { page, errors } = await open(options);
     await page.evaluate((save) => localStorage.setItem("ygo-campaign-save", JSON.stringify(save)), beforeTheHeadmaster());

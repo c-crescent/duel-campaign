@@ -54,8 +54,8 @@ All 4,515 cards are in data.json and can be duelled with: 1,628 from era 1, 1,21
 - Lost life points (the owner, 30 December 2026): the minus amount shows at the target, a hand or a monster, and together with the destroyed animation when a monster is destroyed. Claude's choices: the target is the damaged player's monster in the battle or the one being destroyed, otherwise their hand (direct attacks, effects and costs). Gained life points still show at the life total.
 - Menus and theme (29 December 2026): sleek and minimal, after the owner's reference picture (slate, pale steel, a teal accent, cut corners). The main menu is Campaign, Free Duel and Settings. Campaign and Free Duel use the same layout, named by the title in the strip across the top, with Back at the right end of the same strip (the owner moved both there from the bottom, 30 December 2026); Campaign holds Duel, Deck Construction, Shop and Collection. A menu's screens slide in from the left and the menu stays on the right. Only lists scroll.
 
-- Portrait phones are not supported (the owner, 30 December 2026). An upright window narrower than 600px asks to be turned; the layout with the menu at the bottom is gone. A phone is played on its side.
-- Card details on a phone open as a panel when a card is tapped, never below the hand (the owner, 30 December 2026). The panel is on the left, clear of the phases, and a press anywhere else closes it.
+- Phones are played upright (the owner, 31 December 2026, choosing it from mockups). This replaces playing on its side. A touch screen on its side and shorter than 500px asks to be turned upright. In a duel, top to bottom: the opponent's life points, hand and Menu; the board, five columns wide with the Deck, Graveyard, Extra Deck and Field Zone in a row on each player's outer edge; your hand; and the turn control along the very bottom, so it isn't pressed by accident (the owner). The menus' buttons are at the bottom, an open panel takes their place, and deck construction stacks the chosen card, the deck and the storage.
+- Card details on a phone open as a panel when a card is tapped, never below the hand (the owner, 30 December 2026). Upright, the panel drops from under the top strip, over the opponent's side, and a press anywhere else closes it. A card with choices has only the ✕ beside them, not a Close as well (the owner, 31 December 2026).
 - UX and consistency (30 December 2026, from a review the owner asked to have applied): anything costly or that can't be undone is confirmed (buying a deck, giving up, erasing the campaign); Back in the browser or on Android closes what is open, and leaving the page during a duel warns; panels and dialogs are left with Close, and Back only leaves a mode; the main button is pale steel everywhere, and teal marks state.
 
 ## Working assumptions (made by Claude; the owner can change any of them)
@@ -129,7 +129,7 @@ Each version is playable. Card counts are cumulative. 0.3 shipped the cards and 
 | **0.4** Duel Monsters complete | Three checkpoints, each ending in a best-of-three boss with a tournament deck. See 0.4 plan | 1,628 | The three bosses can be beaten in matches, and the chapter has been played through |
 | **0.5** GX | 13 boosters, GX products, 15 opponents | 2,846 | Every era 2 card can be obtained. The CPU plays archetype decks |
 | **0.6** 5D's | 12 boosters, Hidden Arsenal, 15 opponents | 4,514 | Every card in card-pool.csv can be obtained. The CPU uses Synchro Monsters |
-| **1.0** Finished game | Dark Highlander as the final reward, balance across all eras, public release | 4,515 | A full playthrough on desktop and on a phone held sideways, with the grind target met |
+| **1.0** Finished game | Dark Highlander as the final reward, balance across all eras, public release | 4,515 | A full playthrough on desktop and on a phone held upright, with the grind target met |
 
 **Possibility for later, not committed (29 December 2026): an Xyz era after 5D's.** Xyz Summoning is not in the game, because the first Xyz Monsters came out in the TCG after the YF01 cut-off, which stays as it is. Adding it would mean moving the cut-off, then building the Xyz controls and teaching the CPU to use them.
 
@@ -379,13 +379,13 @@ Each can be a separate chat in this project. Start it with: "Read PLAN.md and RE
 - Built: starter choice, duel, result. Still to build: opponent ladder, shop, pack opening, collection, deck editor.
 - Duel: `hostDuel` in duel-host.js runs `createDuel` and the CPU player in a Web Worker. The human's `ask` returns a promise that settles on a click. Use `context.view` for drawing; never query the engine for hidden cards.
 - Dragging gives the same answers as clicking. `dropsFor()` in duel-ui.js says where a card can go, and `planned()` answers the engine's follow-up questions (zone, Tribute, target) from where it was dropped.
-- In a window shorter than 500px (a phone on its side) the computer's hand is cut to a strip, so the board and your hand fit without scrolling. Below 900px wide, or that short, card details are a panel opened by a tap. The log is in the menu on windows narrower than 1180 pixels.
+- In a computer window shorter than 500px the computer's hand is cut to a strip, so the board and your hand fit without scrolling. Below 900px wide, or that short, card details are a panel opened by a tap. The log is in the menu on windows narrower than 1180 pixels.
 - Where a viewer blocks workers, duel-host.js runs the engine on the page instead, without protection against a freeze. Where WebAssembly is blocked too, the result screen says to open the game in a browser.
 - Animations live in motion.js: `onEvents` in duel-ui.js names a cue, and `RECIPES` says how it looks. Add one there; life points already have cues without a recipe.
 - Reuse `automatic()` from bot.js for zone choice and sorting. Prompts needing real UI: idle, battle, chain, card, tribute, sum, unselect, yes/no, option, position, declare Type, declare card name.
 - Do not prompt on every possible chain: pass silently when `spe_count` is 0 and the choice is not forced. A setting turns every prompt on.
 - Engine prompts and events name every card, hidden ones included. duel-ui.js passes them through `visible()`; keep doing that for anything new.
-- Must work on a phone held sideways, by keyboard, and with card images blocked.
+- Must work on a phone held upright, by keyboard, and with card images blocked.
 - Done when a person can play from starter deck to beating The Curator with progress saved.
 
 **B. CPU player** (bot.js)

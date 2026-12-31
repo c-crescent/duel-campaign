@@ -1,6 +1,7 @@
 # Changelog
 
 ## Not yet released
+- Phones are now played upright instead of sideways. The duel board fills the screen with bigger cards, the turn control is along the bottom under your hand, the menu buttons are at the bottom, and every screen is laid out for it. A phone on its side asks to be turned.
 - After pressing **Respond** you always choose the card, even when only one can respond, so there is still a chance to go back.
 - Free Duel offers the decks of all nine bosses, for you or the computer, in place of the random decks.
 - Each checkpoint now has nine opponents before its boss instead of four, 90 in all. Beat all nine to reach the boss. A saved campaign keeps everything it had open, including a boss you had already reached.

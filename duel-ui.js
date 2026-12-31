@@ -144,12 +144,13 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
 
   function showInfo(c) {
     info.classList.toggle("empty", !c);
-    if (!c?.code) { info.replaceChildren(h("div.picture", {}, h("span.blank")), c ? h("p.words.quiet", {}, "Face-down card") : ""); return; }
+    const close = h("button.plain.close", { type: "button", "aria-label": "Close card details", onclick: () => { showInfo(null); placeNear(); } }, "Close");
+    if (!c?.code) { info.replaceChildren(h("div.picture", {}, h("span.blank")), ...(c ? [h("p.words.quiet", {}, "Face-down card"), close] : [])); return; }
     const d = data.cards[c.code], live = c.location === Loc.MZONE;
     info.replaceChildren(h("div.picture", {}, cardPicture(data, { code: c.code })), h("div.words", {}, h("div.title", {}, h("h2", {}, d.name), cardTags(data, d)),
       cardNumbers(d, live ? c : d),
       cardText(d, { tabindex: 0 })),
-      h("button.plain.close", { type: "button", "aria-label": "Close card details", onclick: () => { showInfo(null); placeNear(); } }, "Close"));
+      close);
   }
 
   // `sign` is the name of an icon, or a picture to put above the label.
@@ -246,9 +247,10 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     const q = (el.querySelector(".face, .back") ?? el).getBoundingClientRect(), tall = near.offsetHeight, wide = near.offsetWidth, [controller, location] = near.anchor.split("-").map(Number);
     const over = popup.contains(el) || (location === Loc.HAND ? controller === me : controller !== me), top = over ? q.top - tall - 8 : q.bottom + 8;
     const side = phases.getBoundingClientRect(), y = Math.max(8, Math.min(top, innerHeight - tall - 8)), room = y < side.bottom && y + tall > side.top && q.x < side.left ? side.left + 2 : innerWidth; // never over the phases
-    const open = compact.matches && !info.classList.contains("empty") ? info.getBoundingClientRect().right : 0; // beside open card details, not over them
-    near.style.left = `${Math.max(open + 8, Math.min(q.x + q.width / 2 - wide / 2, room - wide - 8))}px`;
-    near.style.top = `${y}px`;
+    // Beside open card details, or under them where they span the window, never over them.
+    const open = compact.matches && !info.classList.contains("empty") ? info.getBoundingClientRect() : null, across = open && open.width >= innerWidth - 1;
+    near.style.left = `${Math.max((open && !across ? open.right : 0) + 8, Math.min(q.x + q.width / 2 - wide / 2, room - wide - 8))}px`;
+    near.style.top = `${across ? Math.max(y, open.bottom + 8) : y}px`;
   }
 
   function tapCard(key) {

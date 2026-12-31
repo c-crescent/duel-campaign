@@ -2,7 +2,7 @@
 
 A single-player Yu-Gi-Oh! game that runs in your browser. Play the campaign from a starter or structure deck to every one of the 4,515 cards released before YF01, or jump into a single duel against the computer.
 
-**[Play it here](https://c-crescent.github.io/duel-campaign/).** There is nothing to install and no account. It works on a computer, or on a phone held sideways.
+**[Play it here](https://c-crescent.github.io/duel-campaign/).** There is nothing to install and no account. It works on a computer, or on a phone held upright.
 
 [PLAN.md](PLAN.md) has the road map and [CHANGELOG.md](CHANGELOG.md) says what each version contains.
 
@@ -23,7 +23,7 @@ You win when the computer's life points reach 0 or it has to draw from an empty 
 Good to know:
 - **Sound effects** play in duels and when you open packs. Turn them off in the menu or in **Settings**.
 - **Fast duels** in the menu shortens the animations. They're off if your device asks for reduced motion.
-- Choose any card you can see to read it. On a phone its details open at the side; tap anywhere else to close them. Choose a Graveyard to look through it.
+- Choose any card you can see to read it. On a phone its details drop from the top; tap anywhere else to close them. Choose a Graveyard to look through it.
 - **Menu** holds the duel log, faster duels, a setting to be asked at every chance to respond, one to take your choices without **Confirm** or a second button, and **Give up**.
 - **Number keys** answer in a duel. Each choice shows its number: what a chosen card can do, the answers to a question, or the cards laid out in one. **0** is the tenth. **Q** moves to the Battle Phase, **W** to Main Phase 2 and **E** ends the turn.
 - **Right click** is part of the game. In Deck Construction it adds a card from the storage (to the Side Deck while that tab is open) or takes one out of the deck; between the games of a match it moves a card to or from the Side Deck; in a duel it backs out of what you have chosen, and then of a response, as Escape does; with nothing chosen it answers **Don't respond**, or skips ahead through what is playing until the game next needs you.
