@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- More sounds: buttons and menus, building your deck, buying with DP, Tributes, discards, returned cards, battle position changes, chains, negated effects, revealed cards, being asked to respond, and a short tune when a duel ends.
 - The 30 Duel Monsters opponents are now characters from the show, with Yugi as all three bosses. A single duel against Yugi uses the character's own deck; the best-of-three uses a tournament deck of the time. Saved wins carry over.
 - The 30 GX opponents are now characters from GX, with Jaden as all three bosses, on new decks. A single duel against Jaden uses a Hero deck; the best-of-three uses a tournament deck of the time. Saved wins carry over.
 - The 30 5D's opponents are now characters from 5D's, with Yusei as all three bosses. A single duel against Yusei uses a Synchro deck; the best-of-three uses the tournament deck of the old boss. Saved wins carry over.

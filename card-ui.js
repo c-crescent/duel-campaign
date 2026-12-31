@@ -263,8 +263,9 @@ export const lookButton = (name, look) => h("button.look", { type: "button", "ar
 export const deckName = (name, look) => h("div.deck-name", {}, h("h2", {}, name), lookButton(name, look));
 export const button = (label, onclick, cls = "") => h("button.act", { type: "button", class: cls, onclick }, label);
 // Asks before something that can't be taken back. The keyboard starts on the way out.
-export function confirmDialog({ title, text, yes, no = "Cancel", cls = "main", act }) {
-  const back = button(no, () => d.close()), d = dialog(title, h("p", {}, text), h("div.buttons", {}, button(yes, () => { d.close(); act(); }, cls), back));
+export function confirmDialog({ title, text, yes, no = "Cancel", cls = "main", sound, act }) {
+  const go = button(yes, () => { d.close(); act(); }, cls), back = button(no, () => d.close()), d = dialog(title, h("p", {}, text), h("div.buttons", {}, go, back));
+  if (sound !== undefined) go.dataset.sound = sound;
   back.focus();
 }
 // What a deck holds, in a sentence: the same wherever a starter deck is chosen.
