@@ -1010,6 +1010,22 @@ test("the right button adds and takes out cards, and the browser's menu stays sh
   assert.deepEqual(errors, []);
 });
 
+test("an open opponent's deck can be looked through before duelling", { timeout: 90000 }, async () => {
+  const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
+  const save = newSave(data, data.starters[0]), boss = data.opponents.find((o) => o.bestOf);
+  for (const o of data.opponents) if (o.tier < boss.tier) save.wins[o.id] = 1;
+  await page.evaluate((s) => localStorage.setItem("ygo-campaign-save", JSON.stringify(s)), save);
+  await press(page, "Campaign", "Duel");
+  assert.equal(await page.locator(".opponent.locked .look").count(), 0);
+  await page.getByRole("button", { name: `See the cards in ${boss.name}'s deck` }).click();
+  const dialog = page.locator("dialog");
+  assert.equal(await dialog.locator("ul.cards li").count(), boss.deck.main.length + boss.deck.extra.length + boss.side.length);
+  assert.ok((await dialog.locator("h3").allInnerTexts()).includes("Side Deck"));
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.deepEqual(errors, []);
+});
+
 test("a mouse reads a card wherever it is drawn, and a ban list can be looked through", { timeout: 90000 }, async () => {
   const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
   const save = newSave(data, data.starters[0]);

@@ -1,7 +1,7 @@
 // The campaign's screens: opponents, shop, collection and deck editor. Their rules are in campaign.js.
 import * as C from "./campaign.js";
 import { deckChoice, deckEditor, deckShelf } from "./deck-ui.js";
-import { NAME, button, cardFace, cardList, cardNumbers, cardTags, cardText, confirmDialog, deckFacts, deckName, dialog, dropdown, h, isMonster, productArt, rightClick, showBanList, tabBar } from "./card-ui.js";
+import { NAME, button, cardFace, cardList, cardNumbers, cardTags, cardText, confirmDialog, deckFacts, deckName, dialog, dropdown, h, isMonster, lookButton, productArt, rightClick, showBanList, tabBar } from "./card-ui.js";
 
 const SAVE_KEY = "ygo-campaign-save", LOST_KEY = "ygo-campaign-save-unreadable";
 
@@ -199,11 +199,19 @@ export function campaign(shell) {
       open && breaks.length ? h("p.warn", {}, `Take out ${breaks.map((b) => `${b.remove} ${data.cards[b.id].name}`).join(", ")} `,
         h("button.plain", { type: "button", "aria-label": `Fix your deck for the ${list.name} ban list`, onclick: () => editor(save.active, list) }, "Fix your deck")) : null];
   }
+  // An opponent's deck as the first duel plays it, with a boss's Side Deck.
+  function showOpponent(o) {
+    const { main, extra } = o.deck, cards = (ids) => ids.map((id) => data.cards[id]);
+    const kinds = [["Monsters", 1], ["Spells", 2], ["Traps", 4]].map(([label, bit]) => [label, cards(main).filter((c) => c.type & bit)]);
+    const piles = [["Extra Deck", cards(extra)], ["Side Deck", cards(o.side ?? [])]].filter(([, pile]) => pile.length);
+    cardList(data, `${o.name}'s deck`, [...kinds, ...piles], undefined, { note: deckFacts(data, o.deck) });
+  }
   function offerDuel(o, problems) {
     const open = C.opponentOpen(data, save, o), wins = save.wins[o.id] ?? 0;
     const banned = C.listBreaks(data, C.listOf(data, o), C.activeDeck(save)).length > 0;
     return h("li.opponent", { class: [!open && "locked", wins && "won", o.bestOf && "boss"].filter(Boolean).join(" "), "data-opponent": o.id },
-      h("h3", {}, open ? o.name : "Locked"),
+      // The glass floats beside the name, so a long name wraps round it.
+      h("div.who", {}, open ? lookButton(`${o.name}'s deck`, () => showOpponent(o)) : null, h("h3", {}, open ? o.name : "Locked")),
       o.bestOf ? h("p.match", {}, open ? `Boss. Best of ${o.bestOf}: +${dpText(C.MATCH_BONUS * o.repeat)}` : "Boss") : null,
       open ? [h("p.place", {}, o.place), h("p.line", {}, `“${o.line}”`),
         h("p.pay", {}, wins ? `✓ Beaten. ${dpText(o.repeat)}` : `First win ${dpText(o.first)}`),
