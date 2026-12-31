@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { SelectBattleCMDAction as Battle, SelectIdleCMDAction as Idle } from "ocgcore-wasm";
 import { Loc, M, Pos, createDuel, createSimulator, declarable, isFaceDown, loadRecord, replayDuel, rng, rulesFor, runDuel, saveRecord, simulation, TAKE_BACK } from "./engine.js";
-import { findSum, makeBot, worthIt } from "./bot.js";
+import { findSum, makeBot, negated, safeFromAttacks, worthIt } from "./bot.js";
 import * as C from "./campaign.js";
 const data = JSON.parse(readFileSync("data.json", "utf8"));
 const id = (name) => Object.values(data.cards).find((c) => c.name === name).id;
@@ -390,6 +390,61 @@ test("the CPU uses Megamorph, Toon World and Rituals only when they help", async
   assert.equal(await plays("White Dragon Ritual", { hand: ["Paladin of White Dragon"], mine: [mon("Blue-Eyes White Dragon")] }), false);
   assert.equal(await plays("White Dragon Ritual", { hand: ["Paladin of White Dragon"], mine: [ox] }), true);
   assert.equal(await plays("Dragon Treasure", { mine: [ox] }), false);
+});
+
+// The CPU is player 1, with a Set trap or two; player 0 moves as `act` says and otherwise passes.
+async function against(setup, act = () => null, rules = "MODE_GOAT") {
+  const at = ([team, name, location, position = Pos.FACEDOWN_DEFENSE], i) => ({ team, code: id(name), location, sequence: location === Loc.GRAVE ? 0 : setup.slice(0, i).filter((x) => x[0] === team && x[2] === location).length, position });
+  const bot = bots(1)[1], used = [];
+  let last = null;
+  const ask = [async (m, ctx) => {
+    last = ctx.view;
+    const mine = act(m, ctx.view);
+    if (mine) return mine;
+    if (m.type === M.SELECT_IDLECMD) return { type: 1, action: m.to_ep ? Idle.TO_EP : Idle.TO_BP, index: null };
+    if (m.type === M.SELECT_CHAIN) return { type: 8, index: m.forced ? 0 : null };
+    return bot(m, ctx);
+  }, async (m, ctx) => {
+    const a = await bot(m, ctx);
+    if (m.type === M.SELECT_CHAIN && a.index !== null) used.push(data.cards[m.selects[a.index].code].name);
+    return a;
+  }];
+  const r = await (await createDuel({ data, decks: [forty("Mystical Elf"), forty("Mystical Elf")], setup: setup.map(at), rules, ask, seed: 1, limits: { turns: 1, stepsPerTurn: 300 } })).run();
+  assert.deepEqual(r.problems, []);
+  return { used, lp: r.lp, view: last };
+}
+
+test("the CPU doesn't use a card that would be negated", async () => {
+  // Trap Hole answers the Normal Summon of Battle Ox, unless a card negates it.
+  const summon = () => { let done = false; return (m) => (m.type === M.SELECT_IDLECMD && !done && m.summons.length ? (done = true, idle(Idle.SELECT_SUMMON)) : null); };
+  const board = [[0, "Battle Ox", Loc.HAND], [1, "Trap Hole", Loc.SZONE]];
+  assert.deepEqual((await against(board, summon())).used, ["Trap Hole"]);
+  assert.deepEqual((await against([...board, [0, "Royal Decree", Loc.SZONE, Pos.FACEUP_ATTACK]], summon())).used, []);
+  // A Set Royal Decree does nothing yet.
+  assert.deepEqual((await against([...board, [0, "Royal Decree", Loc.SZONE]], summon())).used, ["Trap Hole"]);
+});
+
+test("the CPU knows a Trap Stun still holds after it has left", async () => {
+  let step = 0;
+  const act = (m) => {
+    if (m.type === M.SELECT_IDLECMD && step === 0 && m.activates.length) { step = 1; return idle(Idle.SELECT_ACTIVATE); }
+    if (m.type === M.SELECT_IDLECMD && step === 1 && m.summons.length) { step = 2; return idle(Idle.SELECT_SUMMON); }
+    return null;
+  };
+  const r = await against([[0, "Trap Stun", Loc.SZONE], [0, "Battle Ox", Loc.HAND], [1, "Trap Hole", Loc.SZONE]], act, "MODE_MR1");
+  assert.equal(step, 2);
+  assert.deepEqual(r.used, []);
+  assert.deepEqual(r.view.resolved, [{ code: id("Trap Stun"), player: 0 }]);
+});
+
+test("the CPU doesn't attack into Waboku, or use an effect Skill Drain negates", () => {
+  const v = { player: 0, me: { monsters: [{ code: id("Battle Ox"), disabled: true }], spells: [] }, opp: { monsters: [], spells: [] }, resolved: [] };
+  const effect = (name) => negated(data, { code: id(name), location: Loc.MZONE, sequence: 0 }, v);
+  assert.equal(effect("Breaker the Magical Warrior"), true);
+  assert.equal(effect("Exiled Force"), false, "it has left the field by the time its effect happens");
+  assert.equal(safeFromAttacks(data, v), false);
+  assert.equal(safeFromAttacks(data, { ...v, resolved: [{ code: id("Waboku"), player: 1 }] }), true);
+  assert.equal(safeFromAttacks(data, { ...v, resolved: [{ code: id("Waboku"), player: 0 }] }), false);
 });
 
 test("a broken card script is reported", async () => {

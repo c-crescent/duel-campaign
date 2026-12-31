@@ -3,7 +3,7 @@
 // Their hidden cards are stood in for by cards that do nothing, and its own deck is in no particular order.
 import { OcgResponseType as R, SelectBattleCMDAction as Battle, SelectIdleCMDAction as Idle } from "ocgcore-wasm";
 import { Loc, M, Pos, createSimulator, isFaceDown, simulation } from "./engine.js";
-import { makeBot, turnLimit, worthIt } from "./bot.js";
+import { makeBot, negated, turnLimit, worthIt } from "./bot.js";
 
 const EQUIP = 0x40000;
 const LOOK = { nodes: 70, width: 6, depth: 6, questions: 80 }; // trial duels per decision, lines kept at each step, moves in a line
@@ -176,7 +176,7 @@ export function makePlanner(data, onError) {
       if (at) { at.fought = true; return command(Idle.TO_EP); } // back from the Battle Phase
       // Moves already spent in the real turn stay spent.
       const open = { ...m, summons: summoned ? [] : m.summons, monster_sets: summoned ? [] : m.monster_sets,
-        activates: m.activates.filter((c) => (used[c.code] ?? 0) < turnLimit(data.cards[c.code]) && worthIt(data, c.code, ctx.view, used)) };
+        activates: m.activates.filter((c) => (used[c.code] ?? 0) < turnLimit(data.cards[c.code]) && !negated(data, c, ctx.view) && worthIt(data, c.code, ctx.view, used)) };
       let chosen = null;
       if (step < path.length) {
         chosen = find(m, path[step++]);
@@ -211,7 +211,7 @@ export function makePlanner(data, onError) {
 
   async function search(simulator, m, v, { used }) {
     const root = moves(m).filter((x) => !(summoned && (x.action === Idle.SELECT_SUMMON || x.action === Idle.SELECT_MONSTER_SET))
-      && !(x.action === Idle.SELECT_ACTIVATE && ((used[x.code] ?? 0) >= turnLimit(data.cards[x.code]) || !worthIt(data, x.code, v, used))));
+      && !(x.action === Idle.SELECT_ACTIVATE && ((used[x.code] ?? 0) >= turnLimit(data.cards[x.code]) || negated(data, m.activates[x.index], v) || !worthIt(data, x.code, v, used))));
     // Nothing to put together: the usual choice is enough.
     if (!root.length || (root.length === 1 && !m.special_summons.length && !m.activates.length)) return null;
     dummy ??= standIns(data);
