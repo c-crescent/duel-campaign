@@ -1,13 +1,7 @@
 # Changelog
 
-## Not yet released
-- Rise of the Dragon Lords and The Dark Emperor show a photo of their box.
-- The special packs hold only cards that no other pack or deck sells.
-- 32 more packs in the shop, each on the shelves from the booster released before it: 13 Duelist Packs, Hidden Arsenal 1–4, Premium Pack 1 and 2, and the reprint sets (Dark Beginning 1 and 2, Dark Revelation 1–4, Dark Legends, Retro Pack 1 and 2, Gold Series 1–4). Each has its real number of cards and rarities, and its own price. A card that was reprinted at a lower rarity is easier to pull, and costs less on its own in the Collection.
-- The shop sells the six starter decks of GX and 5D's: Starter Deck 2006, Jaden Yuki, Syrus Truesdale, 5D's, 5D's 2009 and Duelist Toolbox. Each is sold once you have beaten the boss of the year before it came out, for 400 DP.
-
 ## 0.4 (31 December 2026)
-A longer campaign, a computer that plays better, and phones held upright: 90 opponents with a boss at each checkpoint, structure decks, ban lists, several decks and sound.
+A longer campaign, a computer that plays better, and phones held upright: 90 opponents with a boss at each checkpoint, starter and structure decks, 32 more packs, ban lists, several decks and sound.
 
 ### Campaign
 - 90 opponents instead of forty: each of the three chapters has three checkpoints of nine opponents and a boss, who plays a tournament deck of the time. Beat all nine to reach the boss. Each checkpoint has its own rows, with the boss last. A saved campaign keeps what it had open.
@@ -20,11 +14,15 @@ A longer campaign, a computer that plays better, and phones held upright: 90 opp
 
 ### Shop and decks
 - The shop sells the 19 structure decks released before YF01, in a tab of their own. A deck is sold once you have beaten the boss of the checkpoint that stands for the year before it came out, for 800 DP, and you can look through it first.
+- The shop sells the six starter decks of GX and 5D's: Starter Deck 2006, Jaden Yuki, Syrus Truesdale, 5D's, 5D's 2009 and Duelist Toolbox. Each is sold once you have beaten the boss of the year before it came out, for 400 DP.
+- 32 more packs in the shop, each on the shelves from the booster released before it: 13 Duelist Packs, Hidden Arsenal 1–4, Premium Pack 1 and 2, and the reprint sets (Dark Beginning 1 and 2, Dark Revelation 1–4, Dark Legends, Retro Pack 1 and 2, Gold Series 1–4). Each has its real number of cards and rarities, and its own price. A card that was reprinted at a lower rarity is easier to pull, and costs less on its own in the Collection.
+- The special packs hold only cards that no other pack or deck sells.
 - Starter decks cost 400 DP in the shop instead of 800.
 - In the shop, a magnifying glass beside every pack and deck lists its cards, including packs that are still locked. Booster cards are grouped by rarity, and each card shows how many you have, dimmed if none.
 - You keep three copies of a card. Each one past that is turned into DP as soon as you get it, at the price spare cards sold for, and the game says which. A saved campaign with extra copies has them turned the first time it is opened. The button that sold spare cards is gone.
 - The photos of packs and starter decks are sharper, and more of their white borders are cut off.
 - Starter and structure deck boxes are cut out along their edges, so the white background of their photos no longer shows.
+- Rise of the Dragon Lords and The Dark Emperor show a photo of their box.
 - You can keep up to 20 named decks. **Deck Construction** opens a list of them, where you add, copy, rename and delete decks, give each a ban list, and pick the one you duel with. A saved deck becomes "Deck 1".
 - In Deck Construction you can rename a deck by clicking its name, in the list of decks or above the deck you are editing.
 - In Deck Construction you can drag cards: from the storage into the Main or Side Deck, between them by dropping on the other tab, and back to the storage. On a touch screen, rest a finger on a card to pick it up.
