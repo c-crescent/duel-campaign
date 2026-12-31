@@ -217,19 +217,22 @@ export function buyCard(data, s, id) {
   s.dp -= TIERS[tier].buy; s.owned[id] = (s.owned[id] ?? 0) + 1;
   return true;
 }
-export const spare = (data, s, id) => Math.max(0, (s.owned[id] ?? 0) - Math.max(data.cards[id].limit, ...s.decks.map((deck) => inDeck(s, id, deck))));
 // Copies of a card anywhere in a deck. The Side Deck sits out of duels, but its cards count towards the limit.
 export const inDeck = (s, id, deck = activeDeck(s)) => [...deck.main, ...deck.extra, ...(deck.side ?? [])].filter((x) => x === id).length;
-export function sellSpares(data, s, dryRun = false) {
-  let count = 0, dp = 0;
+// Three copies of a card is as many as a player keeps: each one past that is turned into DP, at its rarity's price.
+// The screens call this wherever cards arrive, and on a save from before it was so. Returns what was turned.
+export const KEEP = 3;
+export function convertExtras(data, s) {
+  const out = { count: 0, dp: 0, cards: [] };
   for (const id of Object.keys(s.owned).map(Number)) {
-    const n = spare(data, s, id);
-    if (!n) continue;
-    count += n; dp += n * TIERS[cardTier(data, s, id) ?? "common"].sell;
-    if (!dryRun) s.owned[id] -= n;
+    const copies = s.owned[id] - KEEP;
+    if (!(copies > 0)) continue;
+    s.owned[id] = KEEP;
+    out.cards.push({ id, copies });
+    out.count += copies; out.dp += copies * TIERS[cardTier(data, s, id) ?? "common"].sell;
   }
-  if (!dryRun) s.dp += dp;
-  return { count, dp };
+  s.dp += out.dp;
+  return out;
 }
 
 // ---- Ban lists: a duel follows the list of the opponent's checkpoint, on both sides --------------

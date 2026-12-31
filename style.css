@@ -281,8 +281,11 @@ ul.decks { display: flex; flex-direction: column; gap: 8px; container-type: inli
 .read-card h3 { font: 700 17px/1.2 var(--display); }
 .read-card .buttons { order: 1; } .read-card .text { order: 2; flex: 1; min-height: 3em; overflow: auto; }
 .pulls { display: grid; grid-template: "title title" auto "cards read" minmax(0, 1fr) "buttons read" auto / minmax(0, 1fr) clamp(150px, 30%, 300px); gap: 10px; }
-.pulls h2 { grid-area: title; } .pulls .cards { grid-area: cards; } .pulls .buttons { grid-area: buttons; } .pulls .read-card { grid-area: read; }
+.pulls header { grid-area: title; min-width: 0; } .pulls .cards { grid-area: cards; } .pulls .buttons { grid-area: buttons; } .pulls .read-card { grid-area: read; }
 .pulls .read-card:empty { display: block; background: none; }
+/* What was turned into DP: a few lines, and it scrolls when there is more. */
+.converted { max-height: 4.5em; overflow: auto; overscroll-behavior: contain; line-height: 1.5; }
+dialog .converted { max-height: 40dvh; }
 
 /* Results */
 .result, .over { display: flex; flex-direction: column; }

@@ -498,16 +498,30 @@ test("later rarities and sets without every rarity work", () => {
   assert.throws(() => C.openPack({ ...data, sets: { ...data.sets, X: set.slice(0, 3) } }, rich(), { set: "X", after: 0 }, r), /too few commons/);
 });
 
-test("selling spares keeps the deck and up to the limit of each card", () => {
+test("each copy of a card past the third is turned into DP, once", () => {
   const s = rich(), r = rng(2);
   for (let i = 0; i < 200; i++) C.openPack(data, s, data.packs[0], r);
-  const quote = C.sellSpares(data, s, true), before = structuredClone(s), sold = C.sellSpares(data, s);
-  assert.deepEqual(sold, quote);
-  assert.ok(sold.count > 0);
-  assert.equal(s.dp, before.dp + sold.dp);
-  assert.equal(total(s), total(before) - sold.count);
+  const before = structuredClone(s), turned = C.convertExtras(data, s);
+  assert.ok(turned.count > 0);
+  assert.equal(turned.count, turned.cards.reduce((n, c) => n + c.copies, 0));
+  assert.equal(s.dp, before.dp + turned.dp);
+  assert.equal(total(s), total(before) - turned.count);
   assert.deepEqual(C.deckProblems(data, s), []);
-  for (const [c, n] of Object.entries(before.owned)) assert.equal(s.owned[c], Math.min(n, Math.max(data.cards[c].limit, C.inDeck(s, +c))));
+  for (const [c, n] of Object.entries(before.owned)) assert.equal(s.owned[c], Math.min(n, 3));
+  const after = structuredClone(s);
+  assert.deepEqual(C.convertExtras(data, s), { count: 0, dp: 0, cards: [] });
+  assert.deepEqual(s, after);
+});
+
+test("extra copies pay by rarity, and the decks keep their three", () => {
+  const s = C.newSave(data, data.starters[0]), [id] = C.activeDeck(s).main, price = C.TIERS[C.cardTier(data, s, id)].sell, dp = s.dp;
+  C.addDeck(s, 0);
+  for (const deck of s.decks) deck.main = [...deck.main.filter((x) => x !== id), id, id, id];
+  s.owned[id] = 5;
+  assert.deepEqual(C.convertExtras(data, s), { count: 2, dp: 2 * price, cards: [{ id, copies: 2 }] });
+  assert.equal(s.owned[id], 3);
+  assert.equal(s.dp, dp + 2 * price);
+  for (const deck of s.decks) assert.equal(C.inDeck(s, id, deck), 3);
 });
 
 test("the collection counts what the campaign sells", () => {
@@ -758,17 +772,6 @@ test("decks are added, copied, renamed and deleted, and one always duels", () =>
   while (C.addDeck(s) !== null);
   assert.equal(s.decks.length, C.DECKS_MAX);
   assert.deepEqual(C.parseSave(data, JSON.stringify(s)), s);
-});
-
-test("decks share the collection, and selling spares keeps what any of them holds", () => {
-  const s = C.newSave(data, data.starters[0]), [id] = C.activeDeck(s).main;
-  C.addDeck(s, 0);
-  assert.equal(C.storage(data, s, C.NO_FILTERS, s.decks[1]).length, 0);
-  assert.equal(C.storage(data, s, C.NO_FILTERS, C.activeDeck(s)).length, 0);
-  s.owned[id] = 5;
-  s.decks[1].main.push(id, id, id);
-  C.sellSpares(data, s);
-  assert.equal(s.owned[id], Math.max(data.cards[id].limit, C.inDeck(s, id, s.decks[1])));
 });
 
 test("a deck is built to its own ban list, or to the next opponent's", () => {

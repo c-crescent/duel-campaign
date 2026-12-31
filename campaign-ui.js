@@ -22,6 +22,22 @@ export function campaign(shell) {
       try { localStorage.setItem(LOST_KEY, text); } catch { stored = false; }
     }
   };
+  // Turns copies past the third into DP and keeps the result at once, so it happens only once.
+  const convert = () => {
+    const turned = C.convertExtras(data, save);
+    if (turned.count) remember();
+    return turned;
+  };
+  // Says what was turned, in words.
+  const convertedText = ({ count, dp, cards }) => `You keep ${C.KEEP} copies of a card. ${count === 1 ? "1 extra copy was" : `${count.toLocaleString("en")} extra copies were`} turned into ${dpText(dp)}: ${
+    cards.map(({ id, copies }) => `${data.cards[id].name}${copies > 1 ? ` ×${copies}` : ""}`).join(", ")}.`;
+  // In a dialog, where no screen of new cards is there to say it on.
+  function announce(turned) {
+    if (!turned.count) return;
+    const ok = button("OK", () => d.close(), "main");
+    const d = dialog("Extra copies turned into DP", h("p.converted", { tabindex: 0 }, convertedText(turned)), h("div.buttons", {}, ok));
+    ok.focus();
+  }
 
   const nameOfStarter = (set) => set.replace("Starter Deck: ", "");
   const dpText = (n) => `${n.toLocaleString("en")} DP`;
@@ -308,14 +324,14 @@ export function campaign(shell) {
       h("form.quantity", { novalidate: true, onsubmit: (e) => {
         e.preventDefault();
         const got = ok() ? C.buyPacks(data, save, pack, count.valueAsNumber, Math.random) : null;
-        if (got) { remember(); d.close(); shell.packSound(); shop(got, pack, count.valueAsNumber); }
+        if (got) { const turned = convert(); remember(); d.close(); shell.packSound(); shop(got, pack, count.valueAsNumber, turned); }
       } }, h("label", { for: "quantity" }, "How many packs?"), count, h("div.buttons", {}, pay, button("Cancel", () => d.close()))));
     price();
     count.select();
   }
   // Rarest first, then the cards that are new.
   const best = (a, b) => Object.keys(C.TIERS).indexOf(b.tier) - Object.keys(C.TIERS).indexOf(a.tier) || b.isNew - a.isNew || order(a.id, b.id);
-  function shop(pulls = null, opened = null, packs = 0) {
+  function shop(pulls = null, opened = null, packs = 0, turned = null) {
     const box = h("section.read-card", { "aria-live": "polite" });
     const offer = (art, name, about, label, enabled, act, count = "") => h("li", {}, art, name, h("p", {}, about), h("p", { class: "count-of", title: "Cards you have" }, count),
       h("div.buttons", {}, h("button.act.main", { type: "button", disabled: !enabled, onclick: act }, label)));
@@ -323,7 +339,7 @@ export function campaign(shell) {
     const buyDeck = (name, cards, price, pay) => confirmDialog({ title: `Buy the ${name} deck?`, text: `All ${cards} cards for ${dpText(price)}. You have ${dpText(save.dp)}.`,
       yes: `Buy for ${dpText(price)}`, act: () => {
         const at = root.querySelector(".shelves").scrollTop;
-        if (pay()) { remember(); shop(); root.querySelector(".shelves").scrollTop = at; }
+        if (pay()) { const got = convert(); remember(); shop(); root.querySelector(".shelves").scrollTop = at; announce(got); }
       } });
     const boosters = (era) => data.packs.filter((pack) => pack.era === era).map((pack) => {
       const unlocked = C.packOpen(data, save, pack), { have, total } = C.progress(data, save, pack.set);
@@ -354,7 +370,8 @@ export function campaign(shell) {
       shelf ? h("ul.list.offers.shelves", { "data-list": `shop-${tab}` }, shelf) : h("p.quiet", {}, `Beat ${before(era).at(-1).name} to open these packs.`)];
     // The cards from a pack take the place of the shelves until they are put away.
     page("shop", "Shop",
-      pulls ? h("section.pulls", { "aria-label": "Cards from your pack" }, h("h2", {}, `From ${packs > 1 ? `${packs} packs of ` : ""}${opened.set}`),
+      pulls ? h("section.pulls", { "aria-label": "Cards from your pack" }, h("header", {}, h("h2", {}, `From ${packs > 1 ? `${packs} packs of ` : ""}${opened.set}`),
+          turned?.count ? h("p.converted", { role: "status", tabindex: 0 }, convertedText(turned)) : null),
         h("ul.cards.list", { "data-list": "pulls" }, [...pulls].sort(best).map((p) => pulled(p, () => read(box, p.id)))),
         h("div.buttons", {}, h("button.act.main", { type: "button", id: "again", disabled: !C.packsAffordable(data, save, opened), onclick: () => buy(opened) }, "Buy more"), button("Done", () => shop())),
         box) : null,
@@ -374,7 +391,7 @@ export function campaign(shell) {
   };
   const shelf = (set) => (extraShelves.has(set) ? C.extrasOf(data, extraShelves.get(set)) : data.sets[set].map((c) => c.id));
   function collection(set = data.packs[0].set, chosen = null) {
-    const { have, total } = C.progress(data, save), here = { have: shelf(set).filter((id) => save.owned[id]).length, total: shelf(set).length }, sale = C.sellSpares(data, save, true);
+    const { have, total } = C.progress(data, save), here = { have: shelf(set).filter((id) => save.owned[id]).length, total: shelf(set).length };
     const box = h("section.read-card", { "aria-live": "polite" }), ids = shelf(set).sort(order);
     const show = (id) => {
       const tier = C.cardTier(data, save, id), owned = save.owned[id] ?? 0, limit = data.cards[id].limit;
@@ -385,8 +402,7 @@ export function campaign(shell) {
     page("collection", "Collection",
       h("p.lead", {}, `${have.toLocaleString("en")} of ${total.toLocaleString("en")} cards. ${here.have} of ${here.total} in this set.`),
       h("div.filters", {},
-        dropdown({ id: "set", label: "Set", value: set, options: shelves(), onpick: (s) => { collection(s); document.getElementById("set").focus({ preventScroll: true }); } }),
-        h("button.act", { type: "button", disabled: !sale.count, onclick: () => { C.sellSpares(data, save); remember(); collection(set); } }, sale.count ? `Sell ${sale.count} spare cards for ${dpText(sale.dp)}` : "No spare cards")),
+        dropdown({ id: "set", label: "Set", value: set, options: shelves(), onpick: (s) => { collection(s); document.getElementById("set").focus({ preventScroll: true }); } })),
       h("div.browse", {}, box,
         h("ul.cards.list", { "data-list": `set-${set}` }, ids.map((id) => tile(id, save.owned[id] || null, () => show(id), save.owned[id] ? "" : "missing")))));
     show(chosen ?? ids[0]); // a card is always on show, as in deck construction
@@ -402,14 +418,14 @@ export function campaign(shell) {
   function importSave(then) {
     const note = h("p.quiet", { "aria-live": "polite" }, "Loading a file replaces the progress kept in this browser.");
     const pick = h("input", { type: "file", accept: ".json,application/json", "aria-label": "Save file", onchange: async (e) => {
-      try { save = C.parseSave(data, await e.target.files[0].text()); remember(); d.close(); then(); }
+      try { save = C.parseSave(data, await e.target.files[0].text()); const turned = convert(); remember(); d.close(); then(); announce(turned); }
       catch (error) { note.textContent = error instanceof SyntaxError ? "That file isn't a save from this game." : error.message; }
     } });
     const d = dialog("Load a save file", note, pick, h("div.buttons", {}, button("Close", () => d.close(), "main")));
   }
   // What the settings panel offers for the saved campaign. `redraw` shows the panel again after a change.
   function saveControls(redraw) {
-    if (!save) load();
+    if (!save) open();
     const erase = () => { save = null; try { localStorage.removeItem(SAVE_KEY); } catch { /* nothing to remove */ } redraw(); };
     const keep = button("Download", () => download(JSON.stringify(save))), over = button("Start over", () =>
       confirmDialog({ title: "Erase this campaign?", text: "Your cards, DP and wins are deleted from this browser.", yes: "Erase", no: "Keep it", cls: "danger", act: erase }));
@@ -422,5 +438,11 @@ export function campaign(shell) {
       h("div.erase", {}, over)].filter(Boolean);
   }
 
-  return { enter: () => { if (!save) load(); if (save) menu(); else newGame(); }, saveControls };
+  // Reads the kept save. One from before extra copies were turned into DP has them turned now.
+  function open() {
+    load();
+    if (save) announce(convert());
+  }
+
+  return { enter: () => { if (!save) open(); if (save) menu(); else newGame(); }, saveControls };
 }
