@@ -367,6 +367,10 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     await press(page, "Look at the board");
     assert.equal(await box.count(), 0);
     assert.equal(await page.locator(".prompt p").innerText(), asked, "the question is still there to read");
+    // However long the question is, the line it moves to takes no room, so the board stays as it was.
+    await page.locator(".prompt p").evaluate((p) => { p.textContent = p.textContent.repeat(3); });
+    assert.deepEqual(await page.locator(".board").boundingBox(), board);
+    await page.locator(".prompt p").evaluate((p, text) => { p.textContent = text; }, asked);
     // Nothing is written or pressed under the hand, but for the turn control on a phone.
     const below = () => page.evaluate(() => { const foot = document.querySelector(".hand").getBoundingClientRect().bottom;
       return [...document.querySelectorAll(".table p, .table button, .prompt, .ask .box")].filter((e) => !e.matches(".unseen") && !(innerWidth < 600 && e.closest(".phases")) && e.getBoundingClientRect().top >= foot).map((e) => e.textContent); });
