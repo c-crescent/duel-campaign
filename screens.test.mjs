@@ -207,7 +207,7 @@ test("an attacking card keeps its own size and face, whatever it goes for", { ti
   assert.deepEqual(actors, Array(4).fill(["60px", "face"]));
 });
 
-for (const [era, boss, rival] of [["Duel Monsters", "Duelist Kingdom Yugi", "Pharaoh Yugi"], ["GX", "Freshman Jaden", "Neo-Spacian Jaden"], ["5D's", "Fortune Cup Yusei", "Grand Prix Yusei"]].map(([, ...names], i) => [i, ...names]))
+for (const [era, boss, rival] of [["Duel Monsters", "Yugi (Duelist Kingdom)", "Yugi (Pharaoh)"], ["GX", "Jaden (Freshman)", "Jaden (Neo-Spacian)"], ["5D's", "Yusei (Fortune Cup)", "Yusei (Grand Prix)"]].map(([, ...names], i) => [i, ...names]))
   test(`a whole duel with the decks of ${boss} and ${rival}, and its record replays to the same result`, { timeout: 90000 }, async () => {
     const { page, errors } = await open(era === 1 ? { viewport: { width: 390, height: 750 }, hasTouch: true, isMobile: true } : { viewport: { width: 1280, height: 800 } });
     await press(page, "Free Duel", "Boss Decks");
@@ -569,7 +569,11 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     assert.deepEqual(await overflowing(page), [], "the opponents");
     // Each era has a tab, which stays put above its list.
     await page.getByRole("tab", { name: "GX" }).click();
-    assert.match(await page.locator(".panel").innerText(), /more opponents\. Beat/);
+    assert.match(await page.locator(".panel").innerText(), /Beat .+ to duel these \d+ opponents\./);
+    const later = data.opponents.filter((o) => o.era === 2);
+    assert.equal(await page.locator("[data-opponent].locked").count(), later.length); // shown, though none will duel yet
+    assert.equal(await page.locator("[data-opponent] h3").first().textContent(), later[0].name);
+    assert.equal(await page.locator("[data-opponent] .act").count(), 0);
     await page.getByRole("tab", { name: "Duel Monsters" }).click();
     const tabAt = async () => (await page.getByRole("tab", { name: "Duel Monsters" }).boundingBox()).y, place = await tabAt();
     await page.locator("[data-opponent]").last().scrollIntoViewIfNeeded();
@@ -923,11 +927,11 @@ test("a campaign can start with a structure deck", { timeout: 60000 }, async () 
   }
 });
 
-// A campaign with everyone before Graduating Jaden beaten, and a Side Deck.
+// A campaign with everyone before Jaden (Graduating) beaten, and a Side Deck.
 function beforeGraduatingJaden() {
   const save = newSave(data, data.starters[0]), boss = data.opponents.find((o) => o.id === "headmaster");
   for (const o of data.opponents) if (o.tier < boss.tier) save.wins[o.id] = 1;
-  // The starter's cards that Graduating Jaden's ban list forbids come out, or there is no duel.
+  // The starter's cards that Jaden (Graduating)'s ban list forbids come out, or there is no duel.
   const deck = activeDeck(save), banned = new Set(listBreaks(data, listOf(data, boss), deck).map((b) => b.id));
   deck.main = deck.main.filter((id) => !banned.has(id));
   const side = deck.main.slice(0, 2); // two of the deck's own cards, with spare copies to side in
@@ -940,7 +944,7 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     const { page, errors } = await open(options);
     await page.evaluate((save) => localStorage.setItem("ygo-campaign-save", JSON.stringify(save)), beforeGraduatingJaden());
     await press(page, "Campaign", "Duel");
-    await page.getByRole("button", { name: "Best of 3 against Graduating Jaden" }).click();
+    await page.getByRole("button", { name: "Best of 3 against Jaden (Graduating)" }).click();
     let games = 0, sided = false;
     while (!await page.locator("main.over").count()) {
       let done = false;
