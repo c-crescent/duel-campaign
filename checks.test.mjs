@@ -616,6 +616,19 @@ test("duel rewards: first win, repeat win, loss", () => {
   assert.deepEqual([s.wins[o.id], s.losses], [2, 1]);
 });
 
+test("a match against a boss pays more than one duel, and one duel is enough to move on", () => {
+  const boss = data.opponents.find((o) => o.bestOf), next = data.opponents[data.opponents.indexOf(boss) + 1];
+  const s = C.newSave(data, data.starters[0]), bonus = C.MATCH_BONUS * boss.repeat;
+  for (const o of data.opponents.slice(0, data.opponents.indexOf(boss))) s.wins[o.id] = 1;
+  assert.equal(C.opponentOpen(data, s, next), false);
+  assert.deepEqual(C.recordDuel(s, boss, true), { first: true, dp: boss.first });
+  assert.equal(C.opponentOpen(data, s, next), true);
+  assert.deepEqual(C.recordDuel(s, boss, true, true), { first: false, dp: boss.repeat + bonus });
+  delete s.wins[boss.id];
+  assert.deepEqual(C.recordDuel(s, boss, true, true), { first: true, dp: boss.first + bonus });
+  assert.deepEqual(C.recordDuel(s, boss, false, true), { first: false, dp: C.LOSS_DP });
+});
+
 test("a save survives a round trip, and damaged ones are refused", () => {
   const s = rich();
   assert.deepEqual(C.parseSave(data, JSON.stringify(s)), s);

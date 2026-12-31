@@ -1,5 +1,5 @@
 // Plays whole duels on the built page by clicking what a player could click. Needs Chrome, or CHROME_PATH.
-import { test, before, after } from "node:test";
+import { test as nodeTest, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -15,6 +15,12 @@ const local = process.env.CHROME_PATH ?? (existsSync("/opt/pw-browsers/chromium"
 let browser;
 before(async () => { browser = await chromium.launch(local ? { executablePath: local } : { channel: "chrome" }); });
 after(() => browser?.close());
+
+// CI splits these over several machines: SHARD=2/3 runs every third test, starting with the second.
+const [part, parts] = (process.env.SHARD ?? "1/1").split("/").map(Number);
+if (!(part >= 1 && part <= parts)) throw new Error(`SHARD must look like 1/3, not ${process.env.SHARD}`);
+let declared = 0;
+const test = (...args) => { if (declared++ % parts === part - 1) nodeTest(...args); };
 
 // Runs in the page: one click, chosen by a seeded generator.
 function click(seed) {
@@ -240,11 +246,11 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     await page.getByRole("button", { name: "Buy", exact: true }).first().click();
     const count = page.getByLabel("How many packs?"), pay = page.locator("dialog .act.main");
     assert.equal(await count.inputValue(), "1");
-    for (const wrong of ["4", "0", "1.5", ""]) { await count.fill(wrong); assert.equal(await pay.isDisabled(), true, `"${wrong}" packs`); }
+    for (const wrong of ["5", "0", "1.5", ""]) { await count.fill(wrong); assert.equal(await pay.isDisabled(), true, `"${wrong}" packs`); }
     await count.fill("3");
     assert.equal(await pay.innerText(), "Buy for 300 DP");
     await count.press("Enter");
-    assert.equal(await page.locator("#dp").innerText(), "0 DP");
+    assert.equal(await page.locator("#dp").innerText(), "100 DP");
     assert.equal(await page.locator("dialog").count(), 0);
     const cards = page.locator(".pulls .cards li"), n = await cards.count();
     const copies = await page.locator(".pulls .copies").allInnerTexts();
@@ -252,7 +258,7 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     assert.equal(await page.locator(".pulls .rarity").count(), n);
     assert.ok(await page.locator(".pulls .sparkle").count() > 0);
     assert.equal(await page.locator(".pulls .note").count(), 0);
-    assert.equal(await page.locator("#again").isDisabled(), true);
+    assert.equal(await page.locator("#again").isDisabled(), false);
     assert.deepEqual(await overflowing(page), []);
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/pulls-${name}.png` });
     assert.deepEqual(errors, []);
@@ -509,7 +515,7 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     for (let i = 1; !over && i < 6000; i++) { over = await ended() > 0; if (!over) { await page.evaluate(click, i * 7919); await page.waitForTimeout(5); } }
     assert.ok(over, "the duel didn't finish");
     const after = await saved(), won = after.wins.pim === 1;
-    assert.equal(after.dp, 300 + (won ? data.opponents.find((o) => o.id === "pim").first : 100));
+    assert.equal(after.dp, 400 + (won ? data.opponents.find((o) => o.id === "pim").first : 100));
     await page.getByRole("button", { name: "Continue" }).click();
 
     await tab("Shop");
@@ -835,7 +841,7 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     const { page, errors } = await open(options);
     await page.evaluate((save) => localStorage.setItem("ygo-campaign-save", JSON.stringify(save)), beforeTheHeadmaster());
     await press(page, "Campaign", "Duel");
-    await page.getByRole("button", { name: "Duel The Headmaster" }).click();
+    await page.getByRole("button", { name: "Best of 3 against The Headmaster" }).click();
     let games = 0, sided = false;
     while (!await page.locator("main.over").count()) {
       let done = false;

@@ -10,7 +10,9 @@
   "scripts": {
     "data": "node build-data.mjs",
     "build": "node build.mjs",
-    "test": "node --test --test-reporter=spec --test-timeout=60000 checks.test.mjs && node test.mjs 200",
+    "test": "npm run test:checks && npm run test:duels",
+    "test:checks": "node --test --test-reporter=spec --test-timeout=60000 checks.test.mjs",
+    "test:duels": "node test.mjs 200",
     "test:screens": "node build.mjs && node --test --test-reporter=spec screens.test.mjs"
   },
   "dependencies": {

@@ -8,7 +8,7 @@ const data = JSON.parse(readFileSync("data.json", "utf8"));
 const all = Object.keys(data.cards).map(Number).filter((id) => !(data.cards[id].type & 0x4000));
 const extras = all.filter((id) => C.isExtra(data, id)), mains = all.filter((id) => !C.isExtra(data, id));
 
-async function play({ starter, opponent, rival, i, era, decks: given }) {
+async function play({ starter, opponent, rival, i, era, decks: given, plan = false }) {
   let decks, seed = i, mySide = 0;
   if (starter) {
     const o = rival ? { deck: C.activeDeck(C.newSave(data, rival)) } : data.opponents.find((x) => x.id === opponent), mine = C.activeDeck(C.newSave(data, starter));
@@ -22,8 +22,6 @@ async function play({ starter, opponent, rival, i, era, decks: given }) {
     decks = [deck(), deck()];
   }
   const rand = rng(seed * 7 + 1), problems = [], played = new Set();
-  // Looking ahead makes a duel several times longer, so only the random duels and one duel against each opponent use it.
-  const plan = !starter || (i === 1 && !rival && starter === data.starters[0]);
   const ask = [0, 1].map(() => makeBot(data, rand, { plan, onPlanError: (e) => problems.push(`looking ahead failed: ${e.message}`) })).map((bot) => (m, ctx) => {
     if (ctx.retries === 1) problems.push(`rejected answer, prompt type ${m.type}`);
     return bot(m, ctx);
