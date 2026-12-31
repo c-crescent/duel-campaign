@@ -1078,7 +1078,8 @@ test("an open opponent's deck can be looked through before duelling", { timeout:
   await press(page, "Campaign", "Duel");
   assert.equal(await page.locator(".opponent.locked .look").count(), 0);
   await page.getByRole("button", { name: `See the cards in ${boss.name}'s deck` }).click();
-  const dialog = page.locator("dialog"), size = (d) => d.main.length + d.extra.length;
+  // Only the open one: a dialog that was just closed stays in the page for a moment.
+  const dialog = page.locator("dialog[open]"), size = (d) => d.main.length + d.extra.length;
   assert.equal(await dialog.locator("ul.cards li").count(), size(boss.deck));
   await dialog.getByRole("button", { name: "Match deck" }).click();
   assert.equal(await dialog.locator("ul.cards li").count(), size(boss.match.deck) + boss.match.side.length);
