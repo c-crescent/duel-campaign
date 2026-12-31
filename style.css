@@ -53,7 +53,10 @@ button { cursor: pointer; touch-action: manipulation; }
 .face .art svg { width: 62%; max-height: 82%; fill: var(--frame); }
 .face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .face.set { filter: brightness(.55); }
-.back { background: radial-gradient(ellipse 34% 40% at center, #1e2126 0 60%, #e08a3c 62% 72%, transparent 74%), linear-gradient(135deg, #8a4524, #5c2a18); border: calc(var(--w) * .06) solid #b3682f; outline: 1px solid #180a13; outline-offset: -1px; }
+/* The real card back, linked from Yugipedia. The drawing and the border colour under it show when it doesn't load. */
+.back { background: url("https://img.yugipedia.com/thumb/e/e5/Back-EN.png/250px-Back-EN.png") center / 100% 100% no-repeat border-box,
+    radial-gradient(ellipse 34% 40% at center, #1e2126 0 60%, #e08a3c 62% 72%, transparent 74%), linear-gradient(135deg, #8a4524, #5c2a18),
+    linear-gradient(#b3682f, #b3682f) border-box; border: calc(var(--w) * .06) solid transparent; outline: 1px solid #180a13; outline-offset: -1px; }
 .card { display: block; position: relative; padding: 0; border: 0; background: none; border-radius: calc(var(--w) * .05); }
 /* Cards you can use get a thin, quiet line; it brightens under the pointer. */
 .card.can::after, .pile.can::after { content: ""; position: absolute; inset: -3px; border: 1.5px solid var(--go); border-radius: 6px; opacity: .5; pointer-events: none; }
