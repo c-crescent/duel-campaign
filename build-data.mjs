@@ -1,5 +1,6 @@
 // Collects everything the game needs into data.json. setup.sh fetches the sources:
 // .sources/ holds scripts (CardScripts), cdb (BabelCDB), lf (LFLists), dist (Distribution).
+import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import initSqlJs from "sql.js";
@@ -150,29 +151,47 @@ const outOpponents = opponents.map((o) => {
   });
   if (![1, 2, 3].includes(o.era) || ![1, 2, 3].includes(o.checkpoint)) throw new Error(`${o.name}: era ${o.era}, checkpoint ${o.checkpoint}, expected 1 to 3`);
   const main = read(o.deck), extra = read(o.extra);
-  // A boss met in a best-of-three match may play a tournament deck of its time: up to 60 cards, and played as recorded,
-  // even where that breaks its checkpoint's ban list. Everyone else follows the list.
-  const list = lists.find((l) => l.era === o.era && l.checkpoint === o.checkpoint);
-  const all = [...main, ...extra, ...(o.bestOf ? read(o.side) : [])];
-  for (const id of new Set(all)) {
-    const n = all.filter((x) => x === id).length, limit = o.bestOf ? 3 : list.limits[id] ?? 3;
-    if (n > limit) broken.push(`${o.name}: ${n} of ${cards[id].name}, the ${list.name} list allows ${limit}`);
-  }
-  if (main.length < 40 || main.length > (o.bestOf ? 60 : 40)) throw new Error(`${o.name}: ${main.length} cards, expected 40`);
-  if (extra.length > 15) throw new Error(`${o.name}: ${extra.length} Extra Deck cards`);
-  if (main.some((id) => cards[id].type & 0x2040) || extra.some((id) => !(cards[id].type & 0x2040))) throw new Error(`${o.name}: a card is in the wrong deck`);
-  // A boss is beaten over a match, and may hold a Side Deck with a swap to make after the first game.
   if (o.bestOf !== undefined && o.bestOf !== 3) throw new Error(`${o.name}: bestOf is ${o.bestOf}, expected 3 or nothing`);
-  if ((o.side || o.swap) && !o.bestOf) throw new Error(`${o.name}: only a match has a Side Deck`);
-  const side = read(o.side), swap = o.swap && { out: read(o.swap.out), in: read(o.swap.in) };
-  if (side.length > 15) throw new Error(`${o.name}: ${side.length} Side Deck cards`);
-  if (swap) {
-    const has = (list, taken) => taken.every((id) => taken.filter((x) => x === id).length <= list.filter((x) => x === id).length);
-    const extras = (list) => list.filter((id) => cards[id].type & 0x2040).length;
-    if (!has([...main, ...extra], swap.out) || !has(side, swap.in)) throw new Error(`${o.name}: the swap takes cards that aren't there`);
-    if (swap.out.length !== swap.in.length || extras(swap.out) !== extras(swap.in)) throw new Error(`${o.name}: the swap isn't one for one`);
+  if ((o.match || o.side || o.swap) && !o.bestOf) throw new Error(`${o.name}: only a boss plays a match`);
+  if (o.match && (o.side || o.swap)) throw new Error(`${o.name}: the Side Deck belongs in the match`);
+  const list = lists.find((l) => l.era === o.era && l.checkpoint === o.checkpoint);
+  // A boss's decks may break its checkpoint's ban list (a tournament deck is played as recorded). Everyone else follows it.
+  const check = (main, extra, side, size) => {
+    const all = [...main, ...extra, ...side];
+    for (const id of new Set(all)) {
+      const n = all.filter((x) => x === id).length, limit = o.bestOf ? 3 : list.limits[id] ?? 3;
+      if (n > limit) broken.push(`${o.name}: ${n} of ${cards[id].name}, the ${list.name} list allows ${limit}`);
+    }
+    if (main.length < 40 || main.length > size) throw new Error(`${o.name}: ${main.length} cards, expected 40`);
+    if (extra.length > 15) throw new Error(`${o.name}: ${extra.length} Extra Deck cards`);
+    if (side.length > 15) throw new Error(`${o.name}: ${side.length} Side Deck cards`);
+    if (main.some((id) => cards[id].type & 0x2040) || extra.some((id) => !(cards[id].type & 0x2040))) throw new Error(`${o.name}: a card is in the wrong deck`);
+  };
+  // The deck of a match: the boss's own, unless `match` gives another. A tournament deck of its time may hold up to 60.
+  let match;
+  if (o.bestOf) {
+    const from = o.match ?? o, side = read(from.side), swap = from.swap && { out: read(from.swap.out), in: read(from.swap.in) };
+    match = { deck: o.match ? { main: read(from.deck), extra: read(from.extra) } : { main, extra }, side, swap };
+    check(match.deck.main, match.deck.extra, side, 60);
+    if (swap) {
+      const has = (list, taken) => taken.every((id) => taken.filter((x) => x === id).length <= list.filter((x) => x === id).length);
+      const extras = (list) => list.filter((id) => cards[id].type & 0x2040).length;
+      if (!has([...match.deck.main, ...match.deck.extra], swap.out) || !has(side, swap.in)) throw new Error(`${o.name}: the swap takes cards that aren't there`);
+      if (swap.out.length !== swap.in.length || extras(swap.out) !== extras(swap.in)) throw new Error(`${o.name}: the swap isn't one for one`);
+    }
   }
-  return { ...o, extra: undefined, side: o.side && side, swap, deck: { main, extra } };
+  if (!o.bestOf || o.match) check(main, extra, [], 40);
+  // The portrait is the art of one card: the one named, or else the strongest monster.
+  const strongest = () => [...main, ...extra].filter((id) => cards[id].type & 1).sort((a, b) => cards[b].atk - cards[a].atk)[0];
+  const face = o.face ? byName.get(o.face) : strongest();
+  if (!cards[face]) throw new Error(`${o.name}: "${o.face}" is not in the game`);
+  // Duel Links portraits are linked from Yugipedia, which files an image under the start of its name's MD5.
+  let portrait;
+  if (o.portrait) {
+    const file = `${o.portrait}-DULI-Portrait.png`, hash = createHash("md5").update(file).digest("hex");
+    portrait = `https://img.yugipedia.com/${hash[0]}/${hash.slice(0, 2)}/${encodeURIComponent(file)}`;
+  }
+  return { ...o, line: undefined, extra: undefined, side: undefined, swap: undefined, face, portrait, match, deck: { main, extra } };
 });
 if (broken.length) throw new Error(`Decks that break their ban list:\n${broken.join("\n")}`);
 for (const f of readdirSync(".sources/scripts")) if (f.endsWith(".lua")) scripts[f] = readFileSync(`.sources/scripts/${f}`, "utf8");

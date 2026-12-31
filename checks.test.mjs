@@ -437,11 +437,12 @@ test("every starter is legal at the start, and every opponent but a boss keeps t
     assert.deepEqual(C.listBreaks(data, first, C.activeDeck(s)), [], starter);
   }
   for (const o of data.opponents) {
-    const owned = {}, deck = { ...o.deck, side: o.side }; for (const c of [...o.deck.main, ...o.deck.extra, ...(o.side ?? [])]) owned[c] = 3;
-    // A boss plays a tournament deck as recorded: the list is not held against it (build-data.mjs holds it to 3 copies).
+    const owned = {}; for (const c of [...o.deck.main, ...o.deck.extra]) owned[c] = 3;
+    assert.ok(data.cards[o.face] && !o.line, o.name);
+    // The list is not held against a boss's decks (build-data.mjs holds them to 3 copies).
     if (o.bestOf) continue;
     assert.deepEqual(C.deckProblems(data, { owned }, o.deck), [], o.name);
-    assert.deepEqual(C.listBreaks(data, C.listOf(data, o), deck), [], o.name);
+    assert.deepEqual(C.listBreaks(data, C.listOf(data, o), o.deck), [], o.name);
   }
 });
 
@@ -776,10 +777,10 @@ test("side decking moves cards to and from the Side Deck, and a boss's swap leav
   assert.deepEqual([out.extra, out.side, C.sideBalance(deck, out)], [[], [id("Dark Hole"), fusion], { main: 0, extra: -1 }]);
   assert.deepEqual(C.moveSide(data, out, "side", fusion).extra, [fusion], "a Fusion Monster goes back to the Extra Deck");
   assert.equal(deck.side.length, 1, "the deck it came from is left alone");
-  for (const o of data.opponents.filter((x) => x.swap)) {
-    const sided = C.swapSide(data, { ...o.deck, side: o.side }, o.swap);
-    assert.deepEqual(C.sideBalance(o.deck, sided), { main: 0, extra: 0 }, o.name);
-    assert.notDeepEqual(sided.main, o.deck.main, o.name);
+  for (const { name, match } of data.opponents.filter((x) => x.match?.swap)) {
+    const sided = C.swapSide(data, { ...match.deck, side: match.side }, match.swap);
+    assert.deepEqual(C.sideBalance(match.deck, sided), { main: 0, extra: 0 }, name);
+    assert.notDeepEqual(sided.main, match.deck.main, name);
   }
   for (const name of ["The Headmaster", "The Night Printer"]) assert.equal(data.opponents.find((o) => o.name === name).bestOf, 3, name);
 });

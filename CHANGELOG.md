@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- The 30 Duel Monsters opponents are now characters from the show, with Yugi as all three bosses. A single duel against Yugi uses the character's own deck; the best-of-three uses a tournament deck of the time. Saved wins carry over.
+- Opponents have portraits in place of their greeting lines.
 - A magnifying glass beside each opponent's name lists the cards in their deck, and a boss's Side Deck.
 - Collection has a search for card names that forgives typing slips. It lists every set a card was printed in, with its rarity, and choosing one opens that set at the card.
 - The Collection's set list says how many of each set's cards you have. The line under the chosen card that said how many you own is gone; the number on the card says it.

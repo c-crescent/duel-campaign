@@ -12,6 +12,6 @@ Read PLAN.md for scope, decisions, status and next steps; README.md for file rol
 - `npm run build` writes the whole game to out/index.html. The MVP 0.1 scope is in PLAN.md.
 - engine.js, bot.js and campaign.js contain no interface code. Keep it that way.
 - The CPU and the interface may only read duel state through `context.view`, never hidden cards.
-- Opponents are original characters, not characters from the show.
+- Opponents are characters from the three series, and each era's bosses are its protagonist. (GX and 5D's still have the original characters until their change lands.) Don't copy the show's lines or draw its characters; portraits are linked, never stored.
 - When a decision or status changes, update PLAN.md in the same commit.
 - The project is AGPL-3.0-or-later.

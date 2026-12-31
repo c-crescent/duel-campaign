@@ -101,6 +101,9 @@ Every pull request is tested by `.github/workflows/test.yml`. Each push to `main
 | .claude/skills/ui-ux-pro-max | UI UX Pro Max (MIT, licence inside), a design reference Claude reads when working on screens. Copied from github.com/nextlevelbuilder/ui-ux-pro-max-skill at c5bf3c9. Not part of the game |
 | .github/workflows/ | test.yml tests pull requests; pages.yml tests, builds and publishes the site |
 
+## Portraits
+The portraits of opponents are not part of this repository. The game links to the Yu-Gi-Oh! Duel Links portraits on [Yugipedia](https://yugipedia.com/wiki/Category:Yu-Gi-Oh!_Duel_Links_character_portrait_images). The art belongs to Konami and its partners.
+
 ## Sound effects
 The sounds are not part of this repository. The game links to them in [Lahrenheit's EDOPro sound pack](https://github.com/Lahrenheit/EDOPRO-Soundpack), at one fixed commit. Its [credits](https://github.com/Lahrenheit/EDOPRO-Soundpack/blob/master/CREDITS.md.txt) say:
 

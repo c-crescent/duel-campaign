@@ -8,12 +8,13 @@ const data = JSON.parse(readFileSync("data.json", "utf8"));
 const all = Object.keys(data.cards).map(Number).filter((id) => !(data.cards[id].type & 0x4000));
 const extras = all.filter((id) => C.isExtra(data, id)), mains = all.filter((id) => !C.isExtra(data, id));
 
-async function play({ starter, opponent, rival, i, era, decks: given, plan = false }) {
+async function play({ starter, opponent, match, rival, i, era, decks: given, plan = false }) {
   let decks, seed = i, mySide = 0;
   if (starter) {
     const o = rival ? { deck: C.activeDeck(C.newSave(data, rival)) } : data.opponents.find((x) => x.id === opponent), mine = C.activeDeck(C.newSave(data, starter));
     mySide = i % 2 ? 0 : 1; seed = 1000 + i;
-    decks = mySide ? [o.deck, mine] : [mine, o.deck];
+    const theirs = match ? o.match.deck : o.deck;
+    decks = mySide ? [theirs, mine] : [mine, theirs];
   } else if (given) {
     decks = given; seed = era * 1000 + i;
   } else {
