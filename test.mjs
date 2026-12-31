@@ -77,14 +77,16 @@ for (const starter of data.starters)
 // How many won duels until every card is owned? Every duel counts as won and none are played: this checks that
 // rewards and prices together stay near the target of about 300 wins (PLAN.md).
 const singles = new Map(), priceIn = (set, id) => (singles.get(set) ?? singles.set(set, new Map(data.sets[set].map((c) => [c.id, C.TIERS[C.tierOf(c.rarity)].buy]))).get(set)).get(id);
-// What the cards a pack is expected to bring, and that the player lacks, would cost one by one.
-function packValue(s, set) {
-  const by = {};
-  for (const c of data.sets[set]) (by[C.tierOf(c.rarity)] ??= []).push(c);
+// What the cards a pack is expected to bring, and that the player lacks, would cost one by one, for each DP it costs.
+function packValue(s, pack) {
+  const { size, price, fixed, slots } = C.formatOf(pack), by = {};
+  for (const c of data.sets[pack.set]) (by[C.tierOf(c.rarity)] ??= []).push(c);
   let v = 0;
-  for (const [tier, list] of Object.entries(by)) for (const c of list)
-    if (!s.owned[c.id]) v += (tier === "common" ? (C.PACK_SIZE - 1) : C.TIERS[tier].slot) / list.length * C.TIERS[tier].buy;
-  return v;
+  for (const [tier, list] of Object.entries(by)) for (const c of list) if (!s.owned[c.id]) {
+    const n = fixed ? fixed[tier] ?? 0 : tier === "common" ? size - 1 : slots ? slots[tier] ?? 0 : C.TIERS[tier].slot;
+    v += n / list.length * C.TIERS[tier].buy;
+  }
+  return v / price;
 }
 function winsToCollectAll(rand) {
   const s = C.newSave(data, data.starters[0]), total = C.progress(data, s).total;
@@ -94,17 +96,18 @@ function winsToCollectAll(rand) {
     const o = data.opponents.find((x) => !s.wins[x.id]) ?? data.opponents.filter((x) => !era || x.era === era).at(-1);
     const { first } = C.recordDuel(s, o, true);
     C.winCards(data, s, o, first, rand);
-    for (const name of data.starters) C.buyStarter(data, s, name);
+    for (const name of [...data.starters, ...data.laterStarters.map((d) => d.set)]) C.buyStarter(data, s, name);
+    for (const deck of data.structures) if (deck.cards.some((id) => !s.owned[id])) C.buyStructure(data, s, deck);
     for (const e of [3, 2, 1]) while (C.openSpecial(data, s, e, rand));
-    const open = data.packs.filter((p) => C.packOpen(data, s, p)), values = new Map(open.map((p) => [p, packValue(s, p.set)]));
-    while (s.dp >= C.PACK_PRICE) {
+    const open = C.allPacks(data).filter((p) => C.packOpen(data, s, p)), values = new Map(open.map((p) => [p, packValue(s, p)]));
+    while (open.length) {
       const best = open.reduce((a, p) => (values.get(p) > values.get(a) ? p : a));
-      if (values.get(best) <= C.PACK_PRICE) break;
-      C.openPack(data, s, best, rand); values.set(best, packValue(s, best.set));
+      if (values.get(best) <= 1 || s.dp < C.formatOf(best).price) break; // saves up for the best one
+      C.openPack(data, s, best, rand); values.set(best, packValue(s, best));
     }
     C.convertExtras(data, s);
     // Once a set's packs stop paying off, its last cards are bought one by one.
-    for (const p of open) if (values.get(p) <= C.PACK_PRICE) for (const { id } of data.sets[p.set]) {
+    for (const p of open) if (values.get(p) <= 1) for (const { id } of data.sets[p.set]) {
       const cost = priceIn(p.set, id);
       if (!s.owned[id] && s.dp >= cost) { s.dp -= cost; s.owned[id] = 1; }
     }

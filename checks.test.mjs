@@ -607,7 +607,8 @@ test("every other pack opens as its kind is made up, costs more than it can be s
 
 test("every card can be had in the campaign, each era from its own opponents", () => {
   const s = C.newSave(data, data.starters[0]), r = rng(1);
-  const sold = new Set([...data.starters, ...data.packs.map((p) => p.set)].flatMap((set) => data.sets[set].map((c) => c.id)));
+  const sold = new Set([...data.starters, ...[...data.laterStarters, ...C.allPacks(data), ...data.structures].map((x) => x.set)].flatMap((set) => data.sets[set].map((c) => c.id)));
+  for (const era of [1, 2, 3]) assert.deepEqual(data.extras[era].special.filter((id) => sold.has(id)), [], "a special pack holds only what nothing else sells");
   const missing = (era) => Object.values(data.cards).filter((c) => c.era === era && !(c.type & 0x4000) && c.id !== data.reward && !sold.has(c.id) && !s.owned[c.id]).map((c) => c.name);
   for (const era of [1, 2, 3]) {
     assert.ok(C.eraOpen(data, s, era));
