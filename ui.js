@@ -24,16 +24,16 @@ hoverCards(data);
 if (!decks[settings.deck]) settings.deck = 0;
 if (!decks[settings.rival]) settings.rival = settings.deck ? 0 : 1;
 
-function showCards(deck, title = `${deck.name} starter deck`, buttons) {
-  cardList(data, title, [["Monsters", 1], ["Spells", 2], ["Traps", 4]].map(([label, bit]) => [label, deck.cards.filter((c) => c.type & bit)]), buttons);
+function showCards(deck, title = `${deck.name} starter deck`, buttons, marks) {
+  cardList(data, title, [["Monsters", 1], ["Spells", 2], ["Traps", 4]].map(([label, bit]) => [label, deck.cards.filter((c) => c.type & bit)]), buttons, marks);
 }
 
 // What is in a deck the campaign sells: a starter deck, or a structure deck with every copy.
-function showSet(set) {
+function showSet(set, marks) {
   const starter = decks.find((d) => d.set === set);
-  if (starter) return showCards(starter);
+  if (starter) return showCards(starter, undefined, undefined, marks);
   const deck = data.structures.find((d) => d.set === set);
-  showCards({ cards: deck.cards.map((id) => data.cards[id]) }, `${deck.title} structure deck`);
+  showCards({ cards: deck.cards.map((id) => data.cards[id]) }, `${deck.title} structure deck`, undefined, marks);
 }
 
 // A way to try any card without the campaign: both sides get a random deck of one era.
