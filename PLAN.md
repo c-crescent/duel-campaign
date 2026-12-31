@@ -35,7 +35,7 @@ All 4,515 cards are in data.json and can be duelled with: 1,628 from era 1, 1,21
 - 0.4 also rebuilds the other 17 Duel Monsters decks, makes the CPU smarter and fixes the engine crash. The reward target stays at about 300 wins to own every card (30 December 2026).
 - GX and 5D's get three checkpoints each, as Duel Monsters has, with the six boss decks of the 0.5 and 0.6 plan (30 December 2026).
 - A duel uses the ban list of the opponent's checkpoint, for both sides. Moving between checkpoints may mean changing the deck; with so many cards, that is welcome (30 December 2026).
-- 15 opponents an era, 5 a checkpoint, and the opponent selection screen changes to match (30 December 2026).
+- Nine opponents and then a boss at each checkpoint, 90 in all, and all nine must be beaten to reach the boss, for a sense of progression (31 December 2026). This replaces 5 a checkpoint. The older CPU decks of the Yu-Gi-Oh! World Championship games on GBA and DS may be consulted.
 - Semi-adventure structure: starter decks, packs, CPU ladder, collection.
 - Three eras, ending with 5D's at YF01 (Dark Highlander, 5D's manga vol. 1, North America, 5 July 2011).
 - Every unique card released in the TCG before YF01 must be available in the game, not only booster cards (29 December 2026). card-pool.csv is the checklist.
@@ -87,7 +87,7 @@ All 4,515 cards are in data.json and can be duelled with: 1,628 from era 1, 1,21
 - Boss matches (built for 0.4): a boss with `bestOf: 3` is beaten over a match, and the Side Deck is used between its games. A drawn or broken game counts for neither side. Chance decides the first game; after that the loser chooses, and the CPU always chooses to go first. DP and rewards are paid once, for the match. A card that wins the Match ends it. Giving up or leaving ends the match with no result, and a match isn't kept over a reload. The CPU makes its boss's hand-written swap from game 2 on. Free duels stay single games.
 - Looking inside (the owner, 31 December 2026): every pack and deck in the shop has a magnifying glass that lists its cards, locked packs included. Claude's choices: booster cards go by rarity, rarest first; each card shows how many the player has and is dimmed at none; pull chances are not shown. The packs of an era not yet open are still not on the shelves.
 - The shop and the opponent list have a tab for each era (29 December 2026). Tabs stay put; only the list under them scrolls.
-- Each era is to have 15 opponents, five to a checkpoint (the owner, 30 December 2026). The opponent list shows a row of five tiles for each checkpoint, boss last. All 15 fit a 1280 by 800 window; a shorter one scrolls and opens at the next opponent to beat. An opponent's `checkpoint` names its row; without one, a row ends at each boss.
+- Each checkpoint has ten opponents (the owner, 31 December 2026). The opponent list shows two rows of five tiles for each, boss last. It scrolls and opens at the next opponent to beat. An opponent's `checkpoint` names its row; without one, a row ends at each boss.
 
 ## Scope
 | Era | Boosters | Booster cards | Other cards | Total | Engine rules |
@@ -187,7 +187,7 @@ In 1,200 more duels, when both sides had a monster to choose, the CPU used Castl
 
 ### Already in (shipped with 0.3)
 - All 1,628 Duel Monsters cards can be obtained, through the 14 boosters, the special pack and rewards.
-- 15 Duel Monsters opponents, five to a checkpoint (20 until the owner's answer of 30 December 2026).
+- 30 Duel Monsters opponents, ten to a checkpoint (see Nine before each boss).
 - The CPU can Fusion Summon and Ritual Summon.
 
 ### Checkpoints (decided)
@@ -352,15 +352,22 @@ In the data, each opponent has `era` (1 to 3) and `checkpoint` (1 to 3).
 3. 5D's, the same way.
 4. A playthrough of each by the owner, keeping about 300 wins to own every card.
 
+### Nine before each boss (built, 31 December 2026)
+- The five added to each checkpoint are marked `added` in campaign-data.mjs. They open three at a time with the other four, and the boss after all nine.
+- Their themes borrow from the World Championship games on GBA and DS ([2004 opponents](https://yugipedia.com/wiki/Yu-Gi-Oh!_World_Championship_Tournament_2004_Opponents)); the decks are our own, because many of the games' decks are too weak or break the limits.
+- Each was measured with the CPU against the six starters, and ordered among the four by the result. Real play has not tested them.
+- Pack counts doubled. A save of version 1 keeps what it had open (`keep` in campaign.js).
+- A beaten boss counts its checkpoint as passed. An added opponent in a checkpoint whose boss was already reached doesn't count as the next one.
+
 ## Status
 | # | Workstream | State | Next step |
 |---|---|---|---|
 | A | Engine and rules | Working for all 4,515 cards. The hangs seen in random duels all came from Last Turn used during a Battle Phase, so our copy of the card can't be used then. The crash seen in 1 random duel in 20,000 was two copy cards asking each other without end (Double Spell with Double Spell, Trap of Darkness with Fake Feather), which overflowed the engine's 64 KB stack; our copies can't do that. 40,000 random duels then ran with no crash | None |
 | B | CPU player | Working at one strength, full skill, for every opponent. Judges cards by role, plans attacks, and tries out lines of play before moving in its Main Phase | Looks ahead within a turn (planner.js), not to the next one. Jackdaw stays weak. Check roles of cards that opponent decks use |
 | C | Campaign logic | Working: saves, packs, special packs, unlocks, rewards, shop, deck checks | Balance with real play (see Risks) |
-| D | Content, era 1 | Cards and campaign in: 14 boosters, 6 starters, 15 opponents in three checkpoints | The owner plays it through |
+| D | Content, era 1 | Cards and campaign in: 14 boosters, 6 starters, 30 opponents in three checkpoints | The owner plays it through |
 | E | Interface | Deck choice, duel, result and the campaign screens (opponents, shop, collection, deck editor, save files) | 0.4: the owner plays it through |
-| F | Content, eras 2 and 3 | Cards and campaign in: 13 GX and 12 5D's boosters, a special pack each, 15 opponents each in three checkpoints | Play them through |
+| F | Content, eras 2 and 3 | Cards and campaign in: 13 GX and 12 5D's boosters, a special pack each, 30 opponents each in three checkpoints | Play them through |
 
 Order: follow the road map above. B and D can run beside E.
 
