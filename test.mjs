@@ -1,6 +1,6 @@
 // node test.mjs 200  -> duels with random cards, then every card in some deck, then each opponent, then every pair of starters, then the economy.
 // Fails if any duel reports a problem or doesn't finish. Win rates and prices are information, not checks.
-// SHARD=1/2 plays every second duel, so that CI can split them over machines. Its win rates cover only those.
+// SHARD=1/3 plays every third duel, so that CI can split them over machines. Its win rates cover only those.
 import { readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { Worker } from "node:worker_threads";

@@ -1,8 +1,8 @@
 // Plays whole duels on the built page by clicking what a player could click. Needs Chrome, or CHROME_PATH.
-import { test as nodeTest, before, after } from "node:test";
+import { test as nodeTest, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { availableParallelism, tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
@@ -16,11 +16,13 @@ let browser;
 before(async () => { browser = await chromium.launch(local ? { executablePath: local } : { channel: "chrome" }); });
 after(() => browser?.close());
 
-// CI splits these over several machines: SHARD=2/3 runs every third test, starting with the second.
+// Several run at a time, each in a browser context of its own. CI also splits them over machines: SHARD=2/3 runs every
+// third test, starting with the second.
 const [part, parts] = (process.env.SHARD ?? "1/1").split("/").map(Number);
 if (!(part >= 1 && part <= parts)) throw new Error(`SHARD must look like 1/3, not ${process.env.SHARD}`);
 let declared = 0;
-const test = (...args) => { if (declared++ % parts === part - 1) nodeTest(...args); };
+const mine = []; // run at the end of this file
+const test = (...args) => { if (declared++ % parts === part - 1) mine.push(args); };
 
 // Runs in the page: one click, chosen by a seeded generator.
 function click(seed) {
@@ -1125,3 +1127,5 @@ test("a mouse reads a card wherever it is drawn, and a ban list can be looked th
   assert.equal(await peek.isVisible(), false);
   assert.deepEqual(errors, []);
 });
+
+describe("screens", { concurrency: Math.min(2, availableParallelism()) }, () => { for (const args of mine) nodeTest(...args); });
