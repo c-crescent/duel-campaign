@@ -555,6 +555,17 @@ test("the collection counts what the campaign sells", () => {
   assert.equal(C.progress(data, s, data.starters[0]).have, C.progress(data, s, data.starters[0]).total);
 });
 
+test("searching by name forgives slips and puts the closest first", () => {
+  const found = (text) => C.findCards(data, text).map((id) => data.cards[id].name);
+  assert.equal(found("Dark Magician")[0], "Dark Magician");
+  for (const typed of ["dark magican", "dakr magician", "magician dark"]) assert.ok(found(typed).slice(0, 3).includes("Dark Magician"), typed);
+  assert.equal(found("blue eyes white dragon")[0], "Blue-Eyes White Dragon");
+  assert.equal(found("blueeys white")[0], "Blue-Eyes White Dragon");
+  assert.ok(!found("dark magican").includes("Dark Magic Attack"));
+  assert.deepEqual(found("  "), []);
+  assert.deepEqual(found("qqqqzz"), []);
+});
+
 test("a campaign can start with a structure deck of the first year, with every copy", () => {
   assert.deepEqual(data.openingStructures.map((set) => data.structures.find((d) => d.set === set).code), ["SD1", "SD2", "SD3", "SD4", "SD5"]);
   for (const set of data.openingStructures) {

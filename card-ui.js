@@ -205,18 +205,20 @@ export function showBanList(data, list) {
 // A row of tabs. `entries` are [key, label]; a tab's id is `tab-<key>`, so focus can be put back after a redraw.
 export const tabBar = (label, entries, current, pick) => h("div.tabs", { role: "tablist", "aria-label": label },
   entries.map(([key, name]) => h("button", { type: "button", role: "tab", id: `tab-${key}`, "aria-selected": String(current === key), onclick: () => pick(key) }, name)));
-// A choice from a list, drawn by us in place of the browser's own. `options` holds [value, label] pairs and
-// { group, options } headings. The list opens in the top layer, so no panel can clip it.
+// A choice from a list, drawn by us in place of the browser's own. `options` holds [value, label] pairs, which may
+// add a count to show at the right, and { group, options } headings. The list opens in the top layer, so no panel can clip it.
 export function dropdown({ id, label, value, options, onpick }) {
   const flat = options.flatMap((o) => o.options ?? [o]);
   let current = String(value);
-  const shown = h("span", {}, flat.find(([v]) => String(v) === current)?.[1] ?? "");
+  const [, first = "", count] = flat.find(([v]) => String(v) === current) ?? [];
+  const shown = h("span", {}, first), tally = count ? h("span.tally", {}, count) : null;
+  const named = (text, count) => `${label}: ${text}${count ? `, ${count}` : ""}`;
   const list = h("div.choices", { id: `${id}-list`, popover: "auto", role: "listbox", "aria-label": label });
-  const toggle = h("button.dropdown", { type: "button", id, popovertarget: `${id}-list`, "aria-haspopup": "listbox", "aria-expanded": "false", "aria-label": `${label}: ${shown.textContent}` }, shown);
+  const toggle = h("button.dropdown", { type: "button", id, popovertarget: `${id}-list`, "aria-haspopup": "listbox", "aria-expanded": "false", "aria-label": named(first, count) }, shown, tally);
   const close = () => { list.hidePopover(); toggle.focus({ preventScroll: true }); };
-  const choice = ([v, text]) => h("button", { type: "button", role: "option", tabindex: -1, "data-value": v, onclick: () => {
-    current = String(v); shown.textContent = text; toggle.setAttribute("aria-label", `${label}: ${text}`); close(); onpick(current);
-  } }, text);
+  const choice = ([v, text, count]) => h("button", { type: "button", role: "option", tabindex: -1, "data-value": v, onclick: () => {
+    current = String(v); shown.textContent = text; if (tally) tally.textContent = count; toggle.setAttribute("aria-label", named(text, count)); close(); onpick(current);
+  } }, h("span", {}, text), count ? h("span.tally", {}, count) : null);
   list.append(...options.map((o) => (o.group ? h("div", { role: "group", "aria-label": o.group }, h("p", { "aria-hidden": "true" }, o.group), o.options.map(choice)) : choice(o))));
   const choices = () => [...list.querySelectorAll("[role=option]")];
   list.addEventListener("toggle", (e) => {
@@ -244,8 +246,8 @@ export function dropdown({ id, label, value, options, onpick }) {
   return h("span.select", {}, toggle, list);
 }
 // A starter deck's name, with a magnifying glass beside it that shows its cards.
-export const deckName = (name, look) => h("div.deck-name", {}, h("h2", {}, name),
-  h("button.look", { type: "button", "aria-label": `See the cards in ${name}`, title: "See the cards", onclick: look }, icon("look")));
+export const lookButton = (name, look) => h("button.look", { type: "button", "aria-label": `See the cards in ${name}`, title: "See the cards", onclick: look }, icon("look"));
+export const deckName = (name, look) => h("div.deck-name", {}, h("h2", {}, name), lookButton(name, look));
 export const button = (label, onclick, cls = "") => h("button.act", { type: "button", class: cls, onclick }, label);
 // Asks before something that can't be taken back. The keyboard starts on the way out.
 export function confirmDialog({ title, text, yes, no = "Cancel", cls = "main", act }) {

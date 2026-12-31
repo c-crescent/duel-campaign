@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- A magnifying glass beside each opponent's name lists the cards in their deck, and a boss's Side Deck.
+- Collection has a search for card names that forgives typing slips. It lists every set a card was printed in, with its rarity, and choosing one opens that set at the card.
+- The Collection's set list says how many of each set's cards you have. The line under the chosen card that said how many you own is gone; the number on the card says it.
+
 ## 0.4 (31 December 2026)
 A longer campaign, a computer that plays better, and phones held upright: 90 opponents with a boss at each checkpoint, starter and structure decks, 32 more packs, ban lists, several decks and sound.
 

@@ -197,14 +197,14 @@ test("an attacking card keeps its own size and face, whatever it goes for", { ti
   await page.setContent(`<div id="attacker" style="width:60px"><div class="face" style="width:60px;height:87px"></div></div>
     <div id="target" style="width:60px"><div class="back" style="width:60px;height:87px"></div></div><div id="hand" style="width:700px;height:87px"></div>`);
   await page.addScriptTag({ content: code });
-  const actors = await page.evaluate(() => ["target", "hand"].map((id) => {
+  const actors = await page.evaluate(() => ["attack", "clash"].flatMap((cue) => ["target", "hand"].map((id) => {
     const stage = motion.createStage({ settings: {} }), to = document.getElementById(id);
     document.body.append(stage.layer);
-    stage.play("attack", { el: document.getElementById("attacker"), to: id === "hand" ? motion.middleOf(to) : motion.placeOf(to) });
+    stage.play(cue, { el: document.getElementById("attacker"), to: id === "hand" ? motion.middleOf(to) : motion.placeOf(to) });
     const actor = stage.layer.querySelector(".actor");
     return [actor.style.getPropertyValue("--w"), [...actor.children].map((c) => c.className).join()];
-  }));
-  assert.deepEqual(actors, [["60px", "face"], ["60px", "face"]]);
+  })));
+  assert.deepEqual(actors, Array(4).fill(["60px", "face"]));
 });
 
 for (const [era, boss, rival] of [["Duel Monsters", "Ovid", "The Founder"], ["GX", "Magpie", "Chairman Ashby"], ["5D's", "Jackdaw", "The Night Printer"]].map(([, ...names], i) => [i, ...names]))
@@ -601,8 +601,22 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     await tab("Collection");
     assert.equal(await page.locator("ul.cards li").count(), data.sets["Legend of Blue Eyes White Dragon"].length);
     await page.locator("ul.cards li.missing button").first().click();
-    assert.match(await page.locator(".read-card").innerText(), /You own 0/);
+    assert.ok((await page.locator("ul.cards li.missing button").first().getAttribute("aria-label")).startsWith(await page.locator(".read-card h3").innerText()));
     assert.deepEqual(await overflowing(page), [], "the collection");
+    // Each set says how much of it is owned, and a search result opens its set at that card.
+    assert.match(await page.locator("#set .tally").innerText(), /^\d+\/126$/);
+    await page.locator("#search").fill("dark magican");
+    const result = page.locator(".results button", { hasText: "Retro Pack" }).first();
+    assert.match(await result.innerText(), /Dark Magician\s+Retro Pack · Ultra Rare/);
+    assert.deepEqual(await overflowing(page), [], "the search results");
+    await result.click();
+    assert.match(await page.locator("#set").innerText(), /Retro Pack/);
+    assert.equal(await page.locator(".read-card h3").innerText(), "Dark Magician");
+    assert.equal(await page.locator("ul.cards .card.found").count(), 1);
+    await page.locator("#search").fill("dark");
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator(".results").isVisible(), false);
+    assert.equal(await page.locator(".panel").count(), 1, "Escape puts the results away, not the panel");
 
     // Copy counts sit on the cards as badges, with no line under them.
     assert.equal(await page.locator("ul.cards li .note").count(), 0);
@@ -1007,6 +1021,22 @@ test("the right button adds and takes out cards, and the browser's menu stays sh
   await page.locator(".near button.cancel").waitFor();
   assert.equal(await right(page.locator(".phases p")), true);
   await page.locator(".near button").first().waitFor({ state: "detached" });
+  assert.deepEqual(errors, []);
+});
+
+test("an open opponent's deck can be looked through before duelling", { timeout: 90000 }, async () => {
+  const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
+  const save = newSave(data, data.starters[0]), boss = data.opponents.find((o) => o.bestOf);
+  for (const o of data.opponents) if (o.tier < boss.tier) save.wins[o.id] = 1;
+  await page.evaluate((s) => localStorage.setItem("ygo-campaign-save", JSON.stringify(s)), save);
+  await press(page, "Campaign", "Duel");
+  assert.equal(await page.locator(".opponent.locked .look").count(), 0);
+  await page.getByRole("button", { name: `See the cards in ${boss.name}'s deck` }).click();
+  const dialog = page.locator("dialog");
+  assert.equal(await dialog.locator("ul.cards li").count(), boss.deck.main.length + boss.deck.extra.length + boss.side.length);
+  assert.ok((await dialog.locator("h3").allInnerTexts()).includes("Side Deck"));
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await dialog.waitFor({ state: "hidden" });
   assert.deepEqual(errors, []);
 });
 
