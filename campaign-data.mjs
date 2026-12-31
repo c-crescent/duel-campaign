@@ -28,6 +28,11 @@ export const photoCrops = {
   TSHD: [200, 355, 0, 0, 2, 0], STBL: [200, 352, 1, 1, 0, 1], STOR: [200, 317, 13, 3, 8, 1], EXVC: [200, 351, 4, 4, 3, 2],
   "Starter Deck: Yugi": [200, 290, 6, 3, 5, 2], "Starter Deck: Yugi Evolution": [200, 300, 26, 20, 27, 37],
   "Starter Deck: Kaiba Evolution": [200, 286, 11, 5, 9, 6],
+  // Structure decks, by code (structure-decks.mjs).
+  SD1: [400, 605, 17, 16, 17, 18], SD2: [280, 450, 4, 5, 2, 6], SD3: [400, 454, 63, 4, 55, 5], SD4: [400, 578, 18, 17, 18, 18],
+  SD5: [400, 710, 0, 56, 5, 63], SD6: [400, 584, 22, 18, 19, 15], SD8: [377, 564, 20, 18, 22, 29], SD09: [281, 450, 3, 4, 8, 4],
+  SD10: [355, 548, 25, 25, 25, 26], SDZW: [296, 467, 26, 27, 26, 31], SDSC: [366, 640, 4, 3, 5, 3], SDWS: [300, 492, 4, 2, 5, 5],
+  SDMM: [400, 407, 64, 0, 67, 1], SDMA: [229, 359, 4, 5, 5, 8], SDDL: [400, 619, 18, 17, 18, 18], SDLS: [236, 400, 6, 13, 6, 10],
 };
 
 // Given for finishing the campaign. The one card in the game that isn't in card-pool.csv.

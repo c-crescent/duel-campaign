@@ -456,6 +456,28 @@ test("the collection counts what the campaign sells", () => {
   assert.equal(C.progress(data, s, data.starters[0]).have, C.progress(data, s, data.starters[0]).total);
 });
 
+test("a structure deck is sold once the boss of the checkpoint before its year is beaten", () => {
+  const released = new Map(readFileSync("releases.csv", "utf8").split(/\r?\n/).map((l) => l.split(",")));
+  const checkpoints = [1, 2, 3].flatMap((era) => [1, 2, 3].map((c) => [era, c])); // one for each year from 2002
+  assert.equal(data.structures.length, 19);
+  for (const d of data.structures) {
+    const date = released.get(d.code), year = +date.slice(0, 4);
+    assert.equal(d.era, date < released.get("TLM") ? 1 : date < released.get("TDGS") ? 2 : 3, d.title);
+    assert.deepEqual(d.after, checkpoints[Math.min(year - 2003, 7)], d.title); // 2011 takes the 2009-10 checkpoint
+  }
+  const s = { ...C.newSave(data, data.starters[0]), dp: 1e6 }, deck = data.structures[0], boss = C.gateOf(data, deck);
+  assert.equal(boss.id, "founder");
+  assert.ok(!C.structureOpen(data, s, deck) && !C.buyStructure(data, s, deck));
+  s.wins[boss.id] = 1;
+  const before = { ...s.owned }, stamping = deck.cards.filter((id) => data.cards[id].name === "Stamping Destruction");
+  assert.ok(C.buyStructure(data, s, deck));
+  assert.equal(s.dp, 1e6 - C.STARTER_PRICE);
+  assert.equal(s.owned[stamping[0]], (before[stamping[0]] ?? 0) + 3, "every copy");
+  assert.equal(Object.values(s.owned).reduce((a, b) => a + b), Object.values(before).reduce((a, b) => a + b) + 40);
+  assert.ok(!C.buyStructure(data, s, deck), "once only");
+  assert.ok(C.parseSave(data, JSON.stringify(s)).starters.includes(deck.set));
+});
+
 test("every card can be had in the campaign, each era from its own opponents", () => {
   const s = C.newSave(data, data.starters[0]), r = rng(1);
   const sold = new Set([...data.starters, ...data.packs.map((p) => p.set)].flatMap((set) => data.sets[set].map((c) => c.id)));

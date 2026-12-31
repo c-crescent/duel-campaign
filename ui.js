@@ -28,6 +28,14 @@ function showCards(deck, title = `${deck.name} starter deck`, buttons) {
   cardList(data, title, [["Monsters", 1], ["Spells", 2], ["Traps", 4]].map(([label, bit]) => [label, deck.cards.filter((c) => c.type & bit)]), buttons);
 }
 
+// What is in a deck the campaign sells: a starter deck, or a structure deck with every copy.
+function showSet(set) {
+  const starter = decks.find((d) => d.set === set);
+  if (starter) return showCards(starter);
+  const deck = data.structures.find((d) => d.set === set);
+  showCards({ cards: deck.cards.map((id) => data.cards[id]) }, `${deck.title} structure deck`);
+}
+
 // A way to try any card without the campaign: both sides get a random deck of one era.
 const ERAS = ["Duel Monsters", "GX", "5D's"];
 function deal(era) {
@@ -134,7 +142,7 @@ async function duel(you = decks[settings.deck], cpu = decks[settings.rival]) {
   root.querySelector(".act").focus();
 }
 
-const campaignMenu = campaign({ data, root, show, leave: () => home(), showCards: (set) => showCards(decks.find((d) => d.set === set)), duel: play,
+const campaignMenu = campaign({ data, root, show, leave: () => home(), showCards: showSet, duel: play,
   packSound: () => sounds.play("shuffle") });
 // Back closes what is on top: a dialog, then a duel's menu, a result or a panel. On the main menu it leaves.
 holdBack(() => {
