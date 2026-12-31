@@ -1,5 +1,5 @@
 // Entry point: the main menu, free duels and settings. The duel itself is in duel-ui.js.
-import { activeDeck, newSave, randomDeck } from "./campaign.js";
+import { activeDeck, newSave } from "./campaign.js";
 import { NAME, button, cardFace, cardList, confirmDialog, deckFacts, deckName, dialog, dropdown, h, hoverCards, isMonster } from "./card-ui.js";
 import { holdBack } from "./back.js";
 import { campaign } from "./campaign-ui.js";
@@ -14,38 +14,33 @@ try { Object.assign(settings, JSON.parse(localStorage.getItem(KEY))); } catch { 
 const remember = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* play on without it */ } };
 
 const SITE = "https://c-crescent.github.io/duel-campaign/";
-const decks = data.starters.map((set) => {
-  const deck = activeDeck(newSave(data, set)), cards = [...deck.main, ...deck.extra].map((id) => data.cards[id]);
-  return { set, name: set.replace("Starter Deck: ", ""), deck, cards, facts: deckFacts(data, deck), strength: data.strengths[set],
-    stars: cards.filter(isMonster).sort((a, b) => b.atk - a.atk || b.def - a.def).slice(0, 3) };
+// The decks of a free duel: the starter decks, then every boss's deck as the first game of a match has it.
+const made = (deck) => {
+  const cards = [...deck.main, ...deck.extra].map((id) => data.cards[id]);
+  return { deck, cards, facts: deckFacts(data, deck), stars: cards.filter(isMonster).sort((a, b) => b.atk - a.atk || b.def - a.def).slice(0, 3) };
+};
+const starters = data.starters.map((set) => {
+  const name = set.replace("Starter Deck: ", "");
+  return { ...made(activeDeck(newSave(data, set))), set, tab: "starters", name, title: `${name} starter deck`, strength: data.strengths[set] };
 });
+const ERAS = ["Duel Monsters", "GX", "5D's"];
+const bosses = data.opponents.filter((o) => o.bestOf).map((o) => ({ ...made(o.deck), tab: "bosses", name: o.name, title: `${o.name}'s deck`, era: ERAS[o.era - 1] }));
+const decks = [...starters, ...bosses];
 const sounds = createSounds(settings);
 hoverCards(data);
 if (!decks[settings.deck]) settings.deck = 0;
 if (!decks[settings.rival]) settings.rival = settings.deck ? 0 : 1;
 
-function showCards(deck, title = `${deck.name} starter deck`, buttons, marks) {
+function showCards(deck, title = deck.title, buttons, marks) {
   cardList(data, title, [["Monsters", 1], ["Spells", 2], ["Traps", 4]].map(([label, bit]) => [label, deck.cards.filter((c) => c.type & bit)]), buttons, marks);
 }
 
 // What is in a deck the campaign sells: a starter deck, or a structure deck with every copy.
 function showSet(set, marks) {
-  const starter = decks.find((d) => d.set === set);
+  const starter = starters.find((d) => d.set === set);
   if (starter) return showCards(starter, undefined, undefined, marks);
   const deck = data.structures.find((d) => d.set === set);
   showCards({ cards: deck.cards.map((id) => data.cards[id]) }, `${deck.title} structure deck`, undefined, marks);
-}
-
-// A way to try any card without the campaign: both sides get a random deck of one era.
-const ERAS = ["Duel Monsters", "GX", "5D's"];
-function deal(era) {
-  const made = () => {
-    const deck = randomDeck(data, era, Math.random), cards = [...deck.main, ...deck.extra].map((id) => data.cards[id]);
-    return { name: `Random ${ERAS[era - 1]}`, deck, cards, stars: cards.filter(isMonster).sort((a, b) => b.atk - a.atk || b.def - a.def).slice(0, 3) };
-  };
-  const you = made(), cpu = made();
-  showCards(you, `Your random ${ERAS[era - 1]} deck`, (close) => [button("Start the duel", () => { close(); duel(you, cpu); }, "main"),
-    button("Deal again", () => { close(); deal(era); }), button("Close", close)]);
 }
 
 const show = createMenu(root);
@@ -66,33 +61,27 @@ const settingsPanel = () => ({ key: "settings", title: "Settings", close: () => 
   body: h("div.list.settings", { "data-list": "settings" }, h("div", {}, h("h2", {}, "Duels"), ...duelOptions()),
     h("div", {}, h("h2", {}, "Campaign save"), ...campaignMenu.saveControls(() => home(settingsPanel())))) });
 
-// Free duel: the starter decks, or two random decks from one era.
+// Free duel: you and the computer each play a starter deck or a boss deck.
+const TABS = { starters: ["Starter Decks", "Choose your starter deck"], bosses: ["Boss Decks", "Choose a boss deck"] };
 function free(tab = null) {
-  const panel = tab === "starters" ? starterPanel() : tab === "random" ? randomPanel() : null;
-  show({ mode: "Free Duel", back: () => home(), panel,
-    items: [["starters", "Starter Decks", () => free("starters")], ["random", "Random Decks", () => free("random")]] });
+  show({ mode: "Free Duel", back: () => home(), panel: tab && deckPanel(tab),
+    items: Object.entries(TABS).map(([key, [label]]) => [key, label, () => free(key)]) });
 }
-function starterPanel() {
-  const row = (deck, i) => {
-    const mine = settings.deck === i;
+function deckPanel(tab) {
+  const row = (deck) => {
+    const i = decks.indexOf(deck), mine = settings.deck === i;
     return h("li", {}, h("section.choice", { class: mine ? "mine" : "" },
       h("div.thumb", { "aria-hidden": "true" }, cardFace(deck.stars[0])),
       h("div.words", {}, deckName(deck.name, () => showCards(deck)),
         h("p", {}, deck.facts),
-        h("p", {}, "Strength: ", h("b", {}, deck.strength))),
-      h("button.act.main.choose", { type: "button", id: `deck-${i}`, "aria-pressed": String(mine), "aria-label": mine ? undefined : `Choose ${deck.name}`, onclick: () => { if (settings.rival === i) settings.rival = settings.deck; settings.deck = i; remember(); free("starters"); document.getElementById(`deck-${i}`).focus(); } }, mine ? "Your deck" : "Choose")));
+        deck.strength ? h("p", {}, "Strength: ", h("b", {}, deck.strength)) : h("p", {}, `${deck.era} boss`)),
+      h("button.act.main.choose", { type: "button", id: `deck-${i}`, "aria-pressed": String(mine), "aria-label": mine ? undefined : `Choose ${deck.name}`, onclick: () => { if (settings.rival === i) settings.rival = settings.deck; settings.deck = i; remember(); free(tab); document.getElementById(`deck-${i}`).focus(); } }, mine ? "Your deck" : "Choose")));
   };
   const rival = dropdown({ id: "rival", label: "The computer plays", value: settings.rival, options: decks.map((d, i) => [i, d.name]), onpick: (i) => { settings.rival = +i; remember(); } });
-  return { key: "starters", title: "Choose your starter deck", close: () => free(), body: [
-    h("ul.list.rows", { "data-list": "starters" }, decks.map(row)),
+  return { key: tab, title: TABS[tab][1], close: () => free(), body: [
+    h("ul.list.rows", { "data-list": tab }, decks.filter((d) => d.tab === tab).map(row)),
     h("div.bar", {}, h("div.rival", {}, h("b", { "aria-hidden": "true" }, "The computer plays"), rival), button("Start the duel", () => duel(), "main big"))] };
 }
-function randomPanel() {
-  return { key: "random", title: "Random decks", close: () => free(), body: [
-    h("p.lead", {}, `Try any of the ${Object.values(data.cards).filter((c) => !(c.type & 0x4000)).length.toLocaleString("en")} cards: both sides get a random deck from one era.`),
-    h("ul.list.rows.eras", { "data-list": "random" }, ERAS.map((name, i) => h("li", {}, button(name, () => deal(i + 1), "big"))))] };
-}
-
 // A file that replays the duel exactly (see replay.mjs), for reporting a problem. BUILD is the commit, set by build.mjs.
 function downloadRecord(record) {
   const url = URL.createObjectURL(new Blob([saveRecord({ build: BUILD, ...record })], { type: "application/json" }));
@@ -131,7 +120,7 @@ async function play(you, cpu, { first, match } = {}) {
 
 async function duel(you = decks[settings.deck], cpu = decks[settings.rival]) {
   const r = await play(you, { name: "CPU", deck: cpu.deck });
-  const again = () => (decks.includes(you) ? free("starters") : free("random"));
+  const again = () => free(you.tab);
   if (r.result === "quit") return again();
   const star = (r.result === "loss" ? cpu : you).stars[0];
   document.title = NAME;

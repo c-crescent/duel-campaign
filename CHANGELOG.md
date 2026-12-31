@@ -1,6 +1,7 @@
 # Changelog
 
 ## Not yet released
+- Free Duel offers the decks of all nine bosses, for you or the computer, in place of the random decks.
 - Each checkpoint now has nine opponents before its boss instead of four, 90 in all. Beat all nine to reach the boss. A saved campaign keeps everything it had open, including a boss you had already reached.
 - Rewards are flat within an era: a win pays 700 DP in Duel Monsters, 1,000 in GX and 1,300 in 5D's, and every boss pays 3,000 the first time.
 - A new campaign starts with 400 DP instead of 300.

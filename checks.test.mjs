@@ -129,17 +129,6 @@ test("GX and 5D's cards bring the rules with Synchro Monsters", () => {
   assert.equal(rulesFor(data, [ds, dm]), "MODE_MR1");
 });
 
-test("a random deck of an era is a legal deck of that era", () => {
-  for (let seed = 1; seed <= 20; seed++) for (const era of [1, 2, 3]) {
-    const { main, extra } = C.randomDeck(data, era, rng(seed)), all = [...main, ...extra];
-    assert.equal(main.length, 40);
-    assert.equal(extra.length, era === 3 ? 15 : 0);
-    assert.equal(new Set(all).size, all.length);
-    assert.ok(all.every((c) => data.cards[c].era === era));
-    assert.ok(main.every((c) => !C.isExtra(data, c)) && extra.every((c) => C.isExtra(data, c)));
-  }
-});
-
 test("the CPU Synchro Summons, and every card it declares is one it may", async () => {
   const names = ["Junk Synchron", "Speed Warrior", "Sonic Chick", "Battle Ox"];
   const deck = { main: forty(...names).main, extra: ["Junk Warrior", "Stardust Dragon", "Armory Arm"].map(id) };
