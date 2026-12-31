@@ -132,7 +132,8 @@ export async function createSimulator(data) {
   return { core, data, memory, problems: [], key: "", handle: null, empty: null };
 }
 
-const FLAGS = Q.CODE | Q.POSITION | Q.ATTACK | Q.DEFENSE | Q.IS_PUBLIC | Q.COUNTERS;
+const FLAGS = Q.CODE | Q.POSITION | Q.ATTACK | Q.DEFENSE | Q.IS_PUBLIC | Q.COUNTERS | Q.STATUS;
+const DISABLED = 0x1, ENABLED = 0x400; // of a card's status: its effects are negated, and its effects have started
 let corePromise;
 
 // Decks of Duel Monsters cards play by the 2005 rules. Any GX or 5D's card brings the 2008 ones, which have Synchros.
@@ -230,7 +231,9 @@ export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = 
   });
   for (const c of setup) core.duelNewCard(handle, { duelist: 0, controller: c.team, ...c });
 
-  const state = { rules, lp: [...(board?.lp ?? [8000, 8000])], turn: 0, turnPlayer: 0, phase: 0, lastActor: -1, source: 0 }, chain = []; // source: the card whose effect is being used, if any
+  // `source` is the card whose effect is being used, if any. `resolved` lists the effects that have gone through this
+  // turn, as { code, player }, for those that last although the card has left the field.
+  const state = { rules, lp: [...(board?.lp ?? [8000, 8000])], turn: 0, turnPlayer: 0, phase: 0, lastActor: -1, source: 0, resolved: [] }, chain = [];
   let stopped = false;
 
   // What player p is allowed to know. Hidden cards carry no code.
@@ -241,7 +244,11 @@ export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = 
         const place = { controller: who, location, sequence, position: c.position };
         const onField = location === Loc.MZONE || location === Loc.SZONE;
         const secret = who !== p && (location === Loc.HAND ? !c.isPublic : onField && isFaceDown(c.position));
-        return secret ? { ...place, hidden: true } : { ...place, code: c.code, atk: c.attack, def: c.defense, counters: c.counters };
+        if (secret) return { ...place, hidden: true };
+        // `disabled`: its effects are negated. `active`: it is face-up on the field and its effects apply.
+        const disabled = onField && (c.status & DISABLED) !== 0;
+        const active = onField && !disabled && !isFaceDown(c.position) && (c.status & ENABLED) !== 0;
+        return { ...place, code: c.code, atk: c.attack, def: c.defense, counters: c.counters, disabled, active };
       });
     const side = (who) => ({
       lp: state.lp[who], hand: list(who, Loc.HAND), monsters: list(who, Loc.MZONE).slice(0, 5),
@@ -257,14 +264,16 @@ export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = 
   function track(m) {
     const lp = (p, v) => { state.lp[p] = Math.max(0, v); };
     switch (m.type) {
-      case M.NEW_TURN: state.turn++; state.turnPlayer = m.player; state.lastActor = -1; break;
+      case M.NEW_TURN: state.turn++; state.turnPlayer = m.player; state.lastActor = -1; state.resolved = []; break;
       case M.NEW_PHASE: state.phase = m.phase; state.lastActor = -1; break;
       case M.DAMAGE: case M.PAY_LPCOST: lp(m.player, state.lp[m.player] - m.amount); break;
       case M.RECOVER: lp(m.player, state.lp[m.player] + m.amount); break;
       case M.LPUPDATE: lp(m.player, m.lp); break;
       case M.SUMMONING: case M.SPSUMMONING: case M.FLIPSUMMONING: state.lastActor = m.controller; break;
-      case M.CHAINING: state.lastActor = m.triggering_controller; chain.push(state.source = m.code); break;
-      case M.CHAIN_SOLVING: state.source = chain[m.chain_size - 1] ?? 0; break;
+      case M.CHAINING: state.lastActor = m.triggering_controller; state.source = m.code; chain.push({ code: m.code, player: m.triggering_controller }); break;
+      case M.CHAIN_SOLVING: state.source = chain[m.chain_size - 1]?.code ?? 0; break;
+      case M.CHAIN_NEGATED: case M.CHAIN_DISABLED: if (chain[m.chain_size - 1]) chain[m.chain_size - 1].negated = true; break;
+      case M.CHAIN_SOLVED: { const c = chain[m.chain_size - 1]; if (c && !c.negated) state.resolved = [...state.resolved, { code: c.code, player: c.player }]; break; }
       case M.CHAIN_END: chain.length = 0; state.source = 0; break;
       case M.ATTACK: state.lastActor = m.card.controller; break;
     }
