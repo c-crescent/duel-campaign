@@ -33,6 +33,7 @@ export const productArt = {
   STON: 27411, FOTB: 189796, TAEV: 27409, GLAS: 27408, PTDN: 27407, LODT: 27406,
   TDGS: 131691, CSOC: 270769, CRMS: 29069, RGBT: 31945, ANPR: 33245, SOVR: 33738, ABPF: 34605,
   TSHD: 35088, DREV: 35854, STBL: 38635, STOR: 39329, EXVC: 46796,
+  DR1: 216731,  DB2: 194469,  DR2: 216732,  DP1: 213056,  DP2: 213402,  DR3: 216734,  DP03: 213406,  DP05: 213418,  DP04: 213422,  PP01: 177539,  DR04: 133798,  DP06: 213414,  DP07: 213427,  GLD1: 57194,  RP01: 166469,  PP02: 177540,  DP08: 213438,  GLD2: 32125,  DPYG: 148265,  RP02: 166470,  HA01: 33771,  DP09: 213446,  DPKB: 35090,  GLD3: 35507,  HA02: 35744,  HA03: 216872,  DP10: 213452,  HA04: 216881,  DP11: 213413,  GLD4: 47605,
   "Starter Deck: Yugi": 153326, "Starter Deck: Kaiba": 153329, "Starter Deck: Joey": 153334, "Starter Deck: Pegasus": 153335,
   "Starter Deck: Yugi Evolution": 212811, "Starter Deck: Kaiba Evolution": 212808,
   "Starter Deck 2006": 164585,
@@ -54,9 +55,20 @@ export const photoCrops = {
   ANPR: [284, 504, 1, 1, 2, 2], SOVR: [400, 743, 1, 0, 4, 0], TSHD: [282, 500, 4, 1, 6, 1],
   DREV: [400, 730, 1, 0, 0, 1], STBL: [400, 704, 4, 4, 4, 4], STOR: [400, 634, 28, 7, 17, 4],
   EXVC: [400, 702, 9, 8, 8, 6],
+  DR1: [332, 355, 70, 0, 68, 0],
+  DB2: [400, 725, 18, 12, 14, 11],
+  DR2: [257, 450, 1, 1, 1, 0],
+  DP1: [400, 713, 12, 9, 11, 11],
+  DP05: [400, 400, 89, 0, 90, 1],
+  DP04: [249, 451, 1, 3, 3, 0],
+  DR04: [250, 448, 2, 2, 3, 1],
+  DP06: [256, 480, 2, 0, 2, 0],
+  RP01: [400, 737, 19, 18, 18, 19],
+  RP02: [400, 723, 17, 19, 22, 19],
+  HA04: [257, 456, 1, 0, 0, 0],
 };
 
-// The outline of each starter and structure deck box in its photo, which the game cuts everything else off:
+// The outline of each starter deck, structure deck and Gold Series box in its photo, which the game cuts everything else off:
 // [width, height, outline, then any holes to see through], with the points as "x,y" in the photo's pixels.
 export const photoOutlines = {
   "Starter Deck: Yugi": [400, 579, "49,12 51,76 14,76 13,548 17,569 386,570 387,82 359,81 357,79 359,17 357,12 325,9 59,8", "145,41 145,47 150,53 166,55 240,56 250,53 254,48 253,42 244,35 219,35 205,24 193,24 181,34 153,34"],
@@ -71,6 +83,10 @@ export const photoOutlines = {
   "Starter Deck: Yu-Gi-Oh! 5D's": [272, 452, "228,12 6,27 11,405 50,444 263,404 263,180 256,181 263,175 263,107 254,111 252,109 256,103 262,104 263,67"],
   "Starter Deck: Yu-Gi-Oh! 5D's 2009": [400, 400, "271,3 256,4 254,6 229,6 217,9 209,8 207,10 148,13 145,15 88,19 87,21 90,26 90,67 87,71 90,74 91,80 87,90 91,101 88,109 91,111 91,117 88,118 88,121 91,123 91,137 89,138 89,143 91,144 89,184 94,373 133,399 143,399 190,386 191,384 288,357 313,348 314,259 316,256 316,240 314,238 316,234 317,156 319,146 318,130 315,127 315,122 319,122 320,71 315,67 314,62 307,57 308,53 297,42 297,38 289,29 276,7"],
   "Starter Deck: Duelist Toolbox": [306, 553, "250,2 229,4 23,5 15,10 5,10 4,15 1,16 4,490 8,501 30,522 54,550 62,548 70,542 73,543 75,539 82,539 88,533 93,533 106,526 121,524 146,513 148,509 155,509 296,449 296,440 300,436 300,382 294,342 301,303 301,130 305,79 301,73 301,67 275,37"],
+  GLD1: [200, 150, "198,12 182,2 6,10 2,131 10,146 15,147 178,127"],
+  GLD2: [400, 231, "47,1 0,197 0,206 15,230 373,229 399,205 398,194 392,178 390,164 366,78 348,0"],
+  GLD3: [400, 352, "0,0 0,351 399,351 399,0 315,0 310,3 308,1 305,3 303,0"],
+  GLD4: [157, 198, "125,10 37,6 38,41 35,47 36,59 39,65 41,141 49,191 65,185 116,159 118,156 118,143 121,133 121,100 123,98 122,77 125,66 124,56 127,34"],
   SD1: [400, 605, "42,17 40,89 18,98 18,585 379,584 381,104 333,93 335,84 335,20 325,18", "140,49 142,58 146,60 233,60 239,53 238,46 233,42 202,42 197,37 191,35 182,37 177,42 145,42 142,44"],
   SD2: [280, 450, "7,5 5,20 5,161 7,191 8,435 37,442 275,434 276,242 273,223 276,218 276,74 234,71 234,15", "84,39 85,46 87,47 155,49 158,46 159,40 155,34 132,34 126,28 115,28 111,33 86,32"],
   SD3: [400, 454, "70,4 68,22 69,76 66,77 63,259 65,437 97,449 112,449 179,442 220,441 337,431 340,421 343,79 345,77 297,74 299,7", "149,37 150,42 155,45 221,44 225,38 224,33 220,30 196,30 190,24 183,25 179,30 154,30 150,33"],
@@ -138,6 +154,44 @@ export const packs = [
   { set: "Starstrike Blast", code: "STBL", after: 80, era: 3 },
   { set: "Storm of Ragnarok", code: "STOR", after: 84, era: 3 },
   { set: "Extreme Victory", code: "EXVC", after: 84, era: 3 },
+];
+
+// The other packs sold in shops: reprint sets, Duelist Packs and the sets of new cards outside the core boosters.
+// `format` says how a pack is made up and what it costs (PACK_FORMATS in campaign.js). Each opens with the booster
+// released before it, and stands in that booster's era.
+export const otherPacks = [
+  { set: "Dark Beginning 1", code: "DB1", format: "reprint", after: 20, era: 1 },
+  { set: "Dark Revelation Volume 1", code: "DR1", format: "reprint", after: 24, era: 1 },
+  { set: "Dark Beginning 2", code: "DB2", format: "reprint", after: 30, era: 2 },
+  { set: "Dark Revelation Volume 2", code: "DR2", format: "reprint", after: 30, era: 2 },
+  { set: "Duelist Pack: Jaden Yuki", code: "DP1", format: "duelist", after: 32, era: 2 },
+  { set: "Duelist Pack: Chazz Princeton", code: "DP2", format: "duelist", after: 32, era: 2 },
+  { set: "Dark Revelation Volume 3", code: "DR3", format: "reprint", after: 40, era: 2 },
+  { set: "Duelist Pack: Jaden Yuki 2", code: "DP03", format: "duelist", after: 40, era: 2 },
+  { set: "Duelist Pack: Aster Phoenix", code: "DP05", format: "duelist", after: 40, era: 2 },
+  { set: "Duelist Pack: Zane Truesdale", code: "DP04", format: "duelist", after: 44, era: 2 },
+  { set: "Premium Pack (TCG)", code: "PP01", format: "premium", after: 44, era: 2 },
+  { set: "Dark Revelation Volume 4", code: "DR04", format: "reprint", after: 50, era: 2 },
+  { set: "Duelist Pack: Jaden Yuki 3", code: "DP06", format: "duelist", after: 50, era: 2 },
+  { set: "Duelist Pack: Jesse Anderson", code: "DP07", format: "duelist", after: 50, era: 2 },
+  { set: "Gold Series", code: "GLD1", format: "gold", after: 50, era: 2 },
+  { set: "Retro Pack", code: "RP01", format: "retro", after: 54, era: 2 },
+  { set: "Premium Pack 2 (TCG)", code: "PP02", format: "premium", after: 54, era: 2 },
+  { set: "Dark Legends", code: "DLG1", format: "reprint", after: 60, era: 3 },
+  { set: "Duelist Pack: Yusei", code: "DP08", format: "duelist", after: 60, era: 3 },
+  { set: "Gold Series 2009", code: "GLD2", format: "gold", after: 64, era: 3 },
+  { set: "Duelist Pack: Yugi", code: "DPYG", format: "duelist", after: 64, era: 3 },
+  { set: "Retro Pack 2", code: "RP02", format: "retro", after: 64, era: 3 },
+  { set: "Hidden Arsenal", code: "HA01", format: "hidden", after: 70, era: 3 },
+  { set: "Duelist Pack: Yusei 2", code: "DP09", format: "duelist", after: 70, era: 3 },
+  { set: "Duelist Pack: Kaiba", code: "DPKB", format: "duelist", after: 74, era: 3 },
+  { set: "Gold Series 3", code: "GLD3", format: "gold", after: 74, era: 3 },
+  { set: "Hidden Arsenal 2", code: "HA02", format: "hidden", after: 74, era: 3 },
+  { set: "Hidden Arsenal 3", code: "HA03", format: "hidden", after: 80, era: 3 },
+  { set: "Duelist Pack: Yusei 3", code: "DP10", format: "duelist", after: 80, era: 3 },
+  { set: "Hidden Arsenal 4: Trishula's Triumph", code: "HA04", format: "hidden", after: 84, era: 3 },
+  { set: "Duelist Pack: Crow", code: "DP11", format: "duelist", after: 84, era: 3 },
+  { set: "Gold Series 4: Pyramids Edition", code: "GLD4", format: "gold", after: 84, era: 3 },
 ];
 
 // Each era has three checkpoints of ten opponents: nine, then a boss. `era` and `checkpoint` (both 1 to 3) say where an

@@ -306,7 +306,7 @@ export function campaign(shell) {
   // A match in progress is lost if the page goes.
   const guard = (e) => { e.preventDefault(); e.returnValue = ""; };
   const stars = (deck) => [...deck.main, ...deck.extra].map((id) => data.cards[id]).filter(isMonster).sort((a, b) => b.atk - a.atk || b.def - a.def).slice(0, 3);
-  const openPacks = () => data.packs.filter((p) => C.packOpen(data, save, p)).map((p) => p.set);
+  const openPacks = () => C.allPacks(data).filter((p) => C.packOpen(data, save, p)).map((p) => p.set);
   const openOpponents = () => data.opponents.filter((o) => C.opponentOpen(data, save, o)).map((o) => o.name);
 
   // ---- Shop ------------------------------------------------------------------------------------
@@ -317,10 +317,10 @@ export function campaign(shell) {
     const most = C.packsAffordable(data, save, pack);
     const count = h("input", { type: "number", id: "quantity", min: 1, max: most, step: 1, value: 1, inputmode: "numeric", required: true });
     const pay = h("button.act.main", { type: "submit" }), ok = () => count.validity.valid;
-    const price = () => { pay.disabled = !ok(); pay.textContent = ok() ? `Buy for ${dpText(count.valueAsNumber * C.PACK_PRICE)}` : "Buy"; };
+    const price = () => { pay.disabled = !ok(); pay.textContent = ok() ? `Buy for ${dpText(count.valueAsNumber * C.formatOf(pack).price)}` : "Buy"; };
     count.addEventListener("input", price);
     const d = dialog(pack.set,
-      h("p.quiet", {}, `${dpText(C.PACK_PRICE)} a pack. You can buy up to ${most}.`),
+      h("p.quiet", {}, `${dpText(C.formatOf(pack).price)} a pack. You can buy up to ${most}.`),
       h("form.quantity", { novalidate: true, onsubmit: (e) => {
         e.preventDefault();
         const got = ok() ? C.buyPacks(data, save, pack, count.valueAsNumber, Math.random) : null;
@@ -341,9 +341,10 @@ export function campaign(shell) {
         const at = root.querySelector(".shelves").scrollTop;
         if (pay()) { const got = convert(); remember(); shop(); root.querySelector(".shelves").scrollTop = at; announce(got); }
       } });
-    const boosters = (era) => data.packs.filter((pack) => pack.era === era).map((pack) => {
+    const boosters = (era) => C.allPacks(data).filter((pack) => pack.era === era).map((pack) => {
+      const { size, price } = C.formatOf(pack);
       const unlocked = C.packOpen(data, save, pack), { have, total } = C.progress(data, save, pack.set);
-      return offer(productArt(data, pack.set, coverOf(pack.set), "pack"), deckName(pack.set, () => showPack(pack)), unlocked ? `${C.PACK_SIZE} cards for ${dpText(C.PACK_PRICE)}` : `Sold once you have beaten ${pack.after} opponents.`,
+      return offer(productArt(data, pack.set, coverOf(pack.set), "pack"), deckName(pack.set.replace(" (TCG)", ""), () => showPack(pack)), unlocked ? `${size} cards for ${dpText(price)}` : `Sold once you have beaten ${pack.after} opponents.`,
         unlocked ? "Buy" : "Locked", C.packsAffordable(data, save, pack) > 0, () => buy(pack), unlocked ? `${have}/${total}` : "");
     });
     const specialOffer = (era) => {
@@ -390,7 +391,7 @@ export function campaign(shell) {
   const extraShelves = new Map(Object.entries(C.ERAS).map(([era, name]) => [`${EXTRAS}: ${name}`, +era]));
   const shelves = () => {
     const entry = (set) => [set, set];
-    return [...Object.entries(C.ERAS).map(([era, name]) => ({ group: name, options: [...data.packs.filter((p) => p.era === +era).map((p) => p.set), `${EXTRAS}: ${name}`].map(entry) })),
+    return [...Object.entries(C.ERAS).map(([era, name]) => ({ group: name, options: [...C.allPacks(data).filter((p) => p.era === +era).map((p) => p.set), `${EXTRAS}: ${name}`].map(entry) })),
       { group: "Starter decks", options: [...data.starters, ...data.laterStarters.map((d) => d.set)].map(entry) },
       { group: "Structure decks", options: data.structures.map((d) => entry(d.set)) }];
   };
