@@ -349,7 +349,7 @@ export function campaign(shell) {
     });
     const specialOffer = (era) => {
       const unlocked = C.specialOpen(data, save, era), left = leftIn(era), after = data.opponents.filter((o) => o.era < era).length + C.SPECIAL_AFTER;
-      return offer(productArt(data, special(era).set, data.extras[era].special[0], "pack"), deckName(special(era).set, () => showSpecial(era)), unlocked ? `${C.SPECIAL_SIZE} cards you don't have, from reprint sets and decks, for ${dpText(C.PACK_PRICE)}.` : `Sold once you have beaten ${after} opponents.`,
+      return offer(productArt(data, special(era).set, data.extras[era].special[0], "pack"), deckName(special(era).set, () => showSpecial(era)), unlocked ? `${C.SPECIAL_SIZE} cards you don't have and can't get from any other pack or deck, for ${dpText(C.PACK_PRICE)}.` : `Sold once you have beaten ${after} opponents.`,
         !unlocked ? "Locked" : left ? "Buy" : "You have them all", C.packsAffordable(data, save, special(era)) > 0, () => buy(special(era)), unlocked ? `${left} left` : "");
     };
     // Structure decks have a tab of their own, in order of release, each sold from its checkpoint on.
@@ -403,7 +403,7 @@ export function campaign(shell) {
       const tier = C.cardTier(data, save, id), owned = save.owned[id] ?? 0, limit = data.cards[id].limit;
       read(box, id, h("p.quiet", {}, `You own ${owned}. A deck may hold up to ${limit}, fewer under some ban lists.`),
         tier && owned < limit ? h("button.act", { type: "button", id: "buy", disabled: save.dp < C.TIERS[tier].buy, onclick: () => { if (C.buyCard(data, save, id)) { remember(); collection(set, id); } } }, `Buy for ${dpText(C.TIERS[tier].buy)}`)
-          : tier ? null : h("p.quiet", {}, C.allExtras(data).includes(id) ? "Not sold alone. Win it, or find it in the special pack." : "Not for sale until its pack is in the shop."));
+          : tier ? null : h("p.quiet", {}, C.allExtras(data).includes(id) ? "Not sold alone. Win it, or find it in the special pack." : "Not for sale until a pack or deck that holds it is in the shop."));
     };
     page("collection", "Collection",
       h("p.lead", {}, `${have.toLocaleString("en")} of ${total.toLocaleString("en")} cards. ${here.have} of ${here.total} in this set.`),

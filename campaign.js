@@ -194,7 +194,7 @@ export const ERAS = { 1: "Duel Monsters", 2: "GX", 3: "5D's" };
 export const eraOpen = (data, s, era) => opponentOpen(data, s, data.opponents.find((o) => o.era === era));
 export const extrasOf = (data, era) => Object.values(data.extras[era]).flat();
 export const allExtras = (data) => Object.keys(data.extras).flatMap((era) => extrasOf(data, era));
-// Each era has a special pack with the reprint-set and deck cards that no booster has. It runs out: you never get one twice.
+// Each era has a special pack with the cards that no pack or deck in the shop holds and that winning doesn't give. It runs out: you never get one twice.
 export const specialOpen = (data, s, era) => eraOpen(data, s, era) && reached(data, s) >= data.opponents.filter((o) => o.era < era).length + SPECIAL_AFTER;
 export function openSpecial(data, s, era, rand) {
   const list = data.extras[era].special;
@@ -304,7 +304,7 @@ export function recordDuel(s, opponent, won, match = false) {
 }
 // How much of a set the player has, or of everything the campaign sells so far.
 export function progress(data, s, set) {
-  const sets = set ? [set] : [...data.starters, ...data.packs.map((p) => p.set)];
+  const sets = set ? [set] : [...data.starters, ...[...data.laterStarters, ...allPacks(data), ...data.structures].map((x) => x.set)];
   const ids = [...new Set([...sets.flatMap((name) => data.sets[name].map((c) => c.id)), ...(set ? [] : allExtras(data))])];
   return { have: ids.filter((id) => s.owned[id]).length, total: ids.length };
 }

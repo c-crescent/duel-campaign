@@ -131,6 +131,10 @@ const structures = structureDecks.map(({ code, title, set, era, after, cards: te
   if (list.length < 40) throw new Error(`${set}: ${list.length} cards, expected at least 40`);
   return { code, title, set, era, after, cards: list };
 });
+// The special packs hold only what can't be had from any pack or deck the shop sells.
+const sold = new Set([...[...starters, ...[...laterStarters, ...packs, ...otherPacks].map((x) => x.set)].flatMap((set) => setLists[set].map((c) => c.id)),
+  ...structures.flatMap((d) => d.cards)]);
+for (const era of Object.values(extras)) era.special = era.special.filter((id) => !sold.has(id));
 const opening = openingStructures.map((code) => {
   const deck = structures.find((d) => d.code === code);
   if (!deck) throw new Error(`openingStructures: no structure deck ${code}`);
