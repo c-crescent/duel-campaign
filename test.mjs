@@ -11,7 +11,9 @@ const N = Number(process.argv[2] ?? 200), K = Math.max(4, Math.round(N / 50));
 if (!(N >= 1)) throw new Error("Usage: node test.mjs <number of random duels>");
 const [part, parts] = (process.env.SHARD ?? "1/1").split("/").map(Number);
 if (!(part >= 1 && part <= parts)) throw new Error(`SHARD must look like 1/2, not ${process.env.SHARD}`);
-const DUEL_TIME = 30000; // a duel takes about 0.05 seconds
+// Only there to stop a duel that never returns. Most take well under a second, but the CPU's longest matches with look
+// ahead take about 15, and more than twice that on a busy CI machine.
+const DUEL_TIME = 120000;
 const problems = {}, played = new Set();
 const where = (job) => job.economy ? "the economy simulation" : job.starter ? `${job.starter}, ${job.rival ?? job.opponent}, ${job.i}` : job.decks ? `every-card duel ${job.i} of era ${job.era}` : `random duel ${job.i}`;
 const note = (text, job) => { (problems[text] ??= { count: 0, first: where(job) }).count++; };
