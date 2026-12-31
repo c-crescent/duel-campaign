@@ -446,6 +446,26 @@ test("without \"Confirm chosen cards\", choosing the card that responds is enoug
   assert.deepEqual(errors, []);
 });
 
+test("a question at the end of a phase names the phase, not the last card used", { timeout: 90000 }, async () => {
+  const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
+  await press(page, "Settings");
+  await page.locator("#set-askAlways").check();
+  await press(page, "Close panel");
+  await freeDuel(page);
+  await page.getByRole("button", { name: "Start the duel" }).click();
+  const named = /^(End of (your|.+'s) (Main|Battle) Phase|(Your|.+'s) (Standby|End) Phase)\. Do you want to respond\?$/;
+  const question = page.locator(".ask .box p");
+  for (let i = 1; !(await question.count() && named.test(await question.innerText())); i++) {
+    assert.ok(i < 4000, "no question came up at the end of a phase");
+    if (await page.locator("main.result").count()) await page.getByRole("button", { name: "Duel again" }).click();
+    // Set whatever can be Set, so a face-down card is soon waiting to be asked about. Anything else is clicked as usual.
+    else await page.evaluate(`(() => { const press = (s, t) => { const b = [...document.querySelectorAll(s)].find((x) => !x.disabled && x.textContent === t); b?.click(); return b; };
+      return press(".near button", "Set") || press(".ask .act", "Don't respond") || (${click})(${i * 7919}); })()`);
+    await page.waitForTimeout(5);
+  }
+  assert.deepEqual(errors, []);
+});
+
 test("the notice of what the computer does stays off the board", { timeout: 60000 }, async () => {
   for (const viewport of [{ width: 1280, height: 800 }, { width: 844, height: 390 }, { width: 390, height: 750 }]) {
     const { page, errors } = await open({ viewport });
