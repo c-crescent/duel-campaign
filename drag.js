@@ -4,21 +4,44 @@ import { h } from "./card-ui.js";
 
 const HOLD = 250; // ms a finger rests on a card before it is picked up
 
+const reach = (r, [x, y]) => Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+const apart = (r, [x, y]) => Math.hypot((r.left + r.right) / 2 - x, (r.top + r.bottom) / 2 - y);
+const holds = (a, b) => a.left <= b.left && a.top <= b.top && a.right >= b.right && a.bottom >= b.bottom;
+const MISS = 48; // px a drop may fall short of a place
+
+// How far the carried card's middle is from the pointer. It stays where the card was taken hold of.
+export function grip(card, x, y) {
+  const r = card.getBoundingClientRect();
+  return [x - (r.left + r.right) / 2, y - (r.top + r.bottom) / 2];
+}
+
+// The place a card is dropped on. The pointer or the card's middle may be on it, or just short of it.
+// `home` is where the card came from: there, a near miss puts it back.
+export function aim(places, rect, pointer, [dx, dy], home = []) {
+  const card = [pointer[0] - dx, pointer[1] - dy], back = home.some((h) => !reach(h.getBoundingClientRect(), pointer));
+  let best = null;
+  for (const place of places) {
+    const r = rect(place), far = Math.min(reach(r, pointer), reach(r, card));
+    if (far >= MISS || far > 0 && back) continue;
+    // Of two places, one inside the other wins: a tab lies within its column. Otherwise the one the card is more over.
+    if (!best || far < best.far || far === best.far && !holds(r, best.r) && (holds(best.r, r) || apart(r, card) < apart(best.r, card))) best = { place, r, far };
+  }
+  return best?.place ?? null;
+}
+
 // `targets(card)` says where a card button can be dropped: [{ els, drop() }]. With none, the card stays put.
 export function dragCards(root, targets) {
   root.addEventListener("pointerdown", (e) => {
     const card = e.target.closest("button.card[data-card]");
     if (!card || e.button !== 0 || !e.isPrimary) return;
     const mouse = e.pointerType === "mouse", x = e.clientX, y = e.clientY, end = new AbortController();
+    const held = grip(card.firstElementChild, x, y);
     let places = null, ghost = null, over = null;
     const marked = () => places.flatMap((p) => p.els);
-    const at = (cx, cy) => {
-      const hit = document.elementFromPoint(cx, cy);
-      for (const place of places) for (const el of place.els) if (el.contains(hit)) return { place, el };
-      return null;
-    };
+    const at = (cx, cy) => aim(places.flatMap((place) => place.els.map((el) => ({ place, el }))), (p) => p.el.getBoundingClientRect(), [cx, cy], held,
+      [card.closest("[data-list]")]);
     const follow = (cx, cy) => {
-      ghost.style.translate = `${cx}px ${cy}px`;
+      ghost.style.translate = `${cx - held[0]}px ${cy - held[1]}px`;
       const next = at(cx, cy);
       if (next?.el !== over?.el) { over?.el.classList.remove("aimed"); next?.el.classList.add("aimed"); }
       over = next;
