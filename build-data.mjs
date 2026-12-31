@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import initSqlJs from "sql.js";
-import { starters, openingStructures, strengths, packs, opponents, reward, productArt, photoCrops, oldNumbers } from "./campaign-data.mjs";
+import { starters, openingStructures, strengths, packs, opponents, reward, productArt, photoCrops, photoOutlines, oldNumbers } from "./campaign-data.mjs";
 import { structureDecks } from "./structure-decks.mjs";
 import { banLists } from "./banlists.mjs";
 import { makeCatalog } from "./catalog.mjs";
@@ -225,12 +225,24 @@ for (const c of Object.values(cards)) if (c.alias && !cards[c.alias] && db.has(c
 const system = {};
 for (const [, id, text] of readFileSync(".sources/dist/config/strings.conf", "utf8").matchAll(/^!system (\d+) (.*)$/gm)) system[id] = text.trim();
 const art = {};
-const photo = (product, crop) => ({ src: `https://tcgplayer-cdn.tcgplayer.com/product/${product}_400w.jpg`, crop });
+// A box's outline becomes the crop that holds it, and a clip path in percentages of that crop. A hole is reached from
+// the outline's first point and left the same way, so the line there and back encloses nothing.
+function outlined([width, height, ...lines]) {
+  const [outline, ...holes] = lines.map((line) => line.split(" ").map((p) => p.split(",").map(Number)));
+  const xs = outline.map((p) => p[0]), ys = outline.map((p) => p[1]);
+  const left = Math.min(...xs), top = Math.min(...ys), right = Math.max(...xs), bottom = Math.max(...ys);
+  const path = [...outline, outline[0], ...holes.flatMap((hole) => [...hole, hole[0], outline[0]])];
+  const percent = (n, of) => `${+(n / of * 100).toFixed(2)}%`;
+  return { crop: [width, height, left, top, width - right, height - bottom],
+    clip: `polygon(evenodd, ${path.map(([x, y]) => `${percent(x - left, right - left)} ${percent(y - top, bottom - top)}`).join(", ")})` };
+}
+const photo = (product, key) => ({ src: `https://tcgplayer-cdn.tcgplayer.com/product/${product}_400w.jpg`,
+  ...(photoOutlines[key] ? outlined(photoOutlines[key]) : { crop: photoCrops[key] }) });
 for (const [set, key] of [...packs.map((p) => [p.set, p.code]), ...starters.map((s) => [s, s])]) {
   if (!productArt[key]) throw new Error(`No product photo for ${set}. Add it to productArt in campaign-data.mjs`);
-  art[set] = photo(productArt[key], photoCrops[key]);
+  art[set] = photo(productArt[key], key);
 }
-for (const { set, code, product } of structureDecks) if (product) art[set] = photo(product, photoCrops[code]);
+for (const { set, code, product } of structureDecks) if (product) art[set] = photo(product, code);
 const renumbered = Object.fromEntries(Object.entries(oldNumbers).map(([name, old]) => {
   if (!byName.get(name) || cards[old]) throw new Error(`oldNumbers: ${name} isn't in the game under a new number`);
   return [old, byName.get(name)];

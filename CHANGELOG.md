@@ -1,6 +1,7 @@
 # Changelog
 
 ## Not yet released
+- Starter and structure deck boxes are cut out along their edges, so the white background of their photos no longer shows.
 - You keep three copies of a card. Each one past that is turned into DP as soon as you get it, at the price spare cards sold for, and the game says which. A saved campaign with extra copies has them turned the first time it is opened. The button that sold spare cards is gone.
 - The computer plays more carefully. It tries its attacks out before declaring them, so it sees a card of yours that turns the battle round. It no longer leaves a monster open to be run over as readily, and it aims Amazoness Spellcaster where the attack gets the most.
 - Phones are now played upright instead of sideways. The duel board fills the screen with bigger cards, the turn control is along the bottom under your hand, the menu buttons are at the bottom, and every screen is laid out for it. A phone on its side asks to be turned.

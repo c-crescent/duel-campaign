@@ -89,19 +89,20 @@ export function cardFace(d) {
 export function productArt(data, set, coverId, kind) {
   const art = h("span.product", { class: kind, "aria-hidden": "true" },
     h("span.wrap", {}, cardFace(data.cards[coverId]), h("span.label", {}, set.replace(/^(Starter Deck|Special pack|Structure Deck): | Structure Deck\b| \(TCG\)/g, ""))));
-  const { src, crop } = data.art[set] ?? {}; // the special packs have no photo
+  const { src, crop, clip } = data.art[set] ?? {}; // the special packs have no photo
   if (src && !broken.has(src)) {
     const img = h("img.photo", { src, alt: "", draggable: "false", referrerpolicy: "no-referrer" });
     img.addEventListener("error", () => { broken.add(src); img.remove(); });
     img.addEventListener("load", () => art.classList.add("loaded"));
-    art.append(crop ? cut(img, crop) : img);
+    art.append(crop ? cut(img, crop, clip) : img);
   }
   return art;
 }
-// Shows only the part of a photo inside its white border, as large as fits the 132 by 200 space for product art.
-function cut(img, [width, height, left, top, right, bottom]) {
+// Shows only the part of a photo inside its white border, as large as fits the 132 by 200 space for product art. A box
+// seen at an angle still has white around it there, which `clip` cuts off.
+function cut(img, [width, height, left, top, right, bottom], clip = "") {
   const w = width - left - right, t = height - top - bottom, frame = h("span.cut", {}, img), percent = (n) => `${n * 100}%`;
-  Object.assign(frame.style, { width: `${Math.min(132, (200 * w) / t)}px`, aspectRatio: `${w} / ${t}` });
+  Object.assign(frame.style, { width: `${Math.min(132, (200 * w) / t)}px`, aspectRatio: `${w} / ${t}`, clipPath: clip });
   Object.assign(img.style, { width: percent(width / w), height: percent(height / t), left: percent(-left / w), top: percent(-top / t) });
   return frame;
 }
