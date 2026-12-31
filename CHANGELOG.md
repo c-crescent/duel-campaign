@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- In the shop, a starter deck you own stays on the shelf, marked **Bought**, as a structure deck does.
 - A question asked at the end of a phase, or at another point where nothing has just happened, now names the phase. It used to repeat the last card activated.
 - Every opponent shows on the opponent screen from the start, with name and portrait, later chapters included. You still unlock them in order.
 - Bosses are named character first, as in Yugi (Duelist Kingdom).
