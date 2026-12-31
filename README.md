@@ -69,6 +69,7 @@ Every pull request is tested by `.github/workflows/test.yml`. Each push to `main
 | releases.csv | When each set number came out. A card's era in card-pool.csv has to agree with it |
 | catalog.mjs, catalog.json | Which sets hold which cards, at what rarity, and each card's picture |
 | campaign-data.mjs | Content: packs, opponents, decks, rewards. Edit this to add content |
+| art/ | The few product photos kept here, where TCGplayer has none |
 | structure-decks.mjs | The structure decks the shop sells, and the checkpoint each opens at |
 | build-data.mjs | Checks content; exports cards, scripts, set lists and image links to data.json |
 | card-roles.mjs | Works out what each Spell and Trap is for, so the CPU can judge it. Add a card here when the build asks |

@@ -44,6 +44,9 @@ export const productArt = {
   "Starter Deck: Duelist Toolbox": 164615,
 };
 
+// Photos kept in the repository, for products TCGplayer has none of. The owner supplied them.
+export const ownPhotos = { DB1: "art/DB1.jpg", DLG1: "art/DLG1.jpg" };
+
 // Photos with a white border, which the game cuts off: [width, height, left, top, right, bottom] in the photo's pixels.
 export const photoCrops = {
   LOB: [260, 338, 33, 2, 34, 2], MRD: [260, 445, 1, 0, 0, 0], MRL: [259, 450, 2, 1, 2, 2],

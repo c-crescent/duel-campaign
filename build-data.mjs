@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import initSqlJs from "sql.js";
-import { starters, laterStarters, openingStructures, strengths, packs, otherPacks, opponents, reward, productArt, photoCrops, photoOutlines, oldNumbers } from "./campaign-data.mjs";
+import { starters, laterStarters, openingStructures, strengths, packs, otherPacks, opponents, reward, productArt, photoCrops, photoOutlines, ownPhotos, oldNumbers } from "./campaign-data.mjs";
 import { structureDecks } from "./structure-decks.mjs";
 import { banLists } from "./banlists.mjs";
 import { makeCatalog } from "./catalog.mjs";
@@ -244,10 +244,11 @@ for (const [set, key] of [...packs.map((p) => [p.set, p.code]), ...[...starters,
   if (!productArt[key]) throw new Error(`No product photo for ${set}. Add it to productArt in campaign-data.mjs`);
   art[set] = photo(productArt[key], key);
 }
-// Two of the other packs have no photo anywhere, and get our own design.
+// A pack with no photo at all gets our own design.
 for (const { set, code } of otherPacks) {
   if (!setLists[set]) throw new Error(`otherPacks: no set ${set}`);
   if (productArt[code]) art[set] = photo(productArt[code], code);
+  if (ownPhotos[code]) art[set] = { src: `data:image/jpeg;base64,${readFileSync(ownPhotos[code]).toString("base64")}` };
 }
 for (const { set, code, product } of structureDecks) if (product) art[set] = photo(product, code);
 const renumbered = Object.fromEntries(Object.entries(oldNumbers).map(([name, old]) => {
