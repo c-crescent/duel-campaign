@@ -116,7 +116,7 @@ export function campaign(shell) {
   function opponents() {
     const problems = C.deckProblems(data, save);
     // Start where the next opponent to beat is.
-    const tab = picked.duel ?? `era-${data.opponents.find((o) => !save.wins[o.id])?.era ?? last().era}`;
+    const tab = picked.duel ?? `era-${C.nextOpponent(data, save)?.era ?? last().era}`;
     const era = +tab.slice(4), list = data.opponents.filter((o) => o.era === era);
     page("duel", "Choose an opponent",
       // With more than one deck, the player picks here which one duels.
@@ -146,7 +146,7 @@ export function campaign(shell) {
     return [...rows];
   }
   function ladder(era, list, problems) {
-    const rows = checkpoints(list), current = list.find((o) => !save.wins[o.id]);
+    const rows = checkpoints(list), current = C.nextOpponent(data, save);
     return h("div.list.ladder", { "data-list": `duel-${era}` }, rows.map(([key, row]) => h("section", { class: row.includes(current) ? "next" : "" },
       h("div.checkpoint-head", {}, h("h2", {}, YEARS[era][key - 1]), listHeading(row)),
       h("ul", {}, row.map((o) => offerDuel(o, problems))))));
@@ -171,7 +171,7 @@ export function campaign(shell) {
       open ? [h("p.place", {}, o.place), h("p.line", {}, `“${o.line}”`),
         h("p.pay", {}, wins ? `✓ Beaten. ${dpText(o.repeat)}` : `First win ${dpText(o.first)}`),
         h("button.act.main", { type: "button", disabled: problems.length > 0 || banned, "aria-label": `Duel ${o.name}`, onclick: () => fight(o) }, "Duel")]
-        : h("p.quiet", {}, `Beat ${data.opponents.filter((x) => x.tier < o.tier && !save.wins[x.id]).length} more first.`));
+        : h("p.quiet", {}, `Beat ${C.stillToBeat(data, save, o)} more first.`));
   }
 
   // The Side Deck sits out until a match's second game. Siding lasts for the match, never changing the saved deck.

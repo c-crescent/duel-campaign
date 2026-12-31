@@ -57,74 +57,100 @@ export const oldNumbers = { "Aqua Chorus": 95132338, "Metalmorph": 511006005, "T
 // `after`: how many different opponents must be beaten before the pack is sold.
 export const packs = [
   { set: "Legend of Blue Eyes White Dragon", code: "LOB", after: 0, era: 1 },
-  { set: "Metal Raiders", code: "MRD", after: 1, era: 1 },
-  { set: "Magic Ruler", code: "MRL", after: 2, era: 1 },
-  { set: "Pharaoh's Servant", code: "PSV", after: 3, era: 1 },
-  { set: "Labyrinth of Nightmare", code: "LON", after: 5, era: 1 },
-  { set: "Legacy of Darkness", code: "LOD", after: 5, era: 1 },
-  { set: "Pharaonic Guardian", code: "PGD", after: 7, era: 1 },
-  { set: "Magician's Force", code: "MFC", after: 7, era: 1 },
-  { set: "Dark Crisis", code: "DCR", after: 9, era: 1 },
-  { set: "Invasion of Chaos", code: "IOC", after: 10, era: 1 },
-  { set: "Ancient Sanctuary", code: "AST", after: 10, era: 1 },
-  { set: "Soul of the Duelist", code: "SOD", after: 10, era: 1 },
-  { set: "Rise of Destiny", code: "RDS", after: 12, era: 1 },
-  { set: "Flaming Eternity", code: "FET", after: 12, era: 1 },
-  { set: "The Lost Millennium", code: "TLM", after: 15, era: 2 },
-  { set: "Cybernetic Revolution", code: "CRV", after: 15, era: 2 },
-  { set: "Elemental Energy", code: "EEN", after: 16, era: 2 },
-  { set: "Shadow of Infinity", code: "SOI", after: 16, era: 2 },
-  { set: "Enemy of Justice", code: "EOJ", after: 18, era: 2 },
-  { set: "Power of the Duelist", code: "POTD", after: 20, era: 2 },
-  { set: "Cyberdark Impact", code: "CDIP", after: 20, era: 2 },
-  { set: "Strike of Neos", code: "STON", after: 22, era: 2 },
-  { set: "Force of the Breaker", code: "FOTB", after: 22, era: 2 },
-  { set: "Tactical Evolution", code: "TAEV", after: 23, era: 2 },
-  { set: "Gladiator's Assault", code: "GLAS", after: 25, era: 2 },
-  { set: "Phantom Darkness", code: "PTDN", after: 25, era: 2 },
-  { set: "Light of Destruction", code: "LODT", after: 27, era: 2 },
-  { set: "The Duelist Genesis", code: "TDGS", after: 30, era: 3 },
-  { set: "Crossroads of Chaos", code: "CSOC", after: 30, era: 3 },
-  { set: "Crimson Crisis", code: "CRMS", after: 32, era: 3 },
-  { set: "Raging Battle", code: "RGBT", after: 32, era: 3 },
-  { set: "Ancient Prophecy", code: "ANPR", after: 35, era: 3 },
-  { set: "Stardust Overdrive", code: "SOVR", after: 35, era: 3 },
-  { set: "Absolute Powerforce", code: "ABPF", after: 37, era: 3 },
-  { set: "The Shining Darkness", code: "TSHD", after: 37, era: 3 },
-  { set: "Duelist Revolution", code: "DREV", after: 40, era: 3 },
-  { set: "Starstrike Blast", code: "STBL", after: 40, era: 3 },
-  { set: "Storm of Ragnarok", code: "STOR", after: 42, era: 3 },
-  { set: "Extreme Victory", code: "EXVC", after: 42, era: 3 },
+  { set: "Metal Raiders", code: "MRD", after: 2, era: 1 },
+  { set: "Magic Ruler", code: "MRL", after: 4, era: 1 },
+  { set: "Pharaoh's Servant", code: "PSV", after: 6, era: 1 },
+  { set: "Labyrinth of Nightmare", code: "LON", after: 10, era: 1 },
+  { set: "Legacy of Darkness", code: "LOD", after: 10, era: 1 },
+  { set: "Pharaonic Guardian", code: "PGD", after: 14, era: 1 },
+  { set: "Magician's Force", code: "MFC", after: 14, era: 1 },
+  { set: "Dark Crisis", code: "DCR", after: 18, era: 1 },
+  { set: "Invasion of Chaos", code: "IOC", after: 20, era: 1 },
+  { set: "Ancient Sanctuary", code: "AST", after: 20, era: 1 },
+  { set: "Soul of the Duelist", code: "SOD", after: 20, era: 1 },
+  { set: "Rise of Destiny", code: "RDS", after: 24, era: 1 },
+  { set: "Flaming Eternity", code: "FET", after: 24, era: 1 },
+  { set: "The Lost Millennium", code: "TLM", after: 30, era: 2 },
+  { set: "Cybernetic Revolution", code: "CRV", after: 30, era: 2 },
+  { set: "Elemental Energy", code: "EEN", after: 32, era: 2 },
+  { set: "Shadow of Infinity", code: "SOI", after: 32, era: 2 },
+  { set: "Enemy of Justice", code: "EOJ", after: 36, era: 2 },
+  { set: "Power of the Duelist", code: "POTD", after: 40, era: 2 },
+  { set: "Cyberdark Impact", code: "CDIP", after: 40, era: 2 },
+  { set: "Strike of Neos", code: "STON", after: 44, era: 2 },
+  { set: "Force of the Breaker", code: "FOTB", after: 44, era: 2 },
+  { set: "Tactical Evolution", code: "TAEV", after: 46, era: 2 },
+  { set: "Gladiator's Assault", code: "GLAS", after: 50, era: 2 },
+  { set: "Phantom Darkness", code: "PTDN", after: 50, era: 2 },
+  { set: "Light of Destruction", code: "LODT", after: 54, era: 2 },
+  { set: "The Duelist Genesis", code: "TDGS", after: 60, era: 3 },
+  { set: "Crossroads of Chaos", code: "CSOC", after: 60, era: 3 },
+  { set: "Crimson Crisis", code: "CRMS", after: 64, era: 3 },
+  { set: "Raging Battle", code: "RGBT", after: 64, era: 3 },
+  { set: "Ancient Prophecy", code: "ANPR", after: 70, era: 3 },
+  { set: "Stardust Overdrive", code: "SOVR", after: 70, era: 3 },
+  { set: "Absolute Powerforce", code: "ABPF", after: 74, era: 3 },
+  { set: "The Shining Darkness", code: "TSHD", after: 74, era: 3 },
+  { set: "Duelist Revolution", code: "DREV", after: 80, era: 3 },
+  { set: "Starstrike Blast", code: "STBL", after: 80, era: 3 },
+  { set: "Storm of Ragnarok", code: "STOR", after: 84, era: 3 },
+  { set: "Extreme Victory", code: "EXVC", after: 84, era: 3 },
 ];
 
-// Each era has three checkpoints of five opponents, and the fifth is its boss. `era` and `checkpoint` (both 1 to 3) say
-// where an opponent stands; the ban list and the opponent screen go by them. `tier` orders them: a tier opens once the
-// ones before it are beaten. A deck before a boss uses no card from a later checkpoint's boosters. The last opponent
-// ends the campaign. Strength comes from the deck lists alone. `bestOf: 3` makes a boss: beaten over a match. It may
-// hold a `side` deck, and a `swap` it makes from the second game on.
+// Each era has three checkpoints of ten opponents: nine, then a boss. `era` and `checkpoint` (both 1 to 3) say where an
+// opponent stands; the ban list and the opponent screen go by them. `tier` orders them: a tier opens once the ones
+// before it are beaten. `added` marks the five of each checkpoint that came after the first four, which old saves are
+// read without. A deck before a boss uses no card from a later checkpoint's boosters. The last opponent ends the
+// campaign. Strength comes from the deck lists alone. `bestOf: 3` makes a boss: beaten over a match. It may hold a
+// `side` deck, and a `swap` it makes from the second game on.
 export const opponents = [
   // Duel Monsters, checkpoint 1
-  { id: "pim", name: "Pim", place: "The newsstand", era: 1, checkpoint: 1, tier: 1, first: 400, repeat: 150,
+  { id: "lark", name: "Lark", place: "The costume shop", added: true, era: 1, checkpoint: 1, tier: 1, first: 200, repeat: 150,
+    line: "Watch my other hand.",
+    deck: `1 Dark Magician|2 Neo the Magic Swordsman|2 Magician of Faith|1 Pot of Greed|1 Dark Hole|1 Monster Reborn|1 Fissure|1 Sangan|2 Ceremonial Bell|2 Mystical Elf
+      |2 Aqua Madoor|2 Lord of D.|2 Masked Sorcerer|1 Witch of the Black Forest|2 White Magical Hat|1 Exodia the Forbidden One|2 Saggi the Dark Clown|2 Lady of Faith
+      |2 Flame Manipulator|2 Witch's Apprentice|2 Nemuriko|2 Tongyo|2 Disk Magician|2 Giant Soldier of Stone` },
+  { id: "tobin", name: "Tobin", place: "The quarry road", added: true, era: 1, checkpoint: 1, tier: 1, first: 300, repeat: 200,
+    line: "I don't move much. Neither do they.",
+    deck: `3 Giant Soldier of Stone|2 Waboku|1 Pot of Greed|1 Dark Hole|1 Monster Reborn|1 Cyber Jar|2 Morphing Jar #2|2 Rock Ogre Grotto #1|2 Dissolverock|2 Muka Muka
+      |2 The All-Seeing White Tiger|2 Feral Imp|2 Magical Ghost|2 Mystic Horseman|2 Fireyarou|2 Harpie Lady|2 Trial of Nightmare|2 D. Human|2 Dark Titan of Terror
+      |2 The 13th Grave|2 Giga-Tech Wolf|1 Gradius` },
+  { id: "mortimer", name: "Mortimer", place: "The flooded cellar", added: true, era: 1, checkpoint: 1, tier: 1, first: 400, repeat: 275,
+    line: "Nothing I play stays gone for long.",
+    deck: `1 Call of the Haunted|2 Dragon Zombie|1 Pot of Greed|1 Dark Hole|1 Monster Reborn|1 Fissure|1 Sangan|1 Trap Hole|2 Magical Ghost|2 The 13th Grave
+      |2 Dark Assailant|2 Vampire Baby|2 Skull Servant|2 Sorcerer of the Doomed|2 Hibikime|2 Ancient Elf|2 Water Omotics|2 Cyber Falcon|2 Witty Phantom
+      |2 Ancient Lizard Warrior|2 Red Archery Girl|2 Oni Tank T-34|2 Winged Dragon, Guardian of the Fortress #1|1 Celtic Guardian` },
+  { id: "pim", name: "Pim", place: "The newsstand", era: 1, checkpoint: 1, tier: 2, first: 400, repeat: 150,
     line: "I read every rulebook we sell. Well, the first pages.",
     deck: `3 Skull Red Bird|3 Uraby|2 Hitotsu-Me Giant|3 Beaver Warrior|2 Celtic Guardian|2 Mammoth Graveyard|3 Tyhone|2 Kurama|2 Armored Starfish|2 Lesser Dragon|2 Turtle Tiger
       |1 Misairuzame|2 Mountain|2 Hinotama|1 Fissure|1 Legendary Sword|2 Trap Hole|2 La Jinn the Mystical Genie of the Lamp|1 Battle Ox|1 Silver Fang|1 Red Medicine` },
-  { id: "bramble", name: "Bramble", place: "The overgrown park", era: 1, checkpoint: 1, tier: 1, first: 600, repeat: 200,
+  { id: "bramble", name: "Bramble", place: "The overgrown park", era: 1, checkpoint: 1, tier: 2, first: 600, repeat: 200,
     line: "Mind where you step. Some of these are mine.",
     deck: `3 Girochin Kuwagata|2 Flying Kamakiri #2|3 Flying Kamakiri #1|3 Killer Needle|2 Insect Soldiers of the Sky|2 Kumootoko|2 Jirai Gumo|2 Man-Eater Bug|1 Hunter Spider
       |3 Basic Insect|3 Forest|2 Laser Cannon Armor|1 Insect Barrier|2 Waboku|3 Petit Moth|2 Red Medicine|2 Leghul|2 Bladefly` },
-  { id: "vesper", name: "Vesper", place: "The clock tower", era: 1, checkpoint: 1, tier: 2, first: 800, repeat: 275,
+  { id: "marge", name: "Aunt Marge", place: "The fish counter", added: true, era: 1, checkpoint: 1, tier: 2, first: 600, repeat: 350,
+    line: "Everything on this table is fresh.",
+    deck: `2 Umi|3 7 Colored Fish|1 Pot of Greed|1 Dark Hole|1 Monster Reborn|1 Fissure|1 Sangan|1 Trap Hole|1 Waboku|2 High Tide Gyojin|2 Yado Karu|2 Island Turtle
+      |2 Great White|2 Fire Kraken|2 Hyosube|2 Weather Report|2 Water Omotics|2 Red Archery Girl|2 Tongyo|2 Jellyfish|2 Sky Scout
+      |2 La Jinn the Mystical Genie of the Lamp|2 Battle Ox` },
+  { id: "dell", name: "Dell", place: "The school bike shed", added: true, era: 1, checkpoint: 1, tier: 3, first: 200, repeat: 150,
+    line: "My brother says these are the good ones.",
+    deck: `3 Uraby|1 Pot of Greed|1 Dark Hole|1 Monster Reborn|1 Fissure|1 Sangan|1 Trap Hole|1 Waboku|2 Mad Sword Beast|2 Mammoth Graveyard|2 Two-Mouth Darkruler
+      |2 7 Colored Fish|2 Sky Scout|2 La Jinn the Mystical Genie of the Lamp|2 Battle Ox|2 Darkfire Soldier #1|2 Neo the Magic Swordsman|2 Darkfire Soldier #2
+      |2 Girochin Kuwagata|2 Guardian of the Throne Room|2 High Tide Gyojin|2 Whiptail Crow|2 Overdrive` },
+  { id: "vesper", name: "Vesper", place: "The clock tower", era: 1, checkpoint: 1, tier: 3, first: 800, repeat: 275,
     line: "You climbed all those stairs to lose?",
     deck: `3 Harpie Lady|2 Harpie Lady Sisters|2 Blue-Winged Crown|3 Sky Scout|2 Skull Red Bird|3 Whiptail Crow|1 Hayabusa Knight|1 Sonic Bird|3 Flying Kamakiri #1|1 Sangan
       |2 Elegant Egotist|2 Mountain|2 Rising Air Current|1 Mystical Space Typhoon|1 Heavy Storm|1 Pot of Greed|1 Raigeki|2 Rush Recklessly|1 Mirror Force|1 Call of the Haunted
       |1 Magic Jammer|2 Niwatori|2 Polymerization`,
     extra: "2 Punished Eagle" },
-  { id: "cog", name: "Professor Cog", place: "The tram depot", era: 1, checkpoint: 1, tier: 2, first: 1200, repeat: 350,
+  { id: "cog", name: "Professor Cog", place: "The tram depot", era: 1, checkpoint: 1, tier: 3, first: 1200, repeat: 350,
     line: "I have calculated your odds. I'll be kind and keep them to myself.",
     deck: `3 Oni Tank T-34|3 Overdrive|2 Gradius|2 Cannon Soldier|1 Jinzo|3 Giga-Tech Wolf|1 Slot Machine|1 Barrel Dragon|1 Launcher Spider|2 Gearfried the Iron Knight
       |2 Goblin Attack Force|1 Sangan|1 Limiter Removal|3 Machine Conversion Factory|1 Pot of Greed|1 Mystical Space Typhoon|1 Premature Burial|1 Nobleman of Crossout
       |1 Call of the Haunted|2 Trap Hole|2 Polymerization|3 Giant Soldier of Stone|2 Kojikocy`,
     extra: "2 Labyrinth Tank" },
-  { id: "ovid", name: "Ovid", place: "The bakery, before dawn", era: 1, checkpoint: 1, tier: 3, bestOf: 3, first: 1200, repeat: 350,
+  { id: "ovid", name: "Ovid", place: "The bakery, before dawn", era: 1, checkpoint: 1, tier: 4, bestOf: 3, first: 1200, repeat: 350,
     line: "Been up since three. So have they.",
     deck: `1 Cyber Jar|1 Hayabusa Knight|3 Summoned Skull|3 Magician of Faith|1 Sangan|3 7 Colored Fish|1 La Jinn the Mystical Genie of the Lamp|2 Man-Eater Bug|2 Wall of Illusion
       |2 Mask of Darkness|1 Witch of the Black Forest|1 Blue-Eyes White Dragon|1 Maha Vailo|1 Change of Heart|1 Monster Reborn|3 Malevolent Nuzzler|1 Heavy Storm
@@ -133,28 +159,54 @@ export const opponents = [
     side: "1 Raigeki|1 Snatch Steal|1 Mirror Force|2 La Jinn the Mystical Genie of the Lamp",
     swap: { out: "1 Ceasefire|1 Magic Drain|1 Blue-Eyes White Dragon|2 Mask of Darkness", in: "1 Raigeki|1 Snatch Steal|1 Mirror Force|2 La Jinn the Mystical Genie of the Lamp" } },
   // Duel Monsters, checkpoint 2
-  { id: "bex", name: "Ferrywoman Bex", place: "The last ferry", era: 1, checkpoint: 2, tier: 4, first: 1500, repeat: 375,
+  { id: "inkwell", name: "Miss Inkwell", place: "The cartoon studio", added: true, era: 1, checkpoint: 2, tier: 5, first: 750, repeat: 375,
+    line: "I drew them. They do as they're told.",
+    deck: `3 Toon World|2 Toon Mermaid|2 Toon Summoned Skull|1 Pot of Greed|1 Dark Hole|1 Monster Reborn|1 Sangan|1 Mystical Space Typhoon|2 Sakuretsu Armor|1 Trap Hole
+      |1 Fissure|2 Toon Alligator|2 Luster Dragon|2 Archfiend Soldier|2 Gemini Elf|2 Gagagigo|2 Dark Blade|2 Great Angus|2 Nin-Ken Dog|2 Opticlops|2 7 Colored Fish
+      |2 Sky Scout|2 X-Head Cannon` },
+  { id: "latch", name: "Latch", place: "The fire escape", added: true, era: 1, checkpoint: 2, tier: 5, first: 800, repeat: 425,
+    line: "Check your pockets when we're done.",
+    deck: `3 Don Zaloog|1 Pot of Greed|1 Dark Hole|1 Monster Reborn|1 Sangan|1 Mystical Space Typhoon|2 Sakuretsu Armor|1 Trap Hole|1 Fissure|1 Nobleman of Crossout
+      |2 Dark Scorpion - Meanae the Thorn|2 Dark Scorpion - Cliff the Trap Remover|2 Dark Scorpion Burglars|2 Dark Scorpion - Chick the Yellow
+      |1 Dark Scorpion Combination|1 Mustering of the Dark Scorpions|2 Luster Dragon|2 Archfiend Soldier|2 Gemini Elf|2 Gagagigo|2 Dark Blade|2 Great Angus
+      |2 Nin-Ken Dog|2 Opticlops|1 7 Colored Fish` },
+  { id: "hoshi", name: "Grandmother Hoshi", place: "The hillside shrine", added: true, era: 1, checkpoint: 2, tier: 5, first: 800, repeat: 425,
+    line: "They come, they strike, they go home.",
+    deck: `3 Asura Priest|2 Great Long Nose|1 Yata-Garasu|1 Pot of Greed|1 Dark Hole|1 Monster Reborn|1 Sangan|1 Mystical Space Typhoon|2 Sakuretsu Armor|1 Trap Hole
+      |1 Fissure|1 Nobleman of Crossout|2 Susa Soldier|2 Maharaghi|2 Fushi No Tori|2 Tsukuyomi|2 Inaba White Rabbit|2 Otohime|2 Luster Dragon|2 Archfiend Soldier
+      |2 Gemini Elf|2 Gagagigo|2 Dark Blade|2 Great Angus` },
+  { id: "hild", name: "Coach Hild", place: "The school gym", added: true, era: 1, checkpoint: 2, tier: 6, first: 900, repeat: 450,
+    line: "Warm up first. This won't take long.",
+    deck: `3 Amazoness Swords Woman|3 Amazoness Paladin|3 Amazoness Fighter|1 Pot of Greed|1 Dark Hole|1 Monster Reborn|1 Sangan|1 Mystical Space Typhoon|2 Sakuretsu Armor
+      |1 Trap Hole|1 Fissure|2 Amazoness Archer|2 Amazoness Tiger|2 Amazoness Blowpiper|1 Amazoness Archers|1 Amazoness Spellcaster|2 Luster Dragon
+      |2 Archfiend Soldier|2 Gemini Elf|2 Gagagigo|2 Dark Blade|2 Great Angus|2 Nin-Ken Dog` },
+  { id: "osric", name: "Sexton Osric", place: "The churchyard gate", added: true, era: 1, checkpoint: 2, tier: 6, first: 750, repeat: 375,
+    line: "Visiting hours are over.",
+    deck: `3 Gravekeeper's Spy|3 Gravekeeper's Spear Soldier|1 Necrovalley|1 Pot of Greed|1 Dark Hole|1 Monster Reborn|1 Sangan|1 Mystical Space Typhoon|2 Sakuretsu Armor
+      |1 Trap Hole|1 Fissure|2 Gravekeeper's Guard|2 Gravekeeper's Assailant|2 Gravekeeper's Cannonholder|2 Gravekeeper's Watcher|2 Gravekeeper's Curse
+      |2 Gravekeeper's Vassal|1 Gravekeeper's Servant|2 Luster Dragon|2 Archfiend Soldier|2 Gemini Elf|2 Gagagigo|2 Dark Blade|1 Great Angus` },
+  { id: "bex", name: "Ferrywoman Bex", place: "The last ferry", era: 1, checkpoint: 2, tier: 6, first: 1500, repeat: 375,
     line: "Fare first. The river doesn't give change.",
     deck: `3 Mother Grizzly|2 7 Colored Fish|3 Gagagigo|2 Yomi Ship|2 The Legendary Fisherman|1 Sangan|1 Breaker the Magical Warrior|1 Tribe-Infecting Virus|3 A Legendary Ocean
       |1 Pot of Greed|1 Mystical Space Typhoon|1 Heavy Storm|2 Sakuretsu Armor|1 Mirror Force|1 Torrential Tribute|1 Ring of Destruction|1 Gravity Bind|1 Waboku
       |2 Bottomless Trap Hole|2 Amphibian Beast|2 High Tide Gyojin|2 Great White|2 Dust Tornado|1 Fissure|1 Tribute to The Doomed` },
-  { id: "anwen", name: "Keeper Anwen", place: "The lighthouse", era: 1, checkpoint: 2, tier: 4, first: 1600, repeat: 425,
+  { id: "anwen", name: "Keeper Anwen", place: "The lighthouse", era: 1, checkpoint: 2, tier: 7, first: 1600, repeat: 425,
     line: "The light goes round. Sooner or later it finds you.",
     deck: `3 Shining Angel|3 Mystic Tomato|1 D.D. Warrior Lady|1 Spirit Reaper|2 Magician of Faith|1 Breaker the Magical Warrior|1 Sangan|1 Jinzo|2 Asura Priest|1 Exiled Force
       |1 Pot of Greed|1 Graceful Charity|1 Delinquent Duo|1 Snatch Steal|1 Premature Burial|1 Heavy Storm|1 Mystical Space Typhoon|2 Book of Moon|1 Mirror Force
       |1 Ring of Destruction|1 Torrential Tribute|1 Call of the Haunted|2 Sakuretsu Armor|2 Bottomless Trap Hole|1 Reflect Bounder|1 Gemini Elf|2 Neo the Magic Swordsman
       |1 Airknight Parshath|2 Nobleman of Crossout` },
-  { id: "sable", name: "Sable", place: "The shuttered clinic", era: 1, checkpoint: 2, tier: 5, first: 1600, repeat: 425,
+  { id: "sable", name: "Sable", place: "The shuttered clinic", era: 1, checkpoint: 2, tier: 7, first: 1600, repeat: 425,
     line: "Hold still. Dragons can smell movement.",
     deck: `1 Twin-Headed Behemoth|1 Red-Eyes Black Dragon|2 Kaiser Glider|3 Spear Dragon|3 Luster Dragon|1 Tyrant Dragon|1 Sangan|2 Stamping Destruction|1 Pot of Greed
       |1 Graceful Charity|1 Monster Reborn|1 Snatch Steal|1 Heavy Storm|1 Mystical Space Typhoon|1 Mirror Force|1 Ring of Destruction|2 Sakuretsu Armor|1 Torrential Tribute
       |3 Blackland Fire Dragon|2 Koumori Dragon|1 Curse of Dragon|2 Lord of D.|2 The Flute of Summoning Dragon|2 Bottomless Trap Hole|2 Dust Tornado|1 Nobleman of Crossout` },
-  { id: "quill", name: "Quill", place: "The reading room", era: 1, checkpoint: 2, tier: 5, first: 1800, repeat: 450,
+  { id: "quill", name: "Quill", place: "The reading room", era: 1, checkpoint: 2, tier: 7, first: 1800, repeat: 450,
     line: "Quietly, please. You may lose as loudly as you like outside.",
     deck: `1 Jinzo|3 Magician of Faith|2 Spirit Reaper|3 Mystic Tomato|1 Cyber Jar|1 Breaker the Magical Warrior|1 Sangan|1 D.D. Warrior Lady|1 Exiled Force|2 Soul Exchange
       |1 Pot of Greed|1 Graceful Charity|1 Delinquent Duo|1 Snatch Steal|1 Premature Burial|1 Heavy Storm|1 Mystical Space Typhoon|2 Nobleman of Crossout|2 Scapegoat
       |1 Mirror Force|1 Ring of Destruction|1 Torrential Tribute|1 Call of the Haunted|2 Sakuretsu Armor|1 Dust Tornado|2 Summoned Skull|1 Airknight Parshath|3 Gemini Elf` },
-  { id: "oriel", name: "Madame Oriel", place: "The little theatre", era: 1, checkpoint: 2, tier: 6, bestOf: 3, first: 1800, repeat: 450,
+  { id: "oriel", name: "Madame Oriel", place: "The little theatre", era: 1, checkpoint: 2, tier: 8, bestOf: 3, first: 1800, repeat: 450,
     line: "Watch the hand, darling. No, the other one.",
     deck: `1 Sangan|1 Witch of the Black Forest|1 Jinzo|3 Gemini Elf|3 Mystic Tomato|2 Don Zaloog|1 Kycoo the Ghost Destroyer|1 Sinister Serpent|1 Magician of Faith|1 Yata-Garasu
       |1 Fiber Jar|1 Raigeki|1 Dark Hole|1 Change of Heart|1 Snatch Steal|1 Nobleman of Crossout|1 Heavy Storm|1 Harpie's Feather Duster|3 Mystical Space Typhoon|1 Pot of Greed
@@ -163,27 +215,52 @@ export const opponents = [
     side: "3 Electric Snake|1 Exiled Force|1 White Magical Hat|1 Kycoo the Ghost Destroyer|1 Airknight Parshath|1 Painful Choice|1 Scapegoat|3 Book of Moon|2 Torrential Tribute",
     swap: { out: "2 Drop Off|1 Magician of Faith|1 Imperial Order", in: "2 Torrential Tribute|1 Exiled Force|1 Airknight Parshath" } },
   // Duel Monsters, checkpoint 3
-  { id: "ilse", name: "Doctor Ilse", place: "The observatory", era: 1, checkpoint: 3, tier: 7, first: 2000, repeat: 500,
+  { id: "paz", name: "Little Paz", place: "The climbing wall", added: true, era: 1, checkpoint: 3, tier: 9, first: 1000, repeat: 500,
+    line: "Mine get bigger. Do yours?",
+    deck: `3 Armed Dragon LV3|2 Armed Dragon LV5|3 Mystic Swordsman LV2|3 Mystic Swordsman LV4|1 Pot of Greed|1 Heavy Storm|2 Smashing Ground|1 Mystical Space Typhoon
+      |2 Sakuretsu Armor|1 Nobleman of Crossout|1 Book of Moon|1 Torrential Tribute|2 Horus the Black Flame Dragon LV4|2 Ultimate Insect LV3|2 Dark Mimic LV3
+      |2 Silent Swordsman LV3|2 Dark Mimic LV1|2 Ultimate Insect LV1|2 Luster Dragon|2 Insect Knight|2 Archfiend Soldier|1 Gemini Elf` },
+  { id: "wen", name: "Falconer Wen", place: "The grain silo", added: true, era: 1, checkpoint: 3, tier: 9, first: 1100, repeat: 525,
+    line: "She only comes back to me.",
+    deck: `3 Harpie Lady 1|3 Harpie Lady 2|3 Harpie Lady 3|1 Elegant Egotist|1 Pot of Greed|1 Heavy Storm|2 Smashing Ground|1 Mystical Space Typhoon|2 Sakuretsu Armor
+      |1 Nobleman of Crossout|1 Book of Moon|1 Torrential Tribute|2 Harpie Lady|2 Harpie Girl|1 Harpies' Hunting Ground|2 Luster Dragon|2 Insect Knight
+      |2 Archfiend Soldier|2 Gemini Elf|2 Mad Dog of Darkness|2 Blazing Inpachi|2 Gagagigo|1 Dark Blade` },
+  { id: "clement", name: "Brother Clement", place: "The bell loft", added: true, era: 1, checkpoint: 3, tier: 9, first: 1100, repeat: 525,
+    line: "Be at peace. You're about to lose.",
+    deck: `2 Shining Angel|1 The Sanctuary in the Sky|1 Pot of Greed|1 Heavy Storm|2 Smashing Ground|1 Mystical Space Typhoon|2 Sakuretsu Armor|1 Nobleman of Crossout
+      |1 Book of Moon|1 Torrential Tribute|2 Hysteric Fairy|2 Asura Priest|2 Zolga|2 Dancing Fairy|2 Banisher of the Light|2 The Agent of Creation - Venus
+      |2 The Forgiving Maiden|2 Whirlwind Prodigy|2 Agido|2 Kelbek|2 Mudora|2 Luster Dragon|2 Insect Knight|1 Archfiend Soldier` },
+  { id: "ignacio", name: "Ignacio", place: "The glassworks", added: true, era: 1, checkpoint: 3, tier: 10, first: 1375, repeat: 600,
+    line: "Stand back from the furnace.",
+    deck: `3 Solar Flare Dragon|2 UFO Turtle|3 Molten Zombie|1 Pot of Greed|1 Heavy Storm|2 Smashing Ground|1 Mystical Space Typhoon|2 Sakuretsu Armor
+      |1 Nobleman of Crossout|1 Book of Moon|1 Torrential Tribute|2 Gaia Soul the Combustible Collective|2 Guardian Ceal|2 Blazing Inpachi|2 Flame Ruler
+      |2 Burning Beast|2 Lady Assailant of Flames|2 Darkfire Soldier #1|2 Darkfire Soldier #2|2 Luster Dragon|2 Insect Knight|2 Archfiend Soldier` },
+  { id: "vala", name: "Captain Vala", place: "The fencing hall", added: true, era: 1, checkpoint: 3, tier: 10, first: 1000, repeat: 500,
+    line: "Salute, then draw.",
+    deck: `2 D.D. Warrior Lady|1 Mage Power|1 Pot of Greed|1 Heavy Storm|2 Smashing Ground|1 Mystical Space Typhoon|2 Sakuretsu Armor|1 Nobleman of Crossout|1 Book of Moon
+      |1 Torrential Tribute|1 Enemy Controller|2 Goblin Attack Force|2 Zombyra the Dark|2 The Unfriendly Amazon|2 Mystic Swordsman LV4|2 Ninja Grandmaster Sasuke
+      |2 Blindly Loyal Goblin|2 Gearfried the Iron Knight|2 Freed the Brave Wanderer|2 Getsu Fuhma|2 Strike Ninja|2 Luster Dragon|2 Insect Knight|2 Archfiend Soldier` },
+  { id: "ilse", name: "Doctor Ilse", place: "The observatory", era: 1, checkpoint: 3, tier: 10, first: 2000, repeat: 500,
     line: "I have seen how this ends. It is quite small from up here.",
     deck: `3 Mystic Tomato|2 Newdoria|2 Don Zaloog|1 Dark Necrofear|2 Kycoo the Ghost Destroyer|3 Gemini Elf|1 Jinzo|2 Summoned Skull|2 Spirit Reaper|1 Dark Ruler Ha Des
       |2 Nobleman of Crossout|1 Snatch Steal|1 Pot of Greed|2 Smashing Ground|2 Bottomless Trap Hole|1 Ring of Destruction|3 Sakuretsu Armor|1 Torrential Tribute|1 Dust Tornado
       |3 Fissure|1 Mystical Space Typhoon|1 Archfiend Soldier|2 Book of Moon` },
-  { id: "rook", name: "Rook", place: "The night foundry", era: 1, checkpoint: 3, tier: 7, first: 2200, repeat: 525,
+  { id: "rook", name: "Rook", place: "The night foundry", era: 1, checkpoint: 3, tier: 11, first: 2200, repeat: 525,
     line: "Nothing in my furnace stays gone.",
     deck: `3 Pyramid Turtle|1 Vampire Lord|2 Ryu Kokki|2 Spirit Reaper|2 Regenerating Mummy|3 Dragon Zombie|3 Armored Zombie|1 Despair from the Dark|1 Breaker the Magical Warrior
       |2 Book of Life|2 Call of the Mummy|1 Pot of Greed|1 Premature Burial|1 Heavy Storm|1 Mystical Space Typhoon|2 Smashing Ground|2 Book of Moon|1 Call of the Haunted
       |3 Sakuretsu Armor|1 Torrential Tribute|1 Dust Tornado|2 Fissure|2 Gemini Elf` },
-  { id: "juggler", name: "The Juggler", place: "The closed fairground", era: 1, checkpoint: 3, tier: 8, first: 2200, repeat: 525,
+  { id: "juggler", name: "The Juggler", place: "The closed fairground", era: 1, checkpoint: 3, tier: 11, first: 2200, repeat: 525,
     line: "Three in the air. Catch whichever burns least.",
     deck: `3 Des Koala|3 Stealth Bird|2 Lava Golem|2 Princess of Tsurugi|3 Giant Germ|2 Spirit Reaper|2 Nimble Momonga|1 Magician of Faith|2 Wave-Motion Cannon|2 Level Limit - Area B
       |1 Messenger of Peace|2 Ookazi|1 Swords of Revealing Light|1 Pot of Greed|3 Secret Barrel|3 Just Desserts|1 Gravity Bind|1 Ring of Destruction|2 Ojama Trio|1 Magic Cylinder
       |1 Fissure|1 Gemini Elf` },
-  { id: "curator", name: "The Curator", place: "The museum, after hours", era: 1, checkpoint: 3, tier: 8, first: 2750, repeat: 600,
+  { id: "curator", name: "The Curator", place: "The museum, after hours", era: 1, checkpoint: 3, tier: 11, first: 2750, repeat: 600,
     line: "Every card in this building was won. Yours will look well by the window.",
     deck: `3 La Jinn the Mystical Genie of the Lamp|2 Gearfried the Iron Knight|2 Goblin Attack Force|2 Summoned Skull|1 Jinzo|3 Mystic Tomato|2 Magician of Faith|1 Man-Eater Bug
       |1 Wall of Illusion|1 Pot of Greed|1 Snatch Steal|1 Premature Burial|1 Mystical Space Typhoon|1 Heavy Storm|2 Nobleman of Crossout|1 Axe of Despair
       |1 Swords of Revealing Light|1 Call of the Haunted|1 Magic Jammer|2 Trap Hole|2 Dust Tornado|2 Gemini Elf|3 Fissure|2 Book of Moon|1 Sakuretsu Armor` },
-  { id: "founder", name: "The Founder", place: "The museum's locked wing", era: 1, checkpoint: 3, tier: 9,
+  { id: "founder", name: "The Founder", place: "The museum's locked wing", era: 1, checkpoint: 3, tier: 12,
     end: "That is where it began. It did not end there. Go and see what came next.", bestOf: 3, first: 4000, repeat: 750,
     line: "I printed the first card in this city. Show me what became of it.",
     deck: `1 Black Luster Soldier - Envoy of the Beginning|2 Blade Knight|1 Breaker the Magical Warrior|3 D.D. Assailant|3 D.D. Warrior Lady|1 Fiber Jar|2 Kycoo the Ghost Destroyer
@@ -193,30 +270,55 @@ export const opponents = [
     side: "1 Jinzo|1 Cipher Soldier|1 Confiscation|2 Giant Trunade|2 Nobleman of Crossout|1 The Forceful Sentry|1 Ceasefire|3 Dust Tornado|2 Hallowed Life Barrier|1 Pikeru's Circle of Enchantment",
     swap: { out: "1 Emergency Provisions|1 Magical Scientist|1 Mirage of Nightmare", in: "1 Jinzo|2 Nobleman of Crossout" } },
   // GX, checkpoint 1
-  { id: "otto", name: "Otto", place: "The pig market", era: 2, checkpoint: 1, tier: 10, first: 2000, repeat: 525,
+  { id: "ace", name: "Arcade Ace", place: "The old arcade", added: true, era: 2, checkpoint: 1, tier: 13, first: 1000, repeat: 525,
+    line: "Insert coin to continue.",
+    deck: `2 B.E.S. Crystal Core|1 B.E.S. Covered Core|1 Heavy Storm|1 Sangan|1 Smashing Ground|1 Mystical Space Typhoon|1 Sakuretsu Armor|1 Mirror Force
+      |2 Gear Golem the Moving Fortress|2 Roulette Barrel|2 Amphibious Bugroth MK-3|2 Y-Dragon Head|2 Z-Metal Tank|2 Jetroid|2 Battle Footballer|2 Cannon Soldier
+      |2 Cyber Raider|2 Dekoichi the Battlechanted Locomotive|2 UFO Turtle|2 Bowganian|2 Ancient Gear Soldier|2 Kojikocy|2 Uraby|1 Hyosube` },
+  { id: "volta", name: "Volta", place: "The repair stall", added: true, era: 2, checkpoint: 1, tier: 13, first: 1000, repeat: 525,
+    line: "Batteries included.",
+    deck: `3 Batteryman AA|3 Batteryman C|3 Batteryman D|1 Heavy Storm|1 Sangan|2 Smashing Ground|1 Mystical Space Typhoon|1 Sakuretsu Armor|1 Mirror Force|2 Overdrive
+      |2 Skull Mariner|2 Great White|2 Man-Eating Treasure Chest|2 Elemental HERO Sparkman|2 Ryu-Kishin Powered|2 Blue-Winged Crown|2 Robotic Knight|2 Fire Kraken
+      |2 V-Tiger Jet|2 Warrior of Zera|2 Dragon Zombie` },
+  { id: "puddle", name: "Puddle", place: "The duck pond", added: true, era: 2, checkpoint: 1, tier: 13, first: 1050, repeat: 575,
+    line: "Ribbit. Sorry, habit.",
+    deck: `1 Treeborn Frog|2 Des Frog|1 Heavy Storm|1 Sangan|2 Smashing Ground|1 Mystical Space Typhoon|1 Sakuretsu Armor|1 Mirror Force|2 Beelze Frog|2 Poison Draw Frog
+      |2 Overdrive|2 Skull Mariner|2 Great White|2 Man-Eating Treasure Chest|2 Elemental HERO Sparkman|2 Ryu-Kishin Powered|2 Blue-Winged Crown|2 Robotic Knight
+      |2 Fire Kraken|2 V-Tiger Jet|2 Warrior of Zera|2 Dragon Zombie|2 Shining Abyss` },
+  { id: "drake", name: "Keeper Drake", place: "The zoo at closing", added: true, era: 2, checkpoint: 1, tier: 14, first: 1050, repeat: 575,
+    line: "Please don't tap the glass.",
+    deck: `2 Cyber Dragon|3 Masked Dragon|2 Luster Dragon|1 Heavy Storm|1 Sangan|1 Smashing Ground|1 Mystical Space Typhoon|1 Sakuretsu Armor|1 Mirror Force
+      |2 Element Dragon|1 Twin-Headed Behemoth|2 The Dragon Dwelling in the Cave|2 Gray Wing|2 Divine Dragon Ragnarok|2 Koumori Dragon|2 Blackland Fire Dragon
+      |2 Harpie's Pet Baby Dragon|2 Red-Eyes Baby Dragon|2 Armed Dragon LV3|2 Winged Dragon, Guardian of the Fortress #1|2 Kojikocy|2 Uraby|2 Hyosube` },
+  { id: "myrtle", name: "Myrtle", place: "The knitting circle", added: true, era: 2, checkpoint: 1, tier: 14, first: 1000, repeat: 525,
+    line: "Count with me. One counter, two counters.",
+    deck: `2 Apprentice Magician|2 Magical Marionette|2 Skilled Dark Magician|1 Heavy Storm|1 Sangan|1 Smashing Ground|1 Mystical Space Typhoon|1 Sakuretsu Armor
+      |1 Mirror Force|2 Royal Magical Library|2 Gravekeeper's Spy|2 Gravekeeper's Guard|2 Gravekeeper's Assailant|2 Gravekeeper's Spear Soldier|2 The Stern Mystic
+      |2 Element Magician|2 Ceremonial Bell|2 Blast Magician|2 Gravekeeper's Cannonholder|2 Mystical Elf|2 Kojikocy|2 Uraby|2 Hyosube` },
+  { id: "otto", name: "Otto", place: "The pig market", era: 2, checkpoint: 1, tier: 14, first: 2000, repeat: 525,
     line: "Don't laugh. There are three of them and one of you.",
     deck: `3 Ojama Green|3 Ojama Yellow|3 Ojama Black|3 V-Tiger Jet|3 W-Wing Catapult|3 X-Head Cannon|2 Y-Dragon Head|2 Z-Metal Tank|1 Sangan|3 Polymerization
       |3 Ojama Delta Hurricane!!|2 Ojamagic|1 Heavy Storm|1 Mystical Space Typhoon|2 Smashing Ground|1 Mirror Force|2 Sakuretsu Armor|1 Torrential Tribute|1 Fissure`,
     extra: `2 Ojama King|2 VW-Tiger Catapult|2 XY-Dragon Cannon|2 XYZ-Dragon Cannon` },
-  { id: "nell", name: "Nell", place: "The comic shop", era: 2, checkpoint: 1, tier: 10, first: 2000, repeat: 525,
+  { id: "nell", name: "Nell", place: "The comic shop", era: 2, checkpoint: 1, tier: 15, first: 2000, repeat: 525,
     line: "Every hero needs a first issue.",
     deck: `3 Elemental HERO Avian|3 Elemental HERO Burstinatrix|2 Elemental HERO Clayman|3 Elemental HERO Sparkman|2 Elemental HERO Bladedge|2 Wroughtweiler
       |1 Elemental HERO Bubbleman|1 Sangan|1 Breaker the Magical Warrior|3 Polymerization|2 E - Emergency Call|2 R - Righteous Justice|2 Skyscraper|1 Mystical Space Typhoon
       |2 Smashing Ground|1 Hero Signal|2 A Hero Emerges|1 Mirror Force|2 Sakuretsu Armor|1 Torrential Tribute|1 Heavy Storm|1 Dust Tornado|1 Fissure`,
     extra: `2 Elemental HERO Flame Wingman|2 Elemental HERO Thunder Giant|1 Elemental HERO Rampart Blaster|1 Elemental HERO Tempest|1 Elemental HERO Wildedge|1 Elemental HERO Shining Flare Wingman` },
-  { id: "gus", name: "Gus", place: "The junkyard", era: 2, checkpoint: 1, tier: 11, first: 2100, repeat: 575,
+  { id: "gus", name: "Gus", place: "The junkyard", era: 2, checkpoint: 1, tier: 15, first: 2100, repeat: 575,
     line: "They were scrap when I found them. Look at them now.",
     deck: `3 Cyber Dragon|3 Proto-Cyber Dragon|3 Ancient Gear Soldier|2 Ancient Gear Beast|2 Ancient Gear Golem|2 Ancient Gear|2 Steamroid|2 Drillroid|3 Gyroid|1 Sangan|1 Jinzo
       |1 Power Bond|2 Ancient Gear Castle|1 Limiter Removal|1 Heavy Storm|1 Mystical Space Typhoon|2 Smashing Ground|1 Mirror Force|3 Sakuretsu Armor|1 Torrential Tribute
       |2 Dust Tornado|1 Fissure`,
     extra: `3 Cyber Twin Dragon|3 Cyber End Dragon` },
-  { id: "sorrel", name: "Sorrel", place: "The cellar bar", era: 2, checkpoint: 1, tier: 11, first: 2100, repeat: 575,
+  { id: "sorrel", name: "Sorrel", place: "The cellar bar", era: 2, checkpoint: 1, tier: 15, first: 2100, repeat: 575,
     line: "Throw something away. It's how we make friends down here.",
     deck: `3 Sillva, Warlord of Dark World|3 Goldd, Wu-Lord of Dark World|3 Beiige, Vanguard of Dark World|3 Broww, Huntsman of Dark World|2 Brron, Mad King of Dark World
       |2 Scarr, Scout of Dark World|1 Zure, Knight of Dark World|2 Mystic Tomato|1 Sangan|2 Smashing Ground|1 Morphing Jar|3 Dark World Lightning|2 Gateway to Dark World
       |1 Card Destruction|1 Bottomless Trap Hole|1 Graceful Charity|1 Heavy Storm|1 Mystical Space Typhoon|1 Mirror Force|2 Sakuretsu Armor|1 Torrential Tribute|2 Dust Tornado
       |1 Fissure` },
-  { id: "magpie", name: "Magpie", place: "The auction house", bestOf: 3, era: 2, checkpoint: 1, tier: 12, first: 2300, repeat: 600,
+  { id: "magpie", name: "Magpie", place: "The auction house", bestOf: 3, era: 2, checkpoint: 1, tier: 16, first: 2300, repeat: 600,
     line: "Light on one side, dark on the other. I take both.",
     deck: `2 Chaos Sorcerer|2 Cyber Dragon|1 Zaborg the Thunder Monarch|1 D.D. Warrior Lady|1 Breaker the Magical Warrior|1 Exiled Force|2 Asura Priest|2 Mystic Tomato|1 Tsukuyomi|2 Spirit Reaper|1 Sangan|1 Cyber-Stein|1 Mystic Swordsman LV2|2 Magician of Faith
       |1 Scapegoat|1 Graceful Charity|1 Confiscation|2 Enemy Controller|1 Last Will|1 Smashing Ground|1 Book of Moon|2 Creature Swap|1 Reinforcement of the Army|2 Nobleman of Crossout|1 Mystical Space Typhoon|1 Heavy Storm|1 Snatch Steal
@@ -226,27 +328,52 @@ export const opponents = [
     side: `2 Mobius the Frost Monarch|2 Goldd, Wu-Lord of Dark World|2 Kuriboh|3 Poison of the Old Man|1 Emergency Provisions|1 Ceasefire|1 Dust Tornado|3 Waboku`,
     swap: { out: `1 Last Will|1 Cyber-Stein|1 Mystic Swordsman LV2`, in: `2 Mobius the Frost Monarch|1 Dust Tornado` } },
   // GX, checkpoint 2
-  { id: "kiln", name: "The Stoker", place: "The boiler house", era: 2, checkpoint: 2, tier: 13, first: 2200, repeat: 600,
+  { id: "barry", name: "Barry", place: "The late-night diner", added: true, era: 2, checkpoint: 2, tier: 17, first: 1100, repeat: 600,
+    line: "You believe me, right? They're real.",
+    deck: `2 Alien Warrior|3 Alien Grey|3 Alien Hunter|1 Heavy Storm|1 Sangan|2 Smashing Ground|1 Mystical Space Typhoon|1 Sakuretsu Armor|1 Mirror Force|2 Alien Skull
+      |2 Alien Mars|2 Alien Infiltrator|2 Alien Psychic|2 Overdrive|2 Skull Mariner|2 Great White|2 Man-Eating Treasure Chest|2 Elemental HERO Sparkman
+      |2 Ryu-Kishin Powered|2 Blue-Winged Crown|2 Robotic Knight|1 Fire Kraken` },
+  { id: "stella", name: "Stella", place: "The rooftop telescope", added: true, era: 2, checkpoint: 2, tier: 17, first: 1100, repeat: 600,
+    line: "I made some friends up there.",
+    deck: `3 Elemental HERO Neos|3 Neo-Spacian Aqua Dolphin|1 Neo-Spacian Grand Mole|1 Heavy Storm|1 Sangan|2 Smashing Ground|1 Mystical Space Typhoon|1 Sakuretsu Armor
+      |1 Mirror Force|2 Neo-Spacian Dark Panther|2 Neo-Spacian Air Hummingbird|2 Neo-Spacian Glow Moss|2 Neo-Spacian Flare Scarab|1 Reverse of Neos|1 Neos Force
+      |2 Overdrive|2 Skull Mariner|2 Great White|2 Man-Eating Treasure Chest|2 Elemental HERO Sparkman|2 Ryu-Kishin Powered|2 Blue-Winged Crown|2 Robotic Knight` },
+  { id: "rusk", name: "Rusk", place: "The scrap barge", added: true, era: 2, checkpoint: 2, tier: 17, first: 1150, repeat: 650,
+    line: "Bolt it on and see.",
+    deck: `3 Cyberdark Horn|3 Cyberdark Edge|3 Cyberdark Keel|2 Cyber Dragon|1 Heavy Storm|1 Sangan|2 Smashing Ground|1 Mystical Space Typhoon|1 Sakuretsu Armor
+      |1 Mirror Force|2 Proto-Cyber Dragon|1 Cyberdark Impact!|2 Overdrive|2 Skull Mariner|2 Great White|2 Man-Eating Treasure Chest|2 Elemental HERO Sparkman
+      |2 Ryu-Kishin Powered|2 Blue-Winged Crown|2 Robotic Knight|2 Fire Kraken|1 V-Tiger Jet` },
+  { id: "tamsin", name: "Tamsin", place: "The twin stairwells", added: true, era: 2, checkpoint: 2, tier: 18, first: 1150, repeat: 650,
+    line: "Twice the card. You'll see.",
+    deck: `3 Blazewing Butterfly|3 Goggle Golem|1 Heavy Storm|1 Sangan|2 Smashing Ground|1 Mystical Space Typhoon|1 Sakuretsu Armor|1 Mirror Force|2 Aquarian Alessa
+      |2 Phantom Dragonray Bronto|2 Dawnbreak Gardna|2 Shadow Delver|2 Lucky Pied Piper|2 Overdrive|2 Skull Mariner|2 Great White|2 Man-Eating Treasure Chest
+      |2 Elemental HERO Sparkman|2 Ryu-Kishin Powered|2 Blue-Winged Crown|2 Robotic Knight|1 Fire Kraken` },
+  { id: "bosun", name: "The Bosun", place: "The dry dock", added: true, era: 2, checkpoint: 2, tier: 18, first: 1100, repeat: 600,
+    line: "Tide's coming in. Yours is going out.",
+    deck: `2 Mother Grizzly|1 A Legendary Ocean|1 Heavy Storm|1 Sangan|2 Smashing Ground|1 Mystical Space Typhoon|1 Sakuretsu Armor|1 Mirror Force|2 Maiden of the Aqua
+      |2 Crystal Beast Emerald Tortoise|2 Aquarian Alessa|2 Mermaid Knight|2 Revival Jam|2 Phantom Dragonray Bronto|2 Ocean's Keeper|2 Freezing Beast|2 Cure Mermaid
+      |2 Unshaven Angler|2 Guardian Kay'est|2 Nightmare Penguin|2 Overdrive|2 Skull Mariner|2 Great White` },
+  { id: "kiln", name: "The Stoker", place: "The boiler house", era: 2, checkpoint: 2, tier: 18, first: 2200, repeat: 600,
     line: "Keep your shells dry. I never do.",
     deck: `3 Volcanic Shell|3 Volcanic Rocket|3 Volcanic Scattershot|3 Volcanic Slicer|2 Solar Flare Dragon|3 UFO Turtle|2 Volcanic Doomfire|1 Sangan|3 Blaze Accelerator
       |2 Tri-Blaze Accelerator|3 Wild Fire|2 Molten Destruction|1 Heavy Storm|1 Mystical Space Typhoon|2 Smashing Ground|1 Mirror Force|2 Sakuretsu Armor|1 Torrential Tribute
       |1 Ring of Destruction|1 Fissure` },
-  { id: "vane", name: "Mr. Vane", place: "The pawnshop", era: 2, checkpoint: 2, tier: 13, first: 2200, repeat: 600,
+  { id: "vane", name: "Mr. Vane", place: "The pawnshop", era: 2, checkpoint: 2, tier: 19, first: 2200, repeat: 600,
     line: "I hold things for people. Some never come back for them.",
     deck: `3 Destiny HERO - Doom Lord|3 Destiny HERO - Diamond Dude|3 Destiny HERO - Defender|2 Destiny HERO - Dogma|3 Destiny HERO - Fear Monger|2 Destiny HERO - Dasher
       |2 Destiny HERO - Malicious|1 Destiny HERO - Plasma|1 Elemental HERO Stratos|1 Sangan|2 D - Time|3 Destiny Draw|1 Heavy Storm|1 Mystical Space Typhoon|2 Smashing Ground
       |2 D - Shield|1 Mirror Force|2 Sakuretsu Armor|1 Torrential Tribute|1 Ring of Destruction|1 Gemini Elf|2 Fissure` },
-  { id: "marisol", name: "Marisol", place: "The jeweller's window", era: 2, checkpoint: 2, tier: 14, first: 2300, repeat: 650,
+  { id: "marisol", name: "Marisol", place: "The jeweller's window", era: 2, checkpoint: 2, tier: 19, first: 2300, repeat: 650,
     line: "Seven stones, seven friends. Do try to break one.",
     deck: `3 Crystal Beast Sapphire Pegasus|3 Crystal Beast Ruby Carbuncle|3 Crystal Beast Topaz Tiger|2 Crystal Beast Amethyst Cat|2 Crystal Beast Emerald Tortoise
       |2 Crystal Beast Amber Mammoth|2 Crystal Beast Cobalt Eagle|1 Sangan|3 Crystal Beacon|3 Rare Value|2 Crystal Blessing|2 Crystal Abundance|3 Ancient City - Rainbow Ruins
       |1 Heavy Storm|1 Mystical Space Typhoon|2 Sakuretsu Armor|1 Mirror Force|1 Torrential Tribute|2 Dust Tornado|1 Fissure` },
-  { id: "fen", name: "Digger Fen", place: "The fossil beds", era: 2, checkpoint: 2, tier: 14, first: 2300, repeat: 650,
+  { id: "fen", name: "Digger Fen", place: "The fossil beds", era: 2, checkpoint: 2, tier: 19, first: 2300, repeat: 650,
     line: "Old bones. Very good teeth.",
     deck: `3 Hydrogeddon|2 Oxygeddon|3 Gilasaurus|3 Sabersaurus|3 Kabazauls|2 Black Tyranno|2 Super Conductor Tyranno|1 Ultimate Tyranno|2 Babycerasaurus|1 Sangan
       |1 Nobleman of Crossout|1 Brain Control|2 Big Evolution Pill|3 Smashing Ground|1 Heavy Storm|1 Mystical Space Typhoon|1 Premature Burial|2 Sakuretsu Armor|1 Mirror Force
       |1 Torrential Tribute|1 Ring of Destruction|1 Call of the Haunted|2 Fissure` },
-  { id: "ashby", name: "Chairman Ashby", place: "The council chamber", bestOf: 3, era: 2, checkpoint: 2, tier: 15, first: 2500, repeat: 675,
+  { id: "ashby", name: "Chairman Ashby", place: "The council chamber", bestOf: 3, era: 2, checkpoint: 2, tier: 20, first: 2500, repeat: 675,
     line: "Everyone kneels to something. Choose your monarch.",
     deck: `3 Thestalos the Firestorm Monarch|3 Raiza the Storm Monarch|3 Cyber Dragon|3 Dekoichi the Battlechanted Locomotive|3 Gravekeeper's Spy|1 Sangan|3 Card Trooper|1 Spirit Reaper|1 Morphing Jar|1 Treeborn Frog
       |1 Confiscation|1 Heavy Storm|1 Machine Duplication|1 Pot of Avarice|1 Soul Exchange|1 Nobleman of Crossout|2 Brain Control|1 Mystical Space Typhoon|1 Book of Moon|1 Scapegoat|1 Snatch Steal|1 Premature Burial
@@ -254,29 +381,57 @@ export const opponents = [
     side: `2 Mobius the Frost Monarch|3 Hydrogeddon|1 Des Wombat|2 Banisher of the Radiance|1 D.D. Crow|1 Twister|1 Mind Crush|2 Royal Decree|2 Pulling the Rug`,
     swap: { out: `1 Machine Duplication|1 Morphing Jar|1 Soul Exchange`, in: `2 Mobius the Frost Monarch|1 Mind Crush` } },
   // GX, checkpoint 3
-  { id: "hale", name: "Sergeant Hale", place: "The drill ground", era: 2, checkpoint: 3, tier: 16, first: 2500, repeat: 675,
+  { id: "lucan", name: "Deacon Lucan", place: "The lamplit chapel", added: true, era: 2, checkpoint: 3, tier: 21, first: 1250, repeat: 675,
+    line: "The light will sort us out.",
+    deck: `2 Shining Angel|2 Nova Summoner|1 The Sanctuary in the Sky|1 Heavy Storm|1 Sangan|1 Smashing Ground|1 Mystical Space Typhoon|1 Mirror Force
+      |1 Bottomless Trap Hole|1 Book of Moon|1 Torrential Tribute|2 Sakuretsu Armor|1 Allure of Darkness|2 Zeradias, Herald of Heaven|2 Hysteric Fairy|2 Dark Valkyria
+      |2 Harvest Angel of Wisdom|2 Asura Priest|2 Gellenduo|2 Zolga|2 Arcana Force VII - The Chariot|2 Dancing Fairy|2 Gene-Warped Warwolf|2 Luster Dragon
+      |2 Insect Knight` },
+  { id: "skye", name: "Skye", place: "The wind farm", added: true, era: 2, checkpoint: 3, tier: 21, first: 1250, repeat: 675,
+    line: "Hold on to your hand.",
+    deck: `2 Harpie Girl|1 Heavy Storm|1 Sangan|1 Smashing Ground|1 Mystical Space Typhoon|1 Mirror Force|1 Bottomless Trap Hole|1 Book of Moon|1 Torrential Tribute
+      |2 Sakuretsu Armor|1 Allure of Darkness|2 Harpie Queen|2 Wind Effigy|2 Winged Sage Falcos|2 Sacred Crane|2 Birdface|2 Sky Scout|2 Gladiator Beast Bestiari
+      |2 Sonic Duck|2 Crystal Beast Cobalt Eagle|2 Sonic Bird|2 Stealth Bird|2 Gene-Warped Warwolf|2 Luster Dragon|1 Insect Knight` },
+  { id: "mason", name: "Old Mason", place: "The half-built bridge", added: true, era: 2, checkpoint: 3, tier: 21, first: 1300, repeat: 700,
+    line: "Stone on stone. I can wait.",
+    deck: `2 Gigantes|2 Criosphinx|1 Heavy Storm|1 Sangan|1 Smashing Ground|1 Mystical Space Typhoon|1 Mirror Force|1 Bottomless Trap Hole|1 Book of Moon
+      |1 Torrential Tribute|2 Sakuretsu Armor|1 Allure of Darkness|2 Armor Exe|2 Fossil Tusker|2 Gladiator Beast Hoplomus|2 Obsidian Dragon
+      |2 Stone Statue of the Aztecs|2 Grave Ohja|2 Moai Interceptor Cannons|2 Earth Effigy|2 Sand Moth|2 Mine Golem|2 Gene-Warped Warwolf|2 Luster Dragon
+      |1 Insect Knight` },
+  { id: "mordaunt", name: "Mordaunt", place: "The closed theatre", added: true, era: 2, checkpoint: 3, tier: 22, first: 1300, repeat: 700,
+    line: "Every story needs someone like me.",
+    deck: `2 Evil HERO Malicious Edge|3 Evil HERO Infernal Gainer|1 Dark Fusion|1 Heavy Storm|1 Sangan|1 Smashing Ground|1 Mystical Space Typhoon|1 Mirror Force
+      |1 Bottomless Trap Hole|1 Book of Moon|1 Torrential Tribute|2 Sakuretsu Armor|1 Allure of Darkness|2 Destiny HERO - Defender|2 Elemental HERO Captain Gold
+      |2 Elemental HERO Neos Alius|2 Elemental HERO Wildheart|2 Destiny HERO - Diamond Dude|2 Destiny HERO - Dunker|2 Elemental HERO Sparkman|2 Elemental HERO Clayman
+      |2 Destiny HERO - Departed|2 Gene-Warped Warwolf|2 Luster Dragon|1 Insect Knight` },
+  { id: "fern", name: "Fern", place: "The glasshouse", added: true, era: 2, checkpoint: 3, tier: 22, first: 1250, repeat: 675,
+    line: "Don't pick anything.",
+    deck: `3 Lonefire Blossom|1 Gigaplant|1 Heavy Storm|1 Sangan|1 Smashing Ground|1 Mystical Space Typhoon|1 Mirror Force|1 Bottomless Trap Hole|1 Book of Moon
+      |1 Torrential Tribute|2 Sakuretsu Armor|1 Allure of Darkness|2 Homunculus the Alchemic Being|2 Vampiric Orchis|2 Lekunga|2 Des Dendle|2 Prickle Fairy
+      |2 Jerry Beans Man|2 Lord Poison|2 Mystic Tomato|2 Anti-Aircraft Flower|2 Green Phantom King|2 Gene-Warped Warwolf|2 Luster Dragon|1 Insect Knight` },
+  { id: "hale", name: "Sergeant Hale", place: "The drill ground", era: 2, checkpoint: 3, tier: 22, first: 2500, repeat: 675,
     line: "Fight, withdraw, send in the next one. Simple.",
     deck: `3 Gladiator Beast Laquari|3 Gladiator Beast Murmillo|3 Gladiator Beast Hoplomus|2 Gladiator Beast Darius|2 Gladiator Beast Bestiari|2 Gladiator Beast Secutor|3 Test Tiger
       |2 Gladiator Beast Andal|1 Sangan|3 Gladiator Proving Ground|2 Book of Moon|1 Smashing Ground|1 Heavy Storm|1 Mystical Space Typhoon|1 Pot of Avarice|3 Sakuretsu Armor
       |1 Mirror Force|1 Torrential Tribute|2 Dust Tornado|2 Bottomless Trap Hole|1 Fissure`,
     extra: `3 Gladiator Beast Gyzarus|2 Gladiator Beast Heraklinos` },
-  { id: "celeste", name: "Celeste", place: "The planetarium", era: 2, checkpoint: 3, tier: 16, first: 2500, repeat: 675,
+  { id: "celeste", name: "Celeste", place: "The planetarium", era: 2, checkpoint: 3, tier: 23, first: 2500, repeat: 675,
     line: "Every light up there has already gone. Attack anyway.",
     deck: `2 Cyber Dragon|2 Caius the Shadow Monarch|1 Raiza the Storm Monarch|2 Thestalos the Firestorm Monarch|1 Treeborn Frog|1 Snipe Hunter|2 D.D. Crow|3 Mystic Tomato
       |1 Elemental HERO Stratos|1 Card Trooper|1 Sangan|2 Soul Exchange|1 Brain Control|1 Heavy Storm|1 Mystical Space Typhoon|1 Smashing Ground|1 Mirror Force|2 Sakuretsu Armor
       |1 Torrential Tribute|2 Bottomless Trap Hole|3 Gemini Elf|3 Archfiend Soldier|1 Luster Dragon|1 Fissure|2 Book of Moon|1 Hammer Shot` },
-  { id: "iris", name: "Prefect Iris", place: "The assembly hall", era: 2, checkpoint: 3, tier: 17, first: 2600, repeat: 700,
+  { id: "iris", name: "Prefect Iris", place: "The assembly hall", era: 2, checkpoint: 3, tier: 23, first: 2600, repeat: 700,
     line: "I kept his notes. I improved them.",
     deck: `2 Cyber Dragon|1 Elemental HERO Stratos|3 Destiny HERO - Diamond Dude|2 Destiny HERO - Malicious|3 Elemental HERO Neos|2 Neo-Spacian Aqua Dolphin|2 Mystic Tomato
       |1 Treeborn Frog|1 Morphing Jar|1 Sangan|2 Miracle Fusion|2 E - Emergency Call|2 Destiny Draw|1 Monster Reborn|1 Heavy Storm|1 Mystical Space Typhoon|1 Smashing Ground
       |1 Mirror Force|1 Torrential Tribute|2 Bottomless Trap Hole|3 Gemini Elf|1 Fissure|1 Sakuretsu Armor|2 Book of Moon|1 Hammer Shot`,
     extra: `1 Elemental HERO Flame Wingman|1 Elemental HERO Thunder Giant|2 Elemental HERO Rampart Blaster|1 Cyber Twin Dragon` },
-  { id: "noor", name: "Noor", place: "The blackout ward", era: 2, checkpoint: 3, tier: 17, first: 2600, repeat: 700,
+  { id: "noor", name: "Noor", place: "The blackout ward", era: 2, checkpoint: 3, tier: 23, first: 2600, repeat: 700,
     line: "Turn the lamps off. I see better.",
     deck: `1 Dark Armed Dragon|3 Dark Grepher|3 Armageddon Knight|3 Mystic Tomato|2 Dark Horus|2 Caius the Shadow Monarch|3 Dark Crusader|2 Newdoria|1 Sangan|1 Snipe Hunter
       |2 Allure of Darkness|1 Monster Reborn|1 Heavy Storm|1 Mystical Space Typhoon|1 Smashing Ground|1 Brain Control|1 Foolish Burial|2 Bottomless Trap Hole|1 Mirror Force
       |1 Torrential Tribute|3 Sakuretsu Armor|2 Dust Tornado|1 Gemini Elf|1 Fissure` },
-  { id: "headmaster", name: "The Headmaster", place: "The empty academy", bestOf: 3, era: 2, checkpoint: 3, tier: 18, first: 4500, repeat: 900,
+  { id: "headmaster", name: "The Headmaster", place: "The empty academy", bestOf: 3, era: 2, checkpoint: 3, tier: 24, first: 4500, repeat: 900,
     end: "Class dismissed. The older students are waiting at the depot gates.",
     line: "Term is over. You are the last one left to examine.",
     deck: `3 Gladiator Beast Bestiari|1 Gladiator Beast Darius|2 Gladiator Beast Laquari|1 Gladiator Beast Hoplomus|1 Gladiator Beast Murmillo|1 Gladiator Beast Andal|2 Cyber Dragon|2 Elemental HERO Prisma|1 Spirit Reaper|3 D.D. Crow
@@ -286,30 +441,61 @@ export const opponents = [
     side: `3 Kycoo the Ghost Destroyer|1 D.D. Warrior Lady|2 Cold Wave|1 Nobleman of Crossout|1 Brain Control|3 Mind Control|2 Dust Tornado|1 The Transmigration Prophecy|1 Karma Cut`,
     swap: { out: `1 Lightning Vortex|1 Gladiator Beast Andal|1 Trap Dustshoot`, in: `1 D.D. Warrior Lady|2 Dust Tornado` } },
   // 5D's, checkpoint 1
-  { id: "dot", name: "Courier Dot", place: "The depot gates", era: 3, checkpoint: 1, tier: 19, first: 2500, repeat: 650,
+  { id: "pixel", name: "Pixel", place: "The phone repair kiosk", added: true, era: 3, checkpoint: 1, tier: 25, first: 1250, repeat: 650,
+    line: "Hang on, mine's buzzing.",
+    deck: `3 Morphtronic Celfon|3 Morphtronic Boomboxen|2 Morphtronic Magnen|1 Heavy Storm|1 Sangan|1 Smashing Ground|1 Mystical Space Typhoon|1 Mirror Force
+      |1 Bottomless Trap Hole|1 Book of Moon|1 Torrential Tribute|2 Sakuretsu Armor|2 Morphtronic Boarden|2 Morphtronic Datatron|2 Morphtronic Slingen
+      |2 Morphtronic Scopen|2 Morphtronic Radion|2 Morphtronic Videon|2 Morphtronic Remoten|2 Morphtronic Clocken|1 Morphtronic Engine|1 Morphtronic Mix-up
+      |1 Morphtronic Rusty Engine|2 Gene-Warped Warwolf|1 Luster Dragon`,
+    extra: `1 Stardust Dragon|1 Black Rose Dragon|1 Goyo Guardian|1 Iron Chain Dragon|1 Magical Android|1 Nitro Warrior` },
+  { id: "finn", name: "Finn", place: "The canal lock", added: true, era: 3, checkpoint: 1, tier: 25, first: 1250, repeat: 650,
+    line: "Shallow end's over there.",
+    deck: `2 Deep Sea Diva|2 Oyster Meister|1 A Legendary Ocean|1 Heavy Storm|1 Sangan|1 Smashing Ground|1 Mystical Space Typhoon|1 Mirror Force|1 Bottomless Trap Hole
+      |1 Book of Moon|1 Torrential Tribute|2 Sakuretsu Armor|2 Warrior of Atlantis|2 Koa'ki Meiru Ice|2 Gemini Lancer|2 Kaiser Sea Horse|2 Royal Swamp Eel
+      |2 Abyssal Kingshark|2 Golden Flying Fish|2 Maiden of the Aqua|2 Substitoad|2 Cold Enchanter|1 Metal Reflect Slime|2 Gene-Warped Warwolf|2 Luster Dragon`,
+    extra: `1 Stardust Dragon|1 Black Rose Dragon|1 Goyo Guardian|1 Iron Chain Dragon|1 Magical Android|1 Nitro Warrior` },
+  { id: "dot", name: "Courier Dot", place: "The depot gates", era: 3, checkpoint: 1, tier: 25, first: 2500, repeat: 650,
     line: "Signed, sealed, synchronised.",
     deck: `3 Junk Synchron|3 Speed Warrior|2 Quillbolt Hedgehog|2 Sonic Chick|2 Turbo Synchron|3 Rockstone Warrior|2 Tuningware|1 Cyber Dragon|2 Nitro Synchron|1 Sangan
       |3 Mystic Tomato|2 Junk Box|1 Monster Reborn|1 Heavy Storm|1 Mystical Space Typhoon|1 Smashing Ground|1 Mirror Force|2 Sakuretsu Armor|1 Torrential Tribute
       |2 Scrap-Iron Scarecrow|1 Dust Tornado|2 Gemini Elf|1 Fissure`,
     extra: `3 Junk Warrior|2 Armory Arm|1 Nitro Warrior|2 Turbo Warrior|1 Stardust Dragon|1 Colossal Fighter` },
-  { id: "kenji", name: "Old Kenji", place: "The sword school", era: 3, checkpoint: 1, tier: 19, first: 2500, repeat: 650,
+  { id: "cinder", name: "Cinder", place: "The kiln yard", added: true, era: 3, checkpoint: 1, tier: 26, first: 1300, repeat: 675,
+    line: "Smell that? Too late.",
+    deck: `2 Dark Resonator|1 Heavy Storm|1 Sangan|1 Smashing Ground|1 Mystical Space Typhoon|1 Mirror Force|1 Bottomless Trap Hole|1 Book of Moon|1 Torrential Tribute
+      |2 Sakuretsu Armor|1 Fissure|2 Gaia Soul the Combustible Collective|2 Cave Dragon|2 Koa'ki Meiru Drago|2 Spear Dragon|2 Volcanic Rocket|2 Volcanic Slicer
+      |2 Guardian Ceal|2 Royal Firestorm Guards|2 Vanguard of the Dragon|2 Luster Dragon|2 Molten Zombie|2 Gene-Warped Warwolf|2 Insect Knight|1 Sabersaurus`,
+    extra: `1 Stardust Dragon|1 Black Rose Dragon|1 Goyo Guardian|1 Iron Chain Dragon|1 Magical Android|1 Nitro Warrior` },
+  { id: "bud", name: "Bud", place: "The allotments", added: true, era: 3, checkpoint: 1, tier: 26, first: 1300, repeat: 675,
+    line: "Give it a few turns. It grows.",
+    deck: `2 Copy Plant|2 Lord Poison|2 Lonefire Blossom|1 Heavy Storm|1 Sangan|1 Smashing Ground|1 Mystical Space Typhoon|1 Mirror Force|1 Bottomless Trap Hole
+      |1 Book of Moon|1 Torrential Tribute|2 Sakuretsu Armor|2 Cactus Fighter|2 Gigantic Cephalotus|2 Homunculus the Alchemic Being|2 Vampiric Orchis|2 Lekunga
+      |2 Hedge Guard|2 Des Dendle|2 Botanical Lion|2 Seed of Flame|2 Gene-Warped Warwolf|2 Luster Dragon|2 Insect Knight`,
+    extra: `1 Stardust Dragon|1 Black Rose Dragon|1 Goyo Guardian|1 Iron Chain Dragon|1 Magical Android|1 Nitro Warrior` },
+  { id: "sexton", name: "Gravedigger Moss", place: "The night shift", added: true, era: 3, checkpoint: 1, tier: 26, first: 1250, repeat: 650,
+    line: "They clock in when I say.",
+    deck: `1 Plaguespreader Zombie|3 Zombie Master|2 Goblin Zombie|1 Heavy Storm|1 Sangan|1 Smashing Ground|1 Mystical Space Typhoon|1 Mirror Force|1 Bottomless Trap Hole
+      |1 Book of Moon|1 Torrential Tribute|2 Sakuretsu Armor|1 Fissure|2 Zombie Mammoth|2 Immortal Ruler|2 Regenerating Mummy|2 The Lady in Wight|2 Fear from the Dark
+      |2 Double Coston|2 Royal Keeper|2 Bone Crusher|2 Vampire Lady|1 Zoma the Spirit|2 Gene-Warped Warwolf|2 Luster Dragon`,
+    extra: `1 Stardust Dragon|1 Black Rose Dragon|1 Goyo Guardian|1 Iron Chain Dragon|1 Magical Android|1 Nitro Warrior` },
+  { id: "kenji", name: "Old Kenji", place: "The sword school", era: 3, checkpoint: 1, tier: 27, first: 2500, repeat: 650,
     line: "Six of us. You may begin when ready.",
     deck: `3 The Six Samurai - Zanji|3 The Six Samurai - Irou|3 The Six Samurai - Yaichi|2 The Six Samurai - Kamon|2 The Six Samurai - Nisashi|2 Great Shogun Shien
       |3 Grandmaster of the Six Samurai|3 Gemini Elf|1 Sangan|3 Six Samurai United|1 Reinforcement of the Army|2 Cunning of the Six Samurai|1 Monster Reborn|1 Heavy Storm
       |1 Mystical Space Typhoon|1 Smashing Ground|1 Mirror Force|2 Sakuretsu Armor|1 Torrential Tribute|2 Dust Tornado|1 Fissure|1 Book of Moon` },
-  { id: "lumen", name: "Sister Lumen", place: "The candle works", era: 3, checkpoint: 1, tier: 20, first: 2600, repeat: 675,
+  { id: "lumen", name: "Sister Lumen", place: "The candle works", era: 3, checkpoint: 1, tier: 27, first: 2600, repeat: 675,
     line: "The light takes what it needs.",
     deck: `3 Lumina, Lightsworn Summoner|3 Garoth, Lightsworn Warrior|3 Lyla, Lightsworn Sorceress|2 Jain, Lightsworn Paladin|2 Ehren, Lightsworn Monk|2 Celestia, Lightsworn Angel
       |3 Ryko, Lightsworn Hunter|2 Wulf, Lightsworn Beast|2 Necro Gardna|1 Judgment Dragon|1 Plaguespreader Zombie|3 Solar Recharge|3 Charge of the Light Brigade|1 Monster Reborn
       |1 Heavy Storm|1 Mystical Space Typhoon|2 Beckoning Light|1 Mirror Force|1 Torrential Tribute|2 Sakuretsu Armor|1 Gemini Elf`,
     extra: `2 Stardust Dragon|2 Colossal Fighter|1 Goyo Guardian|1 Brionac, Dragon of the Ice Barrier` },
-  { id: "wren", name: "Operator Wren", place: "The telephone exchange", era: 3, checkpoint: 1, tier: 20, first: 2600, repeat: 675,
+  { id: "wren", name: "Operator Wren", place: "The telephone exchange", era: 3, checkpoint: 1, tier: 27, first: 2600, repeat: 675,
     line: "I knew you would say that.",
     deck: `3 Krebons|3 Psychic Commander|3 Psychic Snail|3 Destructotron|2 Mind Master|2 Mystic Tomato|2 Gemini Elf|2 Caius the Shadow Monarch|1 Sangan
       |1 Gorz the Emissary of Darkness|1 Emergency Teleport|1 Monster Reborn|1 Heavy Storm|1 Mystical Space Typhoon|1 Smashing Ground|2 Dust Tornado|1 Brain Control
       |1 Mirror Force|1 Torrential Tribute|3 Sakuretsu Armor|2 Bottomless Trap Hole|1 Fissure|2 Book of Moon`,
     extra: `2 Magical Android|2 Thought Ruler Archfiend|2 Stardust Dragon|1 Goyo Guardian` },
-  { id: "jackdaw", name: "Jackdaw", place: "The radio mast", bestOf: 3, era: 3, checkpoint: 1, tier: 21, first: 2800, repeat: 725,
+  { id: "jackdaw", name: "Jackdaw", place: "The radio mast", bestOf: 3, era: 3, checkpoint: 1, tier: 28, first: 2800, repeat: 725,
     line: "One of us is a crow. Count again.",
     deck: `1 Dark Armed Dragon|3 Blackwing - Sirocco the Dawn|3 Blackwing - Shura the Blue Flame|3 Blackwing - Bora the Spear|3 Blackwing - Kalut the Moon Shadow|3 Blackwing - Gale the Whirlwind|1 Blackwing - Blizzard the Far North
       |1 Allure of Darkness|1 Heavy Storm|1 Mind Control|1 Giant Trunade|1 Monster Reborn|1 Brain Control|1 Mystical Space Typhoon|3 Black Whirlwind
@@ -319,31 +505,63 @@ export const opponents = [
     side: `2 D.D. Crow|1 Deck Devastation Virus|2 Threatening Roar|2 Mirror of Oaths|2 Delta Crow - Anti Reverse|2 Light-Imprisoning Mirror|2 Rivalry of Warlords|2 Royal Oppression`,
     swap: { out: `1 Mind Control|2 Compulsory Evacuation Device`, in: `2 Delta Crow - Anti Reverse|1 D.D. Crow` } },
   // 5D's, checkpoint 2
-  { id: "marshal", name: "The Marshal", place: "The circuit, after the race", era: 3, checkpoint: 2, tier: 22, first: 2700, repeat: 725,
+  { id: "kade", name: "Kade", place: "The observatory car park", added: true, era: 3, checkpoint: 2, tier: 29, first: 1350, repeat: 725,
+    line: "Core's still warm.",
+    deck: `3 Koa'ki Meiru Guardian|2 Koa'ki Meiru Maximus|2 Iron Core of Koa'ki Meiru|1 Heavy Storm|1 Sangan|2 Smashing Ground|1 Mystical Space Typhoon|1 Mirror Force
+      |1 Bottomless Trap Hole|1 Book of Moon|1 Torrential Tribute|1 Sakuretsu Armor|1 Compulsory Evacuation Device|2 Koa'ki Meiru Powerhand|2 Koa'ki Meiru Urnight
+      |2 Koa'ki Meiru Bergzak|2 Koa'ki Meiru Drago|2 Koa'ki Meiru Crusader|2 Koa'ki Meiru Beetle|2 Koa'ki Meiru Gravirose|2 Koa'ki Meiru Sandman|1 Core Reinforcement
+      |1 Koa'ki Meiru Shield|1 Core Compression|2 Gene-Warped Warwolf|1 Luster Dragon` },
+  { id: "rosa", name: "Madame Rosa", place: "The pier booth", added: true, era: 3, checkpoint: 2, tier: 29, first: 1350, repeat: 725,
+    line: "I saw this. You lose on a Tuesday.",
+    deck: `3 Fortune Lady Light|3 Fortune Lady Fire|3 Fortune Lady Water|1 Heavy Storm|1 Sangan|2 Smashing Ground|1 Mystical Space Typhoon|1 Mirror Force
+      |1 Bottomless Trap Hole|1 Book of Moon|1 Torrential Tribute|1 Sakuretsu Armor|1 Compulsory Evacuation Device|2 Fortune Lady Wind|1 D - Fortune
+      |1 Inherited Fortune|1 Ominous Fortunetelling|1 Fortune's Future|1 Slip of Fortune|1 Accumulated Fortune|2 Gene-Warped Warwolf|2 Luster Dragon|2 Insect Knight
+      |2 Sabersaurus|2 Archfiend Soldier|2 Gemini Elf` },
+  { id: "jinx", name: "Jinx", place: "The empty casino", added: true, era: 3, checkpoint: 2, tier: 29, first: 1400, repeat: 750,
+    line: "No cards in my hand, no worries.",
+    deck: `3 Infernity Necromancer|3 Infernity Beetle|1 Heavy Storm|1 Sangan|2 Smashing Ground|1 Mystical Space Typhoon|1 Mirror Force|1 Bottomless Trap Hole
+      |1 Book of Moon|1 Torrential Tribute|1 Sakuretsu Armor|2 Infernity Beast|2 Infernity Randomizer|2 Infernity Avenger|2 Infernity Mirage|1 Infernity Barrier
+      |1 Infernity Inferno|1 Infernity Reflector|1 Infernity Force|1 Infernity Break|1 Infernity Launcher|2 Gene-Warped Warwolf|2 Luster Dragon|2 Insect Knight
+      |2 Sabersaurus|2 Archfiend Soldier`,
+    extra: `1 Stardust Dragon|1 Black Rose Dragon|1 Goyo Guardian|1 Iron Chain Dragon|1 Magical Android|1 Nitro Warrior` },
+  { id: "marshal", name: "The Marshal", place: "The circuit, after the race", era: 3, checkpoint: 2, tier: 30, first: 2700, repeat: 725,
     line: "One lap left. Nobody has finished it yet.",
     deck: `3 X-Saber Airbellum|3 XX-Saber Boggart Knight|3 XX-Saber Fulhelmknight|3 XX-Saber Faultroll|2 XX-Saber Darksoul|2 XX-Saber Emmersblade|2 XX-Saber Ragigura|2 Dust Tornado
       |1 Rescue Cat|1 Gorz the Emissary of Darkness|1 Sangan|3 Saber Slash|2 Gottoms' Emergency Call|1 Heavy Storm|1 Mystical Space Typhoon|2 Smashing Ground|1 Mirror Force
       |1 Torrential Tribute|2 Sakuretsu Armor|2 Bottomless Trap Hole|1 Gemini Elf|1 Fissure`,
     extra: `3 XX-Saber Gottoms|3 XX-Saber Hyunlei|2 X-Saber Urbellum|2 Stardust Dragon|1 Brionac, Dragon of the Ice Barrier` },
-  { id: "petra", name: "Petra", place: "The rooftop aviary", era: 3, checkpoint: 2, tier: 22, first: 2700, repeat: 725,
+  { id: "petra", name: "Petra", place: "The rooftop aviary", era: 3, checkpoint: 2, tier: 30, first: 2700, repeat: 725,
     line: "Watch the sky. It's getting crowded.",
     deck: `3 Blackwing - Bora the Spear|1 Blackwing - Gale the Whirlwind|3 Blackwing - Sirocco the Dawn|3 Blackwing - Shura the Blue Flame|3 Blackwing - Blizzard the Far North
       |2 Blackwing - Kalut the Moon Shadow|3 Blackwing - Elphin the Raven|1 Sangan|2 Black Whirlwind|1 Allure of Darkness|1 Heavy Storm|1 Mystical Space Typhoon|3 Icarus Attack
       |2 Delta Crow - Anti Reverse|1 Mirror Force|2 Sakuretsu Armor|1 Torrential Tribute|2 Dust Tornado|1 Bottomless Trap Hole|2 Gemini Elf|2 Fissure`,
     extra: `3 Blackwing Armor Master|3 Blackwing - Silverwind the Ascendant|2 Blackwing Armed Wing|1 Stardust Dragon` },
-  { id: "brand", name: "Brand", place: "The fireworks factory", era: 3, checkpoint: 2, tier: 23, first: 2800, repeat: 750,
+  { id: "silas", name: "Silas", place: "The reptile house", added: true, era: 3, checkpoint: 2, tier: 30, first: 1400, repeat: 750,
+    line: "They haven't eaten since Tuesday.",
+    deck: `3 Reptilianne Gorgon|3 Reptilianne Naga|3 Reptilianne Viper|1 Heavy Storm|1 Sangan|2 Smashing Ground|1 Mystical Space Typhoon|1 Mirror Force
+      |1 Bottomless Trap Hole|1 Book of Moon|1 Torrential Tribute|1 Sakuretsu Armor|1 Compulsory Evacuation Device|2 Reptilianne Scylla|2 Reptilianne Gardna
+      |2 Reptilianne Servant|1 Reptilianne Spawn|1 Reptilianne Poison|1 Reptilianne Rage|2 Gene-Warped Warwolf|2 Luster Dragon|2 Insect Knight|2 Sabersaurus
+      |2 Archfiend Soldier|1 Gemini Elf`,
+    extra: `1 Stardust Dragon|1 Black Rose Dragon|1 Goyo Guardian|1 Iron Chain Dragon|1 Magical Android|1 Nitro Warrior` },
+  { id: "gearhart", name: "Engineer Gearhart", place: "The pumping station", added: true, era: 3, checkpoint: 2, tier: 31, first: 1350, repeat: 725,
+    line: "Recalibrating. Don't go anywhere.",
+    deck: `3 Genex Controller|3 Genex Undine|1 Heavy Storm|1 Sangan|2 Smashing Ground|1 Mystical Space Typhoon|1 Mirror Force|1 Bottomless Trap Hole|1 Book of Moon
+      |1 Torrential Tribute|1 Sakuretsu Armor|1 Compulsory Evacuation Device|2 Genex Neutron|2 Genex Searcher|2 Gene-Warped Warwolf|2 Luster Dragon|2 Insect Knight
+      |2 Sabersaurus|2 Archfiend Soldier|2 Gemini Elf|2 Mad Dog of Darkness|2 Gladiator Beast Andal|2 Alien Shocktrooper|1 Blazing Inpachi`,
+    extra: `1 Stardust Dragon|1 Black Rose Dragon|1 Goyo Guardian|1 Iron Chain Dragon|1 Magical Android|1 Nitro Warrior` },
+  { id: "brand", name: "Brand", place: "The fireworks factory", era: 3, checkpoint: 2, tier: 31, first: 2800, repeat: 750,
     line: "Stand back. Further.",
     deck: `3 Dark Resonator|3 Vice Dragon|3 Mad Archfiend|2 Mystic Tomato|3 Gemini Elf|3 Big Piece Golem|3 Medium Piece Golem|2 Cyber Dragon|1 Sangan|2 Book of Moon|1 Brain Control
       |1 Heavy Storm|1 Mystical Space Typhoon|2 Smashing Ground|2 Sakuretsu Armor|1 Mirror Force|1 Torrential Tribute|2 Bottomless Trap Hole|2 Dust Tornado|1 Call of the Haunted
       |1 Fissure`,
     extra: `3 Red Dragon Archfiend|2 Stardust Dragon|2 Colossal Fighter|1 Exploder Dragonwing` },
-  { id: "ode", name: "Proofreader Ode", place: "The loading dock", era: 3, checkpoint: 2, tier: 23, first: 2800, repeat: 750,
+  { id: "ode", name: "Proofreader Ode", place: "The loading dock", era: 3, checkpoint: 2, tier: 31, first: 2800, repeat: 750,
     line: "I check every line. You left one open.",
     deck: `3 Junk Synchron|2 Cyber Dragon|1 Plaguespreader Zombie|1 Necro Gardna|3 Garoth, Lightsworn Warrior|3 Lyla, Lightsworn Sorceress|1 Lumina, Lightsworn Summoner
       |2 Caius the Shadow Monarch|3 Mystic Tomato|1 Judgment Dragon|1 Gorz the Emissary of Darkness|1 Sangan|3 Solar Recharge|1 Heavy Storm|1 Mystical Space Typhoon
       |2 Smashing Ground|1 Mirror Force|1 Torrential Tribute|2 Bottomless Trap Hole|2 Dust Tornado|3 Gemini Elf|1 Archfiend Soldier|1 Fissure`,
     extra: `3 Stardust Dragon|2 Junk Warrior|2 Colossal Fighter|1 Goyo Guardian|1 Brionac, Dragon of the Ice Barrier|1 Black Rose Dragon|1 Red Dragon Archfiend` },
-  { id: "thorne", name: "Mister Thorne", place: "The winter arcade", bestOf: 3, era: 3, checkpoint: 2, tier: 24, first: 3000, repeat: 800,
+  { id: "thorne", name: "Mister Thorne", place: "The winter arcade", bestOf: 3, era: 3, checkpoint: 2, tier: 32, first: 3000, repeat: 800,
     line: "Everything I bury comes up again, and bigger.",
     deck: `2 Caius the Shadow Monarch|1 Card Trooper|2 Dandylion|2 Debris Dragon|1 Light and Darkness Dragon|2 Lonefire Blossom|1 Morphing Jar|1 Night Assailant|2 Quickdraw Synchron|3 Ryko, Lightsworn Hunter|1 Sangan|2 Super-Nimble Mega Hamster|1 Tytannial, Princess of Camellias
       |2 Book of Moon|1 Brain Control|1 Foolish Burial|1 Heavy Storm|1 Mystical Space Typhoon|3 Pot of Avarice
@@ -353,31 +571,65 @@ export const opponents = [
     side: `2 Consecrated Light|2 D.D. Crow|2 My Body as a Shield|2 System Down|2 Gottoms' Emergency Call|2 Pulling the Rug|2 Swallow Flip|1 Trap Hole`,
     swap: { out: `1 Night Assailant|1 Morphing Jar|1 Starlight Road`, in: `2 D.D. Crow|1 Trap Hole` } },
   // 5D's, checkpoint 3
-  { id: "flint", name: "Flint", place: "The breaker's yard", era: 3, checkpoint: 3, tier: 25, first: 2900, repeat: 800,
+  { id: "ohm", name: "Ohm", place: "The substation", added: true, era: 3, checkpoint: 3, tier: 33, first: 1450, repeat: 800,
+    line: "Mind the sign.",
+    deck: `3 Wattgiraffe|3 Wattfox|1 Sangan|2 Smashing Ground|1 Mystical Space Typhoon|1 Mirror Force|1 Bottomless Trap Hole|1 Book of Moon|1 Torrential Tribute
+      |1 Sakuretsu Armor|1 Compulsory Evacuation Device|1 Solemn Warning|2 Wattwoodpecker|2 Wattpheasant|2 Wattdragonfly|2 Wattlemur|2 Wattsquirrel|2 Wattkiwi
+      |2 Wattberyx|2 Wattbetta|2 Wattmole|1 Wattcine|1 Wattkeeper|2 Gene-Warped Warwolf|1 Luster Dragon`,
+    extra: `1 Stardust Dragon|1 Black Rose Dragon|1 Iron Chain Dragon|1 Magical Android|1 Nitro Warrior|1 Red Dragon Archfiend` },
+  { id: "brisa", name: "Brisa", place: "The jungle gym", added: true, era: 3, checkpoint: 3, tier: 33, first: 1450, repeat: 800,
+    line: "Race you to the top.",
+    deck: `3 Amazoness Sage|3 Amazoness Trainee|3 Amazoness Swords Woman|1 Sangan|2 Smashing Ground|1 Mystical Space Typhoon|1 Mirror Force|1 Bottomless Trap Hole
+      |1 Book of Moon|1 Torrential Tribute|1 Sakuretsu Armor|1 Compulsory Evacuation Device|1 Solemn Warning|1 Fissure|2 Amazoness Paladin|2 Amazoness Fighter
+      |2 Amazoness Archer|2 Amazoness Tiger|2 Amazoness Blowpiper|2 Amazoness Scouts|1 Amazoness Village|1 Amazoness Shamanism|1 Amazoness Willpower
+      |1 Amazoness Fighting Spirit|2 Gene-Warped Warwolf|1 Luster Dragon` },
+  { id: "clockwork", name: "Widow Tick", place: "The clockmaker's window", added: true, era: 3, checkpoint: 3, tier: 33, first: 1500, repeat: 825,
+    line: "Wind them up and let them go.",
+    deck: `3 Karakuri Komachi mdl 224 "Ninishi"|3 Karakuri Strategist mdl 248 "Nishipachi"|1 Sangan|2 Smashing Ground|1 Mystical Space Typhoon|1 Mirror Force
+      |1 Bottomless Trap Hole|1 Book of Moon|1 Torrential Tribute|1 Sakuretsu Armor|1 Compulsory Evacuation Device|1 Solemn Warning|2 Karakuri Muso mdl 818 "Haipa"
+      |2 Karakuri Bushi mdl 6318 "Muzanichiha"|2 Karakuri Ninja mdl 919 "Kuick"|2 Karakuri Watchdog mdl 313 "Saizan"|2 Karakuri Soldier mdl 236 "Nisamu"
+      |2 Karakuri Merchant mdl 177 "Inashichi"|2 Karakuri Ninja mdl 339 "Sazank"|2 Karakuri Spider|2 Karakuri Barrel mdl 96 "Shinkuro"|1 Karakuri Cash Shed
+      |1 Karakuri Gold Dust|2 Gene-Warped Warwolf|1 Luster Dragon`,
+    extra: `1 Stardust Dragon|1 Black Rose Dragon|1 Iron Chain Dragon|1 Magical Android|1 Nitro Warrior|1 Red Dragon Archfiend` },
+  { id: "sigrid", name: "Sigrid", place: "The mead hall", added: true, era: 3, checkpoint: 3, tier: 34, first: 1500, repeat: 825,
+    line: "Sing something while you lose.",
+    deck: `3 Tanngrisnir of the Nordic Beasts|3 Guldfaxe of the Nordic Beasts|3 Valkyrie of the Nordic Ascendant|1 Sangan|2 Smashing Ground|1 Mystical Space Typhoon
+      |1 Mirror Force|1 Bottomless Trap Hole|1 Book of Moon|1 Torrential Tribute|1 Sakuretsu Armor|1 Compulsory Evacuation Device|1 Solemn Warning
+      |2 Tyr of the Nordic Champions|2 Garmr of the Nordic Beasts|2 Ljosalf of the Nordic Alfar|2 Vanadis of the Nordic Ascendant|2 Mara of the Nordic Alfar
+      |2 Tanngnjostr of the Nordic Beasts|2 Dverg of the Nordic Alfar|1 Nordic Relic Gungnir|1 Nordic Relic Brisingamen|1 The Nordic Lights|2 Gene-Warped Warwolf
+      |1 Luster Dragon`,
+    extra: `1 Stardust Dragon|1 Black Rose Dragon|1 Iron Chain Dragon|1 Magical Android|1 Nitro Warrior|1 Red Dragon Archfiend` },
+  { id: "flint", name: "Flint", place: "The breaker's yard", era: 3, checkpoint: 3, tier: 34, first: 2900, repeat: 800,
     line: "Break it first. It comes back better.",
     deck: `3 Scrap Beast|3 Scrap Chimera|3 Scrap Goblin|2 Scrap Golem|3 Scrap Soldier|2 Scrap Searcher|3 Cyber Dragon|1 Sangan|1 Plaguespreader Zombie|3 Scrapyard|3 Scrapstorm
       |1 Monster Reborn|1 Mystical Space Typhoon|2 Smashing Ground|1 Mirror Force|2 Sakuretsu Armor|1 Torrential Tribute|1 Dust Tornado|2 Bottomless Trap Hole|1 Gemini Elf
       |1 Fissure`,
     extra: `3 Scrap Dragon|2 Scrap Archfiend|2 Stardust Dragon|1 Colossal Fighter` },
-  { id: "yara", name: "Yara", place: "The seed bank", era: 3, checkpoint: 3, tier: 25, first: 2900, repeat: 800,
+  { id: "tess", name: "Tess", place: "The drone field", added: true, era: 3, checkpoint: 3, tier: 34, first: 1450, repeat: 800,
+    line: "Flying yours home in pieces.",
+    deck: `3 T.G. Striker|3 T.G. Warwolf|3 T.G. Rush Rhino|1 Sangan|2 Smashing Ground|1 Mystical Space Typhoon|1 Mirror Force|1 Bottomless Trap Hole|1 Book of Moon
+      |1 Torrential Tribute|2 T.G. Jet Falcon|2 T.G. Catapult Dragon|2 T.G. Cyber Magician|2 Battle Ox|2 Darkfire Soldier #1|2 Space Mambo|2 Neo the Magic Swordsman
+      |2 Kabazauls|2 Warrior Dai Grepher|2 Darkfire Soldier #2|2 Girochin Kuwagata|1 Sonic Duck`,
+    extra: `1 Stardust Dragon|1 Black Rose Dragon|1 Iron Chain Dragon|1 Magical Android|1 Nitro Warrior|1 Red Dragon Archfiend` },
+  { id: "yara", name: "Yara", place: "The seed bank", era: 3, checkpoint: 3, tier: 35, first: 2900, repeat: 800,
     line: "Everything here was planted on purpose.",
     deck: `3 Naturia Cliff|3 Naturia Pumpkin|3 Naturia Strawberry|3 Naturia Cosmobeet|3 Naturia Cherries|2 Naturia Mantis|2 Naturia Butterfly|3 Naturia Horneedle|2 Naturia Guardian
       |1 Sangan|3 Barkion's Bark|1 Monster Reborn|1 Mystical Space Typhoon|3 Smashing Ground|1 Mirror Force|2 Sakuretsu Armor|1 Torrential Tribute|2 Bottomless Trap Hole
       |1 Fissure`,
     extra: `3 Naturia Beast|2 Naturia Barkion|2 Naturia Landoise|1 Stardust Dragon` },
-  { id: "aster", name: "Wing Commander Ito", place: "The airfield", era: 3, checkpoint: 3, tier: 26, first: 3000, repeat: 825,
+  { id: "aster", name: "Wing Commander Ito", place: "The airfield", era: 3, checkpoint: 3, tier: 35, first: 3000, repeat: 825,
     line: "Cleared for take-off. You are not.",
     deck: `3 Dragunity Dux|3 Dragunity Legionnaire|3 Dragunity Phalanx|3 Dragunity Militum|2 Dragunity Aklys|3 Dragunity Brandistock|2 Dragunity Tribus|3 Cyber Dragon|1 Sangan
       |3 Dragon Ravine|3 Dragon Mastery|1 Monster Reborn|1 Mystical Space Typhoon|2 Smashing Ground|1 Mirror Force|2 Sakuretsu Armor|1 Torrential Tribute|2 Bottomless Trap Hole
       |1 Fissure`,
     extra: `3 Dragunity Knight - Vajrayana|2 Dragunity Knight - Gae Bulg|2 Stardust Dragon|1 Scrap Dragon` },
-  { id: "corin", name: "Corin", place: "The ice house", era: 3, checkpoint: 3, tier: 26, first: 3000, repeat: 825,
+  { id: "corin", name: "Corin", place: "The ice house", era: 3, checkpoint: 3, tier: 35, first: 3000, repeat: 825,
     line: "Cold keeps. I have been here a long while.",
     deck: `3 Cryomancer of the Ice Barrier|3 Dewdark of the Ice Barrier|3 Medium of the Ice Barrier|3 Pilgrim of the Ice Barrier|2 Caius the Shadow Monarch|3 Treeborn Frog
       |2 Swap Frog|2 Dupe Frog|3 Cyber Dragon|1 Sangan|1 Gorz the Emissary of Darkness|2 Salvage|1 Monster Reborn|1 Mystical Space Typhoon|2 Smashing Ground|1 Mirror Force
       |2 Sakuretsu Armor|1 Torrential Tribute|2 Bottomless Trap Hole|2 Fissure`,
     extra: `1 Brionac, Dragon of the Ice Barrier|2 Gungnir, Dragon of the Ice Barrier|2 Stardust Dragon` },
-  { id: "printer", name: "The Night Printer", place: "Under the city, where the presses run", bestOf: 3, era: 3, checkpoint: 3, tier: 27, first: 6000, repeat: 1125,
+  { id: "printer", name: "The Night Printer", place: "Under the city, where the presses run", bestOf: 3, era: 3, checkpoint: 3, tier: 36, first: 6000, repeat: 1125,
     end: "That one was never for sale. Now the collection is whole.",
     line: "One card is still on the press. Earn it.",
     deck: `3 Gravekeeper's Spy|3 Gravekeeper's Descendant|3 Gravekeeper's Recruiter|1 Gravekeeper's Assailant|3 Gravekeeper's Commandant
