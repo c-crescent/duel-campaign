@@ -272,7 +272,13 @@ A tester reported odd play by Coach Hild. All the damage the CPU took came throu
 - Each attack is tried out before it is declared, and called off if it ends clearly worse than holding back (Cipher Soldier against a Warrior).
 - A monster that a face-up monster would run over is not flipped up or switched to attack, is Special Summoned in defense, and counts for much less in a line that leaves it in attack. It may still be summoned in attack to destroy something.
 - Amazoness Spellcaster has a role of its own (`swap`).
-- Not done: activating draw cards before the Normal Summon.
+- Not done then: activating draw cards before the Normal Summon (done later that day, see below).
+
+### Draws and Jackdaw, 31 December 2026
+- A Spell that draws or fetches is used while the Normal Summon is still to come, whatever the look ahead prefers. Pot of Duality waits while there is a Special Summon to make.
+- Jackdaw's weakness was the CPU's misuse of a few cards, not the list: Sirocco's effect stopped its other monsters attacking, Icarus Attack destroyed its own cards, and Dark Strike Fighter gave up its monsters without finishing the duel. These, Black Rose Dragon, Dark Armed Dragon, Kalut and Compulsory Evacuation Device (which was taken for a draw card) now have roles of their own, and `worthIt` in bot.js says when to use them. Other decks with these cards gain too.
+- Jackdaw against the other 29 opponents of its era, both sides with the same CPU (580 duels): 45% before, 64% after.
+- `node versus.mjs 20`: the new CPU won 51.2% of 1,920 duels against the one before, same deck on both sides.
 
 ### Order
 1. Matches and side decking.
@@ -377,7 +383,7 @@ In the data, each opponent has `era` (1 to 3) and `checkpoint` (1 to 3).
 | # | Workstream | State | Next step |
 |---|---|---|---|
 | A | Engine and rules | Working for all 4,515 cards. The hangs seen in random duels all came from Last Turn used during a Battle Phase, so our copy of the card can't be used then. The crash seen in 1 random duel in 20,000 was two copy cards asking each other without end (Double Spell with Double Spell, Trap of Darkness with Fake Feather), which overflowed the engine's 64 KB stack; our copies can't do that. 40,000 random duels then ran with no crash | None |
-| B | CPU player | Working at one strength, full skill, for every opponent. Judges cards by role, plans attacks, and tries out lines of play before moving in its Main Phase | Looks ahead within a turn (planner.js), not to the next one. Jackdaw stays weak. Check roles of cards that opponent decks use |
+| B | CPU player | Working at one strength, full skill, for every opponent. Judges cards by role, plans attacks, and tries out lines of play before moving in its Main Phase | Looks ahead within a turn (planner.js), not to the next one. Check roles of cards that opponent decks use |
 | C | Campaign logic | Working: saves, packs, special packs, unlocks, rewards, shop, deck checks | Balance with real play (see Risks) |
 | D | Content, era 1 | Cards and campaign in: 14 boosters, 6 starters, 30 opponents in three checkpoints | The owner plays it through |
 | E | Interface | Deck choice, duel, result and the campaign screens (opponents, shop, collection, deck editor, save files) | The owner plays it through |

@@ -4,7 +4,15 @@
 export const byHand = {
   finisher: "Cannon Soldier|Catapult Turtle|Final Destiny|Card Destruction|Share the Pain|Cold Wave|Soul Release|Shield & Sword",
   shield: "Waboku|Scapegoat|Magical Hats",
-  removal: "Tribute to The Doomed|Raigeki Break|Gravedigger Ghoul|Michizure",
+  removal: "Tribute to The Doomed|Raigeki Break|Gravedigger Ghoul|Michizure|Phoenix Wing Wind Blast",
+  // Cards that cost more than they bring unless the board is right. bot.js (worthIt) says when.
+  bounce: "Compulsory Evacuation Device",
+  pair: "Icarus Attack",
+  pick: "Dark Armed Dragon",
+  wipe: "Black Rose Dragon",
+  burn: "Dark Strike Fighter",
+  allIn: "Blackwing - Sirocco the Dawn",
+  pump: "Blackwing - Kalut the Moon Shadow",
   crossout: "Nobleman of Crossout",
   exterminate: "Nobleman of Extermination",
   removeTrap: "Remove Trap",
