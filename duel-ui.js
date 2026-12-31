@@ -5,7 +5,7 @@ import { automatic, bits } from "./bot.js";
 import { hostDuel } from "./duel-host.js";
 import { attributeName, cardBack, cardNumbers, cardPicture, cardTags, cardText, h, isMonster, positionText, raceName, rightClick, stance, stat } from "./card-ui.js";
 import { icon } from "./icons.js";
-import { createStage, moveCue, middleOf, placeOf } from "./motion.js";
+import { createStage, moveCue, middleOf, placeOf, IMPACT } from "./motion.js";
 import { createSounds } from "./sound.js";
 import { aim, grip } from "./drag.js";
 
@@ -715,7 +715,14 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
           strike(); await wait(600); break;
         }
         case M.RECOVER: say(`${verb(m.player, "gain", "gains")} ${m.amount} life points`); gain(m.player, m.amount); await wait(500); break;
-        case M.BATTLE: battle = m; break;
+        // The blow: the attacker charges, and a monster it hits is knocked about.
+        case M.BATTLE: {
+          battle = m;
+          const struck = m.target?.location ? spot(m.target) : null; // a direct attack has no location
+          if (struck) stage.play("struck", { el: struck, delay: IMPACT });
+          await cue("clash", spot(m.card), { to: struck ? placeOf(struck) : middleOf(m.card.controller === me ? rivalHand : hand) });
+          break;
+        }
         case M.CHAIN_SOLVING: solving = true; break;
         case M.CHAIN_SOLVED: solving = false; break;
         // Nothing was destroyed after all.

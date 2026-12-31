@@ -51,6 +51,7 @@ All 4,515 cards are in data.json and can be duelled with: 1,628 from era 1, 1,21
 - The computer's cards face it (30 December 2026): on the board, in its piles and in its hand they are turned 180 degrees, not mirrored. ATK, DEF and counters stay upright. A direct attack is animated towards the defender's hand, not their life points.
 - A choice between attack and defense is shown as the card itself (30 December 2026): upright for attack, sideways for defense, on its back when face-down. That covers the position question, Summon and Set for a monster, and switching position.
 - Animations (29 December 2026): draw, Set, Normal Summon, Special Summon, Spell, Trap, destroyed, banished, returned to hand or deck, flipped face-up, changed position. Tribute and discard (30 December 2026).
+- Attacks (31 December 2026; Claude chose the look): declared, the attacker draws back and a red arrow points at the target, which for a direct attack is the hand. Cards can respond at that point, so the blow comes only when the battle is fought: the attacker charges, the blow flashes with two slashes, and an attacked monster shakes. An attack that is stopped never charges.
 - Lost life points (the owner, 30 December 2026): the minus amount shows at the target, a hand or a monster, and together with the destroyed animation when a monster is destroyed. Claude's choices: the target is the damaged player's monster in the battle or the one being destroyed, otherwise their hand (direct attacks, effects and costs). Gained life points still show at the life total.
 - Menus and theme (29 December 2026): sleek and minimal, after the owner's reference picture (slate, pale steel, a teal accent, cut corners). The main menu is Campaign, Free Duel and Settings. Campaign and Free Duel use the same layout, named by the title in the strip across the top, with Back at the right end of the same strip (the owner moved both there from the bottom, 30 December 2026); Campaign holds Duel, Deck Construction, Shop and Collection. A menu's screens slide in from the left and the menu stays on the right. Only lists scroll.
 
@@ -240,8 +241,6 @@ The GX and 5D's era bosses (The Headmaster and The Night Printer) get matches to
 - A smarter CPU (built for 0.4; see CPU measurement below).
 - Find the cause of the crash seen in 1 of 20,000 random duels.
 - A playthrough by the owner, then tune difficulty and rewards, keeping about 300 wins to own every card.
-
-Left for later: more animations (attack).
 
 ### Measured, 30 December 2026
 Every opponent at full skill, with the CPU of 0.3 on both sides. "Starters" is how often the opponent beats an unchanged starter deck (300 duels each); a person should do better than the CPU does.

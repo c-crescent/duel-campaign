@@ -429,6 +429,12 @@ dialog .log { max-height: 34dvh; }
 .rift { border-radius: 50%; background: radial-gradient(closest-side, #0a0312 45%, transparent 100%), conic-gradient(var(--tone), transparent 25%, var(--tone) 50%, transparent 75%, var(--tone)); mask: radial-gradient(closest-side, #000 70%, transparent); }
 .beam { background: linear-gradient(90deg, transparent, var(--tone), #fff, var(--tone), transparent); mask: linear-gradient(transparent, #000 45%, #000 90%, transparent); }
 .glow { background: radial-gradient(closest-side, var(--tone), transparent); }
+/* An arrow from its left end, where it turns, to the head. */
+.aim { container-type: size; transform-origin: left center; filter: drop-shadow(0 0 5px var(--tone)); }
+.aim::before, .aim::after { content: ""; position: absolute; }
+.aim::before { inset: 34% 80cqh 34% 0; background: linear-gradient(90deg, transparent, var(--tone) 55%); }
+.aim::after { top: 0; right: 0; width: 100cqh; height: 100cqh; background: var(--tone); clip-path: polygon(0 0, 100% 50%, 0 100%, 24% 50%); }
+.slash { background: #fff; box-shadow: 0 0 12px 3px var(--tone); clip-path: polygon(0 50%, 50% 0, 100% 50%, 50% 100%); filter: drop-shadow(0 0 8px var(--tone)); }
 .icon { width: 24px; height: 24px; flex: none; } .icon .line { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .icon .fill { fill: currentColor; }
 .act:has(.icon) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .signs { display: grid; gap: 4px; } .sign { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #1e2126e0; color: var(--go); box-shadow: 0 0 0 2px var(--go); }
