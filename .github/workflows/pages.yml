@@ -12,10 +12,17 @@ concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
-  # The two sets of tests run side by side, each on its own runner. Nothing is published unless both pass.
+  # The tests are split over machines that run side by side. Nothing is published unless all of them pass.
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { script: "test:checks", shard: "1/1" }
+          - { script: "test:duels", shard: "1/2" }
+          - { script: "test:duels", shard: "2/2" }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -23,10 +30,17 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm test
+      - run: npm run ${{ matrix.script }}
+        env:
+          SHARD: ${{ matrix.shard }}
+  # The screen tests also build out/index.html, and the first of these machines hands it on.
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ["1/3", "2/3", "3/3"]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -34,9 +48,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run test:screens # also builds out/index.html
-      - uses: actions/configure-pages@v6
-      - uses: actions/upload-pages-artifact@v5
+      - run: npm run test:screens
+        env:
+          SHARD: ${{ matrix.shard }}
+      - if: strategy.job-index == 0
+        uses: actions/configure-pages@v6
+      - if: strategy.job-index == 0
+        uses: actions/upload-pages-artifact@v5
         with:
           path: out
   # A job of its own: GitHub sometimes can't find the upload right away, and this part can be run again without the tests.

@@ -8,10 +8,17 @@ concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  # Side by side, each on its own runner, so the wait is only as long as the slower one.
+  # Split over machines that run side by side, so the wait is only as long as the slowest one.
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { script: "test:checks", shard: "1/1" }
+          - { script: "test:duels", shard: "1/2" }
+          - { script: "test:duels", shard: "2/2" }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -19,10 +26,16 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm test
+      - run: npm run ${{ matrix.script }}
+        env:
+          SHARD: ${{ matrix.shard }}
   screens:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ["1/3", "2/3", "3/3"]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -31,3 +44,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test:screens
+        env:
+          SHARD: ${{ matrix.shard }}
