@@ -121,6 +121,8 @@ ul.list { list-style: none; margin: 0; }
 .opponent .line { font-size: 13px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
 .opponent .pay { margin-top: auto; }
 .opponent .act { min-height: 32px; padding-block: 1px; font-size: 15px; }
+.opponent .duels { display: flex; flex-wrap: wrap; gap: 4px; }
+.opponent .duels .act { flex: 1 1 auto; padding-inline: 6px; white-space: nowrap; }
 .opponent.boss .place { display: none; }
 .opponent.boss { border-top-color: var(--amber); }
 .opponent.won { border-top-color: var(--go); }
