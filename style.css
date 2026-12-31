@@ -123,6 +123,13 @@ ul.list { list-style: none; margin: 0; }
 .opponent .act { min-height: 32px; padding-block: 1px; font-size: 15px; }
 .opponent .duels { display: flex; flex-wrap: wrap; gap: 4px; }
 .opponent .duels .act { flex: 1 1 auto; padding-inline: 6px; white-space: nowrap; }
+/* The glass sits beside an opponent's name, or under it in a tile too narrow for both. */
+.opponent { container-type: inline-size; }
+.opponent .who { display: flow-root; }
+.opponent .look { float: right; width: 28px; height: 28px; margin: -2px -5px -6px 4px; border-color: transparent; }
+.opponent .look:hover, .opponent .look:focus-visible { border-color: var(--go); }
+.opponent .look .icon { width: 17px; height: 17px; }
+@container (max-width: 124px) { .opponent .who { display: flex; flex-direction: column-reverse; align-items: stretch; } .opponent .look { float: none; width: auto; margin: 0; border-color: var(--line); } }
 .opponent.boss .place { display: none; }
 .opponent.boss { border-top-color: var(--amber); }
 .opponent.won { border-top-color: var(--go); }
@@ -474,6 +481,7 @@ dialog .log { max-height: 34dvh; }
 .ask .buttons { justify-content: center; } 
 .ask .strip { flex-wrap: wrap; justify-content: center; max-height: 34dvh; overflow: hidden auto; }
 .ask .search { justify-items: center; } .ask .search .buttons { max-height: 26dvh; overflow: auto; }
+.ask .strip .card.out { filter: brightness(.45) saturate(.5); } /* shown, but not one that can be chosen */
 .ask .to-board { font-size: 15px; color: var(--soft); text-decoration: underline; }
 /* A short window has no room for the pictures; the buttons name the cards. */
 @media (max-height: 500px) { .asked { display: none; } .ask .box { gap: 6px; padding: 8px 12px 2px; max-width: min(520px, 100%); } .ask p { font-size: 16px; } }
