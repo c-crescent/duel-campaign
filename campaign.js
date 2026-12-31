@@ -308,6 +308,39 @@ export function progress(data, s, set) {
   const ids = [...new Set([...sets.flatMap((name) => data.sets[name].map((c) => c.id)), ...(set ? [] : allExtras(data))])];
   return { have: ids.filter((id) => s.owned[id]).length, total: ids.length };
 }
+// ---- Searching by name ------------------------------------------------------------------------
+const spelled = (name) => name.toLowerCase().normalize("NFD").replace(/[^a-z0-9 -]/g, "");
+// The fewest slips (a letter added, dropped, wrong or swapped) that turn `typed` into the start of `word`.
+function slips(typed, word) {
+  let before = null, row = [...Array(word.length + 1).keys()];
+  for (let i = 1; i <= typed.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= word.length; j++) {
+      next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (typed[i - 1] !== word[j - 1]));
+      if (i > 1 && j > 1 && typed[i - 1] === word[j - 2] && typed[i - 2] === word[j - 1]) next[j] = Math.min(next[j], before[j - 2] + 1);
+    }
+    [before, row] = [row, next];
+  }
+  return Math.min(...row);
+}
+// The cards whose names match what was typed, the closest first. Each typed word has to be somewhere in the name; a
+// word of three letters or more may have one slip, and of eight or more two.
+export function findCards(data, text) {
+  const words = spelled(text).split(/[ -]+/).filter(Boolean), typed = words.join("");
+  if (!typed) return [];
+  const found = [];
+  for (const { id, name } of Object.values(data.cards)) {
+    const plain = spelled(name), joined = plain.replace(/[ -]/g, ""), parts = [...plain.split(" "), ...plain.split(/[ -]/)].map((w) => w.replaceAll("-", ""));
+    let off = 0;
+    for (const word of words) {
+      if (joined.includes(word)) continue;
+      const slack = word.length > 7 ? 2 : word.length > 2 ? 1 : 0, least = Math.min(...parts.map((part) => slips(word, part)));
+      off += least > slack ? Infinity : least;
+    }
+    if (off < Infinity) found.push({ id, name, off, rank: joined === typed ? 0 : joined.startsWith(typed) ? 1 : 2 });
+  }
+  return found.sort((a, b) => a.rank - b.rank || a.off - b.off || a.name.length - b.name.length || a.name.localeCompare(b.name)).map((c) => c.id);
+}
 // ---- Matches: a boss can also be played over several games --------------------------------------
 // `wins` holds the player's games, then the opponent's. A drawn or broken game counts for neither.
 export const newMatch = (bestOf) => ({ need: Math.floor(bestOf / 2) + 1, wins: [0, 0], game: 1, winner: null, last: null });
