@@ -782,7 +782,7 @@ test("side decking moves cards to and from the Side Deck, and a boss's swap leav
     assert.deepEqual(C.sideBalance(match.deck, sided), { main: 0, extra: 0 }, name);
     assert.notDeepEqual(sided.main, match.deck.main, name);
   }
-  for (const name of ["Graduating Jaden", "The Night Printer"]) assert.equal(data.opponents.find((o) => o.name === name).bestOf, 3, name);
+  for (const name of ["Graduating Jaden", "Grand Prix Yusei"]) assert.equal(data.opponents.find((o) => o.name === name).bestOf, 3, name);
 });
 
 test("storage holds the copies outside the deck, filtered and sorted; the Side Deck counts towards the limit", () => {

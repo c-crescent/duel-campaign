@@ -60,7 +60,7 @@ All 4,515 cards are in data.json and can be duelled with: 1,628 from era 1, 1,21
 - Card details on a phone open as a panel when a card is tapped, never below the hand (the owner, 30 December 2026). Upright, the panel drops from under the top strip, over the opponent's side, and a press anywhere else closes it. A card with choices has only the ✕ beside them, not a Close as well (the owner, 31 December 2026).
 - UX and consistency (30 December 2026, from a review the owner asked to have applied): anything costly or that can't be undone is confirmed (buying a deck, giving up, erasing the campaign); Back in the browser or on Android closes what is open, and leaving the page during a duel warns; panels and dialogs are left with Close, and Back only leaves a mode; the main button is pale steel everywhere, and teal marks state.
 
-- Opponents are characters from the show, with each era's protagonist as all three of its bosses, female characters preferred where possible, and portraits in the Duel Links style in place of the greeting lines (the owner, 31 December 2026). This replaces the original characters. Duel Monsters and GX are done; 5D's follows in a pull request of its own, with more women in 5D's (Mina, Martha, Stephanie) on decks of our own.
+- Opponents are characters from the show, with each era's protagonist as all three of its bosses, female characters preferred where possible, and portraits in the Duel Links style in place of the greeting lines (the owner, 31 December 2026). This replaces the original characters. All three eras are done, with more women in 5D's (Mina, Martha, Stephanie).
 - A protagonist boss has two decks: the character's own in a single duel and the recorded tournament deck in the best-of-three (the owner, 31 December 2026). Claude's choice: Free Duel offers both.
 
 ## Working assumptions (made by Claude; the owner can change any of them)
@@ -89,6 +89,7 @@ All 4,515 cards are in data.json and can be duelled with: 1,628 from era 1, 1,21
 - Portraits (31 December 2026): linked from Yugipedia's Duel Links portraits (`portrait` in campaign-data.mjs), never stored here. Neither Yugipedia nor anyone else was found to permit or forbid that. Where there is none, or it doesn't load, the art of the character's signature card shows (`face`).
 - Duel Monsters line-up (31 December 2026): the opponents keep their old ids and places in the ladder, so saves carry over. Within a checkpoint they are ordered by how often each beats the other eight with the CPU on both sides, so the story's order gives way to strength. The decks are the character's theme filled out with good cards of the time. The CPU figures in 0.4 plan are of the old decks.
 - GX line-up (31 December 2026): the same rules as for Duel Monsters. The three bosses are Freshman Jaden, Neo-Spacian Jaden and Graduating Jaden. Measured over the starters and each other with the CPU on both sides, each tops or ties the top of their checkpoint. The CPU figures in 0.4 plan are of the old decks.
+- 5D's line-up (31 December 2026): the same rules. The three bosses are Fortune Cup Yusei, Dark Signer Yusei and Grand Prix Yusei; their match decks are the old boss decks, Blackwing among them. Where an old opponent's deck fit a character's theme, the character took it with its slot; Trudge, Luna, Roman, Rex Goodwin and Yusei's own decks are new. Stephanie, Martha and Mina play decks the game already had.
 - The game is called "Last Draw" (the owner, 30 December 2026). The repository and its address keep their names. The title is one line inside the striped strip at the top.
 - Settings (31 December 2026, the owner asked to use the UI/UX Pro Max skill on the menu): each setting is a row with a switch, grouped by sound and speed, choices in a duel, and the campaign save, with Start over apart in the warning colour. The same rows are in the duel's menu, whose buttons stay on screen under them. Claude kept the game's own colours and fonts over the skill's suggested ones.
 - Sound effects (the owner asked on 30 December 2026 for open source or Yu-Gi-Oh! ones, linked from elsewhere). Claude's choice: the EDOPro sound pack by Lahrenheit, linked at a fixed commit (sound.js; README.md has the credits). Most files are CC0 or CC BY 3.0; a few have no stated licence. On by default, with a setting to turn them off. No music.
@@ -240,7 +241,7 @@ To build:
 5. The World Championship cards that win a whole match do so.
 6. Wins already saved against these three opponents still count.
 
-The GX and 5D's era bosses (now Graduating Jaden, and The Night Printer) get matches too. Their Side Decks are written by hand.
+The GX and 5D's era bosses (now Graduating Jaden and Grand Prix Yusei) get matches too. Their Side Decks are written by hand.
 
 ### Other work (decided)
 - Rebuild the other 17 decks so that each uses only cards out at its checkpoint. Some early ones use Fusion or Ritual Monsters, which no Duel Monsters opponent has today.
