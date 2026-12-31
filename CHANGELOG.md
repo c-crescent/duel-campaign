@@ -1,6 +1,7 @@
 # Changelog
 
 ## Not yet released
+- Rewards are flat within an era: a win pays 700 DP in Duel Monsters, 1,000 in GX and 1,300 in 5D's, and every boss pays 3,000 the first time.
 - One won duel now beats a boss. Best of three is a choice: winning the match pays twice the boss's repeat reward on top.
 - In the shop, a magnifying glass beside every pack and deck lists its cards, including packs that are still locked. Booster cards are grouped by rarity, and each card shows how many you have, dimmed if none.
 - A new campaign can start with a structure deck as well as a starter deck: any of the five from 2005.
