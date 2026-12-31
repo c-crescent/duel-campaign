@@ -54,7 +54,8 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
   const banner = h("button.banner", { type: "button", hidden: true, onclick: () => skipWait?.() }); // the phase that begins, in the same place
   const seats = [h("div.seat.rival"), h("div.seat.you")], phases = h("nav.phases", { "aria-label": "Phases" }), stage = createStage({ settings });
   const near = h("div.near.drop-menu", { role: "group", "aria-label": "Choices for this card" }); // buttons that belong to one card, shown beside it
-  const screen = h("main.duel", {},
+  // Hidden until the engine's first word: an empty table is a different shape, and would jump as it filled.
+  const screen = h("main.duel.opening", {},
     info,
     h("div.table", {}, h("header.top", {}, h("h1", {}, `${you.name} against ${cpu.name}${match ? `. Game ${match.game}, ${match.wins[0]} to ${match.wins[1]}` : ""}`), h("button.plain", { type: "button", id: "menu", "data-sound": "menu", onclick: () => openMenu({ log, surrender, match, record: duel.record }) }, "Menu")),
       h("div.arena", {}, seats[0], rivalHand, callout, bar, board, seats[1], phases, popup, banner), status), hand, h("aside.story", {}, h("h2.log-title", {}, "Duel log"), history), near, stage.layer);
@@ -120,6 +121,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
 
   function draw() {
     if (!view) return;
+    screen.classList.remove("opening");
     const focus = document.activeElement?.closest?.("[data-key]")?.dataset.key ?? null, inScreen = screen.contains(document.activeElement);
     const { me: a, opp: b } = view, rival = 1 - me, five = [0, 1, 2, 3, 4], flip = [4, 3, 2, 1, 0];
     screen.classList.toggle("your-turn", view.turnPlayer === me);
@@ -784,7 +786,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
   const listening = new AbortController();
   const surrender = () => leave("quit");
   showInfo(null);
-  const duel = hostDuel({ data, decks, human: me, ask, onEvents, onStuck: (value) => { stuck = value; if (value) drawPrompts(); else draw(); } });
+  const duel = hostDuel({ data, decks, human: me, ask, onEvents, onStuck: (value) => { stuck = value; if (value) { screen.classList.remove("opening"); drawPrompts(); } else draw(); } });
   // Escape and the right button back out of what the player has begun: a drag, a chosen card, an open pile, and
   // then a response.
   const backOut = () => {

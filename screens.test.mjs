@@ -454,7 +454,9 @@ test("a question at the end of a phase names the phase, not the last card used",
   for (let i = 1; !(await question.count() && named.test(await question.innerText())); i++) {
     assert.ok(i < 4000, "no question came up at the end of a phase");
     if (await page.locator("main.result").count()) await page.getByRole("button", { name: "Duel again" }).click();
-    else await page.evaluate(`(${click})(${i * 7919})`);
+    // Set whatever can be Set, so a face-down card is soon waiting to be asked about. Anything else is clicked as usual.
+    else await page.evaluate(`(() => { const press = (s, t) => { const b = [...document.querySelectorAll(s)].find((x) => !x.disabled && x.textContent === t); b?.click(); return b; };
+      return press(".near button", "Set") || press(".ask .act", "Don't respond") || (${click})(${i * 7919}); })()`);
     await page.waitForTimeout(5);
   }
   assert.deepEqual(errors, []);

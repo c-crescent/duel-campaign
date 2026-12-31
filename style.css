@@ -371,6 +371,12 @@ dialog .quiet, dialog small { color: var(--soft); }
 .duel-menu > :is(h2, .buttons) { flex: none; }
 .menu-body { min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 12px; }
 .options { display: grid; gap: 8px; }
+/* A short, narrow phone: smaller rows and buttons, so every setting shows over the three buttons. */
+@media (max-height: 600px) and (max-width: 500px) {
+  .duel-menu { padding: 12px; gap: 10px; }
+  .duel-menu .option { min-height: 44px; padding: 4px 10px; font-size: 15px; } .duel-menu .option small { font-size: 13px; line-height: 1.15; }
+  .duel-menu .buttons { gap: 6px; } .duel-menu .buttons .act { flex: 1 1 auto; min-height: 38px; padding: 4px 10px; font-size: 14px; }
+}
 dialog .log { max-height: 34dvh; }
 /* A short window has no height to spare over a list of cards. */
 @media (max-height: 500px) { dialog.wide { height: calc(100dvh - 12px); max-height: calc(100dvh - 12px); padding: 8px 14px; gap: 6px; } dialog.wide h2 { font-size: 18px; } }
@@ -413,7 +419,8 @@ dialog .log { max-height: 34dvh; }
 .top { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 2px 12px; gap: 12px; }
 .top h1 { font: 600 15px/1.2 var(--display); } .plain { border: 0; padding: 8px 10px; }
 .arena { display: grid; gap: 4px 6px; justify-content: center; grid-template: "rival held phases" auto "board board phases" auto "you . phases" auto / auto minmax(0, 1fr) 66px; width: calc(var(--z) * 6.56 + 98px); }
-.rival-hand { grid-area: held; justify-content: center; padding-bottom: 4px; width: 0; min-width: 100%; min-height: calc(var(--hand) * 1.45); }
+.rival-hand { grid-area: held; justify-content: center; padding-bottom: 4px; width: 0; min-width: 100%; min-height: calc(var(--hand) * 1.45 + 4px); }
+.duel.opening { visibility: hidden; }
 .board { grid-area: board; display: grid; grid-template-columns: calc(var(--z) * .78) repeat(5, var(--z)) calc(var(--z) * .78); gap: 3px; padding: 4px; background: linear-gradient(var(--rival) 0 0) top / 100% 5px no-repeat, linear-gradient(var(--you) 0 0) bottom / 100% 5px no-repeat, var(--felt); border-radius: 6px; padding-block: 9px; }
 .zone, .pile { height: calc(var(--z) * 1.08); border-radius: 4px; display: grid; place-items: center; position: relative; }
 .zone { box-shadow: inset 0 0 0 1px var(--line); }
@@ -535,7 +542,7 @@ dialog .log { max-height: 34dvh; }
   .arena { width: auto; grid-template: ". held ." auto "rival board phases" 1fr "you board phases" 1fr / 118px auto 118px; gap: 6px 12px; }
   /* The heading and the menu button use the empty corners beside the computer's hand. */
   .top { position: absolute; inset: 0 0 auto; align-items: flex-start; padding: 10px 12px; pointer-events: none; } .top h1 { max-width: 118px; } .top .plain { pointer-events: auto; margin-top: -8px; }
-  .rival-hand { padding: 10px 0 2px; } .callout { grid-column: 2; justify-self: center; padding: 4px 14px; font-size: 16px; } .prompt { grid-column: 2; }
+  .rival-hand { padding: 10px 0 2px; min-height: calc(var(--hand) * 1.45 + 12px); } .callout { grid-column: 2; justify-self: center; padding: 4px 14px; font-size: 16px; } .prompt { grid-column: 2; }
   .seat { flex-direction: column; align-items: stretch; } .seat.you { flex-direction: column-reverse; align-self: end; } .seat.rival { align-self: start; }
   .lp { flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px; } .lp strong { font-size: 27px; }
   .phases { gap: 5px; } .phases p, .phase { font-size: 17px; }
