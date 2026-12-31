@@ -1,7 +1,8 @@
 # Changelog
 
 ## Not yet released
-- The shop sells the 19 structure decks released before YF01, each in the tab of its chapter after the booster packs. A deck is sold once you have beaten the boss of the checkpoint that stands for the year before it came out, for 800 DP, and you can look through it first.
+- The shop sells the 19 structure decks released before YF01, in a tab of their own. A deck is sold once you have beaten the boss of the checkpoint that stands for the year before it came out, for 800 DP, and you can look through it first.
+- The photos of packs and starter decks are sharper, and more of their white borders are cut off.
 - With **Confirm chosen cards** turned off, duels need fewer clicks: responding with a card no longer asks you to press Activate, a Tribute or a total is taken as soon as it's complete, a card dropped where it can do only one thing does it, and a choice with only one answer is made for you.
 - A Tributed monster rises into light, and a discarded card is pulled from the hand and tossed onto the Graveyard.
 - Monsters that can be Special Summoned from your Deck now can be: your Deck opens to show them. This was so for the Familiar-Possessed monsters, Metalzoa and Red-Eyes Black Metal Dragon, which only the computer could use.

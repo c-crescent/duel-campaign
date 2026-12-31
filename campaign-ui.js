@@ -290,7 +290,10 @@ export function campaign(shell) {
       h("div.buttons", {}, h("button.act.main", { type: "button", disabled: !enabled, onclick: act }, label)));
     // A deck costs much more than a pack and has no quantity to ask for, so it is confirmed.
     const buyDeck = (name, cards, pay) => confirmDialog({ title: `Buy the ${name} deck?`, text: `All ${cards} cards for ${dpText(C.STARTER_PRICE)}. You have ${dpText(save.dp)}.`,
-      yes: `Buy for ${dpText(C.STARTER_PRICE)}`, act: () => { if (pay()) { remember(); shop(); } } });
+      yes: `Buy for ${dpText(C.STARTER_PRICE)}`, act: () => {
+        const at = root.querySelector(".shelves").scrollTop;
+        if (pay()) { remember(); shop(); root.querySelector(".shelves").scrollTop = at; }
+      } });
     const boosters = (era) => data.packs.filter((pack) => pack.era === era).map((pack) => {
       const unlocked = C.packOpen(data, save, pack), { have, total } = C.progress(data, save, pack.set);
       return offer(productArt(data, pack.set, coverOf(pack.set), "pack"), pack.set, unlocked ? `${C.PACK_SIZE} cards for ${dpText(C.PACK_PRICE)}` : `Sold once you have beaten ${pack.after} opponents.`,
@@ -301,8 +304,8 @@ export function campaign(shell) {
       return offer(productArt(data, special(era).set, data.extras[era].special[0], "pack"), special(era).set, unlocked ? `${C.SPECIAL_SIZE} cards you don't have, from reprint sets and decks, for ${dpText(C.PACK_PRICE)}.` : `Sold once you have beaten ${after} opponents.`,
         !unlocked ? "Locked" : left ? "Buy" : "You have them all", C.packsAffordable(data, save, special(era)) > 0, () => buy(special(era)), unlocked ? `${left} left` : "");
     };
-    // Structure decks stand after the era's packs, sold from their checkpoint on. The name lists the cards.
-    const structures = (era) => data.structures.filter((d) => d.era === era).map((d) => {
+    // Structure decks have a tab of their own, in order of release, each sold from its checkpoint on. The glass lists the cards.
+    const structures = () => data.structures.map((d) => {
       const bought = save.starters.includes(d.set), unlocked = C.structureOpen(data, save, d), [e, c] = d.after;
       return offer(productArt(data, d.set, coverOf(d.set), "box"), deckName(d.title, () => shell.showCards(d.set)),
         unlocked || bought ? `Structure deck of ${d.cards.length} cards.` : `Structure deck. Sold once you have beaten the boss of ${C.ERAS[e]} ${YEARS[e][c - 1]}.`,
@@ -312,11 +315,11 @@ export function campaign(shell) {
     // Start on the newest era that is open. Starter decks have a tab of their own while any are left to buy.
     const decks = data.starters.filter((s) => !save.starters.includes(s));
     const tab = (decks.length || picked.shop !== "decks" ? picked.shop : null) ?? `era-${openEras().at(-1)}`, era = +tab.slice(4);
-    const shelf = tab === "decks" ? decks.map((set) =>
+    const shelf = tab === "structures" ? structures() : tab === "decks" ? decks.map((set) =>
       offer(productArt(data, set, coverOf(set), "box"), nameOfStarter(set), "All 50 cards of the deck.", `Buy for ${dpText(C.STARTER_PRICE)}`, save.dp >= C.STARTER_PRICE,
         () => buyDeck(nameOfStarter(set), 50, () => C.buyStarter(data, save, set))))
-      : C.eraOpen(data, save, era) ? [...boosters(era), specialOffer(era), ...structures(era)] : null;
-    const offers = [eraTabs("shop", tab, () => shop(), decks.length ? [["decks", "Starter decks"]] : []),
+      : C.eraOpen(data, save, era) ? [...boosters(era), specialOffer(era)] : null;
+    const offers = [eraTabs("shop", tab, () => shop(), [...(decks.length ? [["decks", "Starter decks"]] : []), ["structures", "Structure decks"]]),
       shelf ? h("ul.list.offers.shelves", { "data-list": `shop-${tab}` }, shelf) : h("p.quiet", {}, `Beat ${before(era).at(-1).name} to open these packs.`)];
     // The cards from a pack take the place of the shelves until they are put away.
     page("shop", "Shop",

@@ -220,7 +220,7 @@ for (const c of Object.values(cards)) if (c.alias && !cards[c.alias] && db.has(c
 const system = {};
 for (const [, id, text] of readFileSync(".sources/dist/config/strings.conf", "utf8").matchAll(/^!system (\d+) (.*)$/gm)) system[id] = text.trim();
 const art = {};
-const photo = (product, crop) => ({ src: `https://tcgplayer-cdn.tcgplayer.com/product/${product}_200w.jpg`, crop });
+const photo = (product, crop) => ({ src: `https://tcgplayer-cdn.tcgplayer.com/product/${product}_400w.jpg`, crop });
 for (const [set, key] of [...packs.map((p) => [p.set, p.code]), ...starters.map((s) => [s, s])]) {
   if (!productArt[key]) throw new Error(`No product photo for ${set}. Add it to productArt in campaign-data.mjs`);
   art[set] = photo(productArt[key], photoCrops[key]);

@@ -1,6 +1,6 @@
 // The structure decks the shop sells: every one released in the TCG before YF01. Edit this file, then run
 // `npm run data`. The lists, with copies, are from each deck's Yugipedia page; a name with no number is one copy.
-// `era` is the shop tab, by release date. `after` is the checkpoint, [era, checkpoint], whose boss must be beaten first:
+// `era` is the era it came out in, by release date. `after` is the checkpoint, [era, checkpoint], whose boss must be beaten first:
 // the one that stands for the year before the deck's release (2002 is the first, 2010 the last but one and the last).
 // The two decks of 2011 take the 5D's 2009–10 checkpoint, so that they aren't left until the campaign is over.
 // `product` is the deck's TCGplayer product number, for its photo. Two have none, and get our own box.
