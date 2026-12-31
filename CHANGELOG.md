@@ -3,6 +3,9 @@
 ## Unreleased
 - Starting a duel no longer makes the board jump before it settles.
 - On a narrow, short phone the menu in a duel shows every setting over its buttons again.
+- The computer no longer uses cards that would be negated, such as a Trap under Royal Decree, Jinzo or Trap Stun, a Spell under Imperial Order, or a monster's effect under Skill Drain. It no longer attacks into Waboku.
+- Right click answers **No** to a yes or no question in a duel, such as "Use this effect?". While you are still making a response it goes back, as before.
+- On your turn, with nothing chosen, right click asks whether to go to the next phase, with **No** already selected. Right click again, or Escape, closes it.
 - Fiend's Hand Mirror can no longer be played when the only other card it could move a Spell like De-Spell to is itself, which broke its effect with a script error.
 - The computer calls off an attack, or picks another target, when your monsters change during it and the attack would now go badly, for example after Call of the Haunted.
 - More sounds: buttons and menus, building your deck, buying with DP, Tributes, discards, returned cards, battle position changes, chains, negated effects, revealed cards, being asked to respond, and a short tune when a duel ends.

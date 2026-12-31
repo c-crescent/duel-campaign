@@ -42,6 +42,34 @@ export function worthIt(data, code, v, used = {}) {
   }
 }
 
+// Cards that negate what others activate, by what they negate. The first kind works while face-up on the field.
+const NEGATES = {
+  trap: ["Royal Decree", "Jinzo", "Jinzo - Lord", "Talisman of Trap Sealing"],
+  spell: ["Imperial Order", "Spell Canceller", "Silent Swordsman LV7", "Talisman of Spell Sealing"],
+  equip: ["The Emperor's Holiday"],
+};
+// These also do so for the rest of the turn once they have resolved.
+const NEGATES_THIS_TURN = { trap: ["Trap Stun"] };
+
+// True when activating our card `c`, { code, location, sequence }, would come to nothing, because of a card that is
+// face-up or an effect that lasts. A card on the field says so itself; one still in the hand or Set can't.
+export function negated(data, c, v) {
+  const d = data.cards[c.code];
+  if (!d) return false;
+  const here = c.location === Loc.MZONE ? v.me.monsters[c.sequence] : c.location === Loc.SZONE ? v.me.spells[c.sequence] : null;
+  // A monster that leaves the field as the cost is no longer negated by the time its effect happens.
+  if (d.type & T.MONSTER && !(d.type & (T.SPELL | T.TRAP))) return Boolean(here?.disabled) && !/(Tribute|send|banish) this (face-up )?card/i.test(d.desc);
+  if (c.location === Loc.GRAVE || c.location === Loc.REMOVED) return false;
+  if (here?.disabled) return true;
+  const kinds = [d.type & T.TRAP ? "trap" : "spell", ...(d.type & T.EQUIP ? ["equip"] : [])];
+  const named = (lists, x) => kinds.some((k) => lists[k]?.includes(data.cards[x.code]?.name));
+  return [...v.me.monsters, ...v.me.spells, ...v.opp.monsters, ...v.opp.spells].some((x) => x?.active && named(NEGATES, x))
+    || Boolean(v.resolved?.some((x) => named(NEGATES_THIS_TURN, x)));
+}
+
+// Waboku: for the rest of the turn their monsters can't be destroyed by battle, and they take no damage.
+export const safeFromAttacks = (data, v) => Boolean(v.resolved?.some((x) => x.player !== v.player && data.cards[x.code]?.name === "Waboku"));
+
 // `plan: false` leaves out looking ahead, for the players inside the planner's own trial duels.
 export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.warn("The CPU stopped looking ahead:", e.message) } = {}) {
   const planner = plan ? makePlanner(data, onPlanError) : null;
@@ -95,7 +123,7 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
 
   // How much we want to activate a card in our own turn. 0 is never.
   function useful(c, d, v) {
-    if (!worthIt(data, c.code, v, used)) return 0;
+    if (negated(data, c, v) || !worthIt(data, c.code, v, used)) return 0;
     const mine = alive(v.me.monsters), theirs = alive(v.opp.monsters), hand = v.me.hand.map(card);
     const back = alive(v.opp.spells), myBack = alive(v.me.spells), myBest = Math.max(0, ...mine.map((x) => x.atk ?? 0));
     switch (d.role) {
@@ -212,7 +240,7 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
       if (pick.action === Idle.SELECT_ACTIVATE) { const c = m.activates[pick.index].code; used[c] = (used[c] ?? 0) + 1; }
       return { type: R.SELECT_IDLECMD, action: pick.action, index: pick.index };
     }
-    const canFight = mine.some((c) => !isFaceDown(c.position) && inAttack(c) && (!theirs.length || theirs.some((t) => c.atk > wall(t))));
+    const canFight = !safeFromAttacks(data, v) && mine.some((c) => !isFaceDown(c.position) && inAttack(c) && (!theirs.length || theirs.some((t) => c.atk > wall(t))));
     if (m.to_bp && (canFight || !m.to_ep)) return { type: R.SELECT_IDLECMD, action: Idle.TO_BP, index: null };
     return { type: R.SELECT_IDLECMD, action: Idle.TO_EP, index: null };
   }
@@ -229,6 +257,7 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
   function battle(m, v) {
     const theirs = alive(v.opp.monsters);
     const plans = [];
+    if (safeFromAttacks(data, v)) return plans;
     m.attacks.forEach((c, index) => {
       const me = v.me.monsters[c.sequence], atk = me?.atk ?? 0;
       if (atk <= 0) return;
@@ -251,7 +280,7 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
   // the target is chosen afresh.
   function goOn(v) {
     const me = declared && v.me.monsters[declared.sequence], theirs = alive(v.opp.monsters);
-    if (!me) return false;
+    if (!me || safeFromAttacks(data, v)) return false;
     attacker = me.atk; target = null;
     if (!theirs.length || declared.direct) return true; // straight at the player, past any monsters
     const ahead = alive(v.me.monsters).length > theirs.length;
@@ -275,7 +304,8 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
     const battlePhase = v.phase >= 8 && v.phase <= 128, ours = v.turnPlayer === v.player;
     const good = m.selects.map((c, index) => ({ c, index, d: card(c) })).filter(({ c, d }) => {
       if (!d || m.forced) return true;
-      if (!worthIt(data, c.code, v, used)) return false;
+      if (negated(data, c, v) || !worthIt(data, c.code, v, used)) return false;
+      if (ours && safeFromAttacks(data, v) && (d.role === "pump" || d.role === "boost")) return false;
       // Kalut: not for an attack that already wins, or that would fail anyway.
       if (d.role === "pump" && ours && attacker !== null) {
         if (!target) return attacker < v.opp.lp && attacker + 1400 >= v.opp.lp;
@@ -365,7 +395,7 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
   }
   function simple(m, v) {
     switch (m.type) {
-      case M.SELECT_EFFECTYN: return { type: R.SELECT_EFFECTYN, yes: worthIt(data, m.code, v, used) };
+      case M.SELECT_EFFECTYN: return { type: R.SELECT_EFFECTYN, yes: !negated(data, m, v) && worthIt(data, m.code, v, used) };
       // 30 is the engine's "A replay occurred, continue the attack?"
       case M.SELECT_YESNO: return { type: R.SELECT_YESNO, yes: Number(m.description) === 30 ? goOn(v) : true };
       case M.SELECT_OPTION: return { type: R.SELECT_OPTION, index: roll(m.options.length) };
