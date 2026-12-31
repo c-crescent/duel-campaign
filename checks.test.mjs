@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { SelectBattleCMDAction as Battle, SelectIdleCMDAction as Idle } from "ocgcore-wasm";
 import { Loc, M, Pos, createDuel, createSimulator, declarable, isFaceDown, loadRecord, replayDuel, rng, rulesFor, runDuel, saveRecord, simulation, TAKE_BACK } from "./engine.js";
-import { findSum, makeBot } from "./bot.js";
+import { findSum, makeBot, worthIt } from "./bot.js";
 import * as C from "./campaign.js";
 const data = JSON.parse(readFileSync("data.json", "utf8"));
 const id = (name) => Object.values(data.cards).find((c) => c.name === name).id;
@@ -307,7 +307,7 @@ test("the CPU points its cards at the right side", async () => {
   for (let a = 0; a < data.starters.length; a++) for (let b = 0; b < data.starters.length; b++) for (let seed = 1; a !== b && seed <= 6; seed++) {
     const ask = bots(seed * 100 + a * 10 + b).map((bot, p) => async (m, ctx) => {
       const reply = await bot(m, ctx), role = data.cards[ctx.view.source]?.role;
-      if (m.type !== M.SELECT_CARD || !reply.indicies || !["boost", "removal", "backrow", "hinder", "crossout"].includes(role)) return reply;
+      if (m.type !== M.SELECT_CARD || !reply.indicies || !["boost", "removal", "bounce", "pair", "backrow", "hinder", "crossout"].includes(role)) return reply;
       const onField = (c) => c.location === Loc.MZONE || c.location === Loc.SZONE, picked = reply.indicies.map((i) => m.selects[i]);
       if (!m.selects.every(onField) || !m.selects.some((c) => c.controller === p) || !m.selects.some((c) => c.controller !== p)) return reply;
       const name = data.cards[ctx.view.source].name;
@@ -318,6 +318,31 @@ test("the CPU points its cards at the right side", async () => {
     await (await createDuel({ data, decks: [a, b].map((x) => deckOf(data.starters[x])), ask, seed })).run();
   }
   assert.ok(helped > 20 && harmed > 20, `the duels didn't cover enough choices: ${helped} and ${harmed}`);
+});
+
+test("the CPU draws before its Normal Summon", async () => {
+  const view = { turn: 1, player: 0, me: { lp: 8000, monsters: [], spells: [], hand: [{ code: id("Summoned Skull") }] }, opp: { lp: 8000, monsters: [], spells: [], hand: [] } };
+  const m = { type: M.SELECT_IDLECMD, summons: [{ code: id("Battle Ox") }], monster_sets: [], special_summons: [], pos_changes: [], spell_sets: [], activates: [{ code: id("Pot of Greed") }], to_bp: false, to_ep: true };
+  for (const plan of [false, true]) assert.equal((await makeBot(data, rng(1), { plan })(m, { view, hint: "", retries: 0 })).action, Idle.SELECT_ACTIVATE);
+});
+
+test("the CPU keeps back effects that would cost it more than they bring", () => {
+  const mon = (name, more = {}) => ({ code: id(name), position: Pos.FACEUP_ATTACK, atk: data.cards[id(name)].atk, def: data.cards[id(name)].def, ...more });
+  const worth = (name, { mine = [], theirs = [], back = 0, lp = 8000, used } = {}) =>
+    worthIt(data, id(name), { me: { monsters: mine.map((n) => mon(n)), spells: [] }, opp: { lp, monsters: theirs.map((n) => mon(n)), spells: Array(back).fill({ hidden: true }) } }, used);
+  // Icarus Attack destroys exactly two cards, so it needs two of theirs.
+  assert.equal(worth("Icarus Attack", { theirs: ["Battle Ox"] }), false);
+  assert.equal(worth("Icarus Attack", { theirs: ["Battle Ox"], back: 1 }), true);
+  assert.equal(worth("Compulsory Evacuation Device", { mine: ["Battle Ox"], back: 1 }), false);
+  // Sirocco stops every other monster attacking.
+  const birds = ["Blackwing - Sirocco the Dawn", "Blackwing - Shura the Blue Flame"];
+  assert.equal(worth("Blackwing - Sirocco the Dawn", { mine: birds, theirs: ["Battle Ox"] }), false, "they can already attack it");
+  assert.equal(worth("Blackwing - Sirocco the Dawn", { mine: birds, theirs: ["Blue-Eyes White Dragon"] }), true, "only together can they beat it");
+  assert.equal(worth("Blackwing - Sirocco the Dawn", { mine: birds, theirs: ["Blue-Eyes White Dragon"], used: { [id("Blackwing - Sirocco the Dawn")]: 1 } }), false);
+  // Dark Strike Fighter gives up monsters only to finish the duel: levels 7 and 4 are 2200 damage.
+  assert.equal(worth("Dark Strike Fighter", { mine: ["Dark Strike Fighter", "Battle Ox"], lp: 2300 }), false);
+  assert.equal(worth("Dark Strike Fighter", { mine: ["Dark Strike Fighter", "Battle Ox"], lp: 2200 }), true);
+  assert.equal(worth("Black Rose Dragon", { mine: ["Black Rose Dragon"], theirs: ["Battle Ox"] }), false);
 });
 
 test("the CPU uses Megamorph, Toon World and Rituals only when they help", async () => {

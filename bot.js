@@ -5,13 +5,42 @@ import { makePlanner } from "./planner.js";
 
 const T = { MONSTER: 1, SPELL: 2, TRAP: 4, EFFECT: 0x20, RITUAL: 0x80, QUICK: 0x10000, EQUIP: 0x40000, FIELD: 0x80000, FLIP: 0x200000, TUNER: 0x1000, SYNCHRO: 0x2000 };
 // What a card is for is in data.cards[…].role, worked out by card-roles.mjs. These roles point at the other side's cards.
-const AGAINST = new Set(["removal", "hinder", "crossout", "toDefense", "toAttack", "backrow", "removeTrap", "exterminate"]);
+const AGAINST = new Set(["removal", "bounce", "pair", "pick", "hinder", "crossout", "toDefense", "toAttack", "backrow", "removeTrap", "exterminate"]);
 const HARMFUL = /destroy|banish|control|target\(s\)|to the GY|return to the hand|change its battle/i;
 
 // What holding a Spell or Trap is worth, on the same scale as a monster's ATK, for choosing what to give up or fetch.
-const KEEP = { draw: 3000, sweep: 2700, removal: 2300, revive: 2200, storm: 2000, fusion: 1800, negate: 1700, ritual: 1700, backrow: 1600, hinder: 1500, shield: 1300, boost: 1200, field: 1200, minor: 600, never: 100 };
+const KEEP = { draw: 3000, sweep: 2700, pair: 2400, removal: 2300, bounce: 2000, revive: 2200, storm: 2000, fusion: 1800, negate: 1700, ritual: 1700, backrow: 1600, hinder: 1500, shield: 1300, boost: 1200, field: 1200, minor: 600, never: 100 };
 
 const PATIENCE = 120; // questions in one turn before the CPU stops starting anything new
+
+// How often in one turn the CPU starts a card's effect.
+export const turnLimit = (d) => (d.role === "pick" ? 4 : d.type & T.MONSTER ? 1 : 2);
+
+// False for an effect that would cost us more than it brings on this board. `used` counts this turn's activations.
+export function worthIt(data, code, v, used = {}) {
+  const d = data.cards[code], theirs = v.opp.monsters.filter(Boolean), mine = v.me.monsters.filter(Boolean);
+  const back = v.opp.spells.filter(Boolean).length, up = mine.filter((c) => !isFaceDown(c.position));
+  const size = (list) => list.reduce((a, c) => a + (c.hidden ? 1400 : Math.max(c.atk, 0)), 0);
+  switch (d?.role) {
+    // These must pick a card, and would pick our own when they have too few.
+    case "removal": case "pick": return theirs.length + back > 0;
+    case "bounce": return theirs.length > 0;
+    case "pair": return theirs.length + back >= 2;
+    case "wipe": return size(theirs) + 1500 * back > size(mine) + 1500 * v.me.spells.filter(Boolean).length;
+    // Dark Strike Fighter gives up monsters for 200 damage a Level: only to finish the duel.
+    case "burn": return v.opp.lp <= mine.reduce((a, c) => a + 200 * (data.cards[c.code].level & 0xff), 0);
+    // Sirocco adds every Blackwing's ATK to one of them, and then only that one may attack. Worth it when nothing
+    // could attack successfully without it, or when it finishes the duel.
+    case "allIn": {
+      if (used[code] || !theirs.length) return false;
+      const wall = (c) => (c.hidden ? 1400 : c.position & Pos.ATTACK ? c.atk : c.def);
+      const pumped = up.filter((c) => /^Blackwing/.test(data.cards[c.code].name)).reduce((a, c) => a + c.atk, 0);
+      const stuck = up.every((x) => theirs.every((t) => x.atk <= wall(t)));
+      return theirs.some((t) => pumped > wall(t) && (stuck || t.position & Pos.ATTACK && pumped - t.atk >= v.opp.lp));
+    }
+    default: return true;
+  }
+}
 
 // `plan: false` leaves out looking ahead, for the players inside the planner's own trial duels.
 export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.warn("The CPU stopped looking ahead:", e.message) } = {}) {
@@ -23,7 +52,7 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
   const inAttack = (c) => (c.position & Pos.ATTACK) !== 0;
   // Cards are declared by their original passcode.
   const anyName = (m) => { const all = declarable(data, m.opcodes), c = all[roll(all.length)]; return c.alias || c.id; };
-  let turn = -1, used = {}, attacker = null, target = null, asked = 0;
+  let turn = -1, used = {}, attacker = null, target = null, asked = 0, drewFirst = false;
 
   // What a monster threatens us with / how hard it is to beat.
   const wall = (c) => (c.hidden ? 1400 : inAttack(c) ? c.atk : c.def);
@@ -66,6 +95,7 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
 
   // How much we want to activate a card in our own turn. 0 is never.
   function useful(c, d, v) {
+    if (!worthIt(data, c.code, v, used)) return 0;
     const mine = alive(v.me.monsters), theirs = alive(v.opp.monsters), hand = v.me.hand.map(card);
     const back = alive(v.opp.spells), myBack = alive(v.me.spells), myBest = Math.max(0, ...mine.map((x) => x.atk ?? 0));
     switch (d.role) {
@@ -77,6 +107,9 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
       case "sweep": return total(theirs) > total(mine) ? 80 : 0;
       case "soulExchange": return theirs.length && hand.some((x) => x.type & T.MONSTER && x.level >= 5) ? 78 : 0;
       case "removal": return theirs.length ? 75 : 0;
+      case "bounce": case "pair": return 75;
+      case "pick": return 70;
+      case "burn": return 90;
       case "crossout": return theirs.some((x) => x.hidden) ? 75 : 0;
       case "hinder": return (d.type & T.EQUIP ? faceUp(theirs).some((x) => suits(d, x)) : theirs.length) ? 74 : 0;
       case "revive": return [...v.me.grave ?? [], ...v.opp.grave ?? []].some((x) => x && card(x).type & T.MONSTER && card(x).atk >= Math.min(1400, power(theirs) + 1)) ? 72 : 0;
@@ -110,7 +143,24 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
     return groups.some((g) => g.size > 1 && g.tuners === 1 && synchros.some((s) => (s.level & 0xff) === g.level && s.atk > g.atk));
   }
 
+  // A Spell that draws or fetches, to be used while the Normal Summon is still to come, so that it can be what's found.
+  // One that forbids Special Summons waits while there is one to make.
+  function drawFirst(m) {
+    if (!m.summons.length && !m.monster_sets.length) return -1;
+    return m.activates.findIndex((c) => {
+      const d = card(c);
+      return d.role === "draw" && d.type & T.SPELL && (used[c.code] ?? 0) < turnLimit(d)
+        && !(m.special_summons.length && /cannot Special Summon/i.test(d.desc));
+    });
+  }
+
   function idle(m, v) {
+    const early = drawFirst(m);
+    drewFirst = early >= 0;
+    if (drewFirst) {
+      used[m.activates[early].code] = (used[m.activates[early].code] ?? 0) + 1;
+      return { type: R.SELECT_IDLECMD, action: Idle.SELECT_ACTIVATE, index: early };
+    }
     const mine = alive(v.me.monsters), theirs = alive(v.opp.monsters);
     const threat = power(theirs), beatable = (atk) => theirs.some((t) => atk > wall(t));
     const back = alive(v.opp.spells).length, myBack = alive(v.me.spells).length;
@@ -138,7 +188,7 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
     });
     m.activates.forEach((c, i) => {
       const d = card(c);
-      if ((used[c.code] ?? 0) >= (d.type & T.MONSTER ? 1 : 2)) return;
+      if ((used[c.code] ?? 0) >= turnLimit(d)) return;
       const s = useful(c, d, v);
       add(Idle.SELECT_ACTIVATE, i, s);
     });
@@ -210,6 +260,12 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
     const battlePhase = v.phase >= 8 && v.phase <= 128, ours = v.turnPlayer === v.player;
     const good = m.selects.map((c, index) => ({ c, index, d: card(c) })).filter(({ c, d }) => {
       if (!d || m.forced) return true;
+      if (!worthIt(data, c.code, v, used)) return false;
+      // Kalut: not for an attack that already wins, or that would fail anyway.
+      if (d.role === "pump" && ours && attacker !== null) {
+        if (!target) return attacker < v.opp.lp && attacker + 1400 >= v.opp.lp;
+        return target.hidden || attacker <= wall(target) && attacker + 1400 > wall(target);
+      }
       if (d.type & T.MONSTER) return d.role !== "finisher";             // our own trigger effects
       if (d.role === "never" || d.role === "finisher") return false;
       // Our own attack is about to fail, and a stronger monster would carry it.
@@ -242,6 +298,7 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
         if (target && c.controller === target.controller && c.sequence === target.sequence) return 20000;
         return attacker > wall(n) ? 5000 + (inAttack(n) ? attacker - wall(n) : 100) : -wall(n);
       }
+      if (source?.role === "allIn" && onField) return (inAttack(n) ? 10000 : 0) + (n.atk ?? 0);
       if (/discard|Tribute|Material/i.test(hint)) return mine ? -(onField ? w : keep(card(n))) : 5000 + w; // Soul Exchange tributes theirs
       // The engine's question often doesn't say whether the effect is good or bad for the target, but the card's role does.
       if (source && onField && helps(source, v)) return mine ? 5000 + w : -w;
@@ -293,7 +350,7 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
   }
   function simple(m, v) {
     switch (m.type) {
-      case M.SELECT_EFFECTYN: return { type: R.SELECT_EFFECTYN, yes: true };
+      case M.SELECT_EFFECTYN: return { type: R.SELECT_EFFECTYN, yes: worthIt(data, m.code, v, used) };
       case M.SELECT_YESNO: return { type: R.SELECT_YESNO, yes: true };
       case M.SELECT_OPTION: return { type: R.SELECT_OPTION, index: roll(m.options.length) };
       case M.SELECT_POSITION: {
@@ -326,6 +383,8 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
     }
     if (planner && m.type === M.SELECT_IDLECMD) {
       const before = { ...used }, usual = answer(m, ctx);
+      // Drawing comes first whatever the look ahead would say: it can't tell what will be drawn.
+      if (drewFirst) return usual;
       const planned = await planner.idle(m, ctx.view, { usual, used: { ...used }, asked, patience: PATIENCE });
       if (!planned) return usual;
       used = before; // the usual choice was not made after all
