@@ -291,6 +291,17 @@ A tester reported odd play by Coach Hild. All the damage the CPU took came throu
 - Jackdaw against the other 29 opponents of its era, both sides with the same CPU (580 duels): 45% before, 64% after.
 - `node versus.mjs 20`: the new CPU won 51.2% of 1,920 duels against the one before, same deck on both sides.
 
+### Combo cards that could not work, 31 December 2026
+All 60 GX and 5D's decks played 30 duels each to see which cards the CPU draws and never uses. The clearest cases were decks without the pieces for their own combos:
+
+- Freshman Jaden had no Clayman for Thunder Giant or Rampart Blaster: 2 Clayman replace 2 Bladedge.
+- Neo-Spacian Jaden could make nothing with Polymerization: the 2 copies are now a Book of Moon and a third Smashing Ground, and Grand Neos (from the Grand Mole already in the deck) joins Aqua Neos in the Extra Deck.
+- Graduating Jaden could use neither Miracle Fusion nor Super Polymerization: Terra Firma (Ocean and Woodsman) is now the Extra Deck, and the 3 Super Polymerization are removal and protection.
+- Against the other 29 opponents of the era, both sides with the same CPU (580 duels each, about 2 points of noise): Freshman Jaden 69% to 71%, Neo-Spacian Jaden 64% to 72%, Graduating Jaden 73% to 72%.
+- The CPU no longer uses Hysteric Fairy's effect (two monsters for 1000 life points).
+- Tried and dropped: Bonding - H2O in Bastion's deck (40% to 31%).
+- Seen and left alone: Kagemaru's three Sacred Beasts and Bastion's Water Dragon have nothing to bring them out.
+
 ### Order
 1. Matches and side decking.
 2. The three boss decks, measured, then the other decks around them.
