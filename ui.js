@@ -52,14 +52,19 @@ function home(panel = null) {
       h("a", { href: "https://www.gnu.org/licenses/agpl-3.0.html" }, "AGPL-3.0"), " licence; the source is at ", h("a", { href: "https://github.com/c-crescent/duel-campaign" }, "c-crescent/duel-campaign"), ".") });
 }
 
-const option = (key, label, note) => h("label.option", {}, h("input", { type: "checkbox", id: `set-${key}`, checked: settings[key], onchange: (e) => { settings[key] = e.target.checked; remember(); } }), h("span", {}, h("b", {}, label), h("small", {}, note)));
-const duelOptions = () => [option("sound", "Sound effects", "Sounds for cards, attacks and life points. They come from the internet."),
-  option("fast", "Fast duels", "Shorter pauses when cards are played."),
-  option("askAlways", "Ask at every chance to respond", "Normally you're only asked when something happens that your cards answer."),
-  option("confirmTargets", "Confirm chosen cards", "Turn off to have your choice taken as soon as you make it, with no second button.")];
+// A setting is one row: what it does, and a switch. The whole row can be pressed.
+const option = (key, label, note) => h("label.option", {},
+  h("span", {}, h("b", { id: `name-${key}` }, label), h("small", { id: `note-${key}` }, note)),
+  h("input", { type: "checkbox", role: "switch", id: `set-${key}`, "aria-labelledby": `name-${key}`, "aria-describedby": `note-${key}`, checked: settings[key], onchange: (e) => { settings[key] = e.target.checked; remember(); } }));
+const group = (title, ...rows) => h("section", {}, h("h2", {}, title), ...rows);
+const playOptions = () => [option("sound", "Sound effects", "Cards, attacks and life points. From the internet."),
+  option("fast", "Fast duels", "Shorter pauses when cards are played.")];
+const choiceOptions = () => [option("askAlways", "Ask at every chance to respond", "When off, you're asked only when your cards answer what happened."),
+  option("confirmTargets", "Confirm chosen cards", "When off, a choice is taken as soon as you make it.")];
 const settingsPanel = () => ({ key: "settings", title: "Settings", close: () => home(),
-  body: h("div.list.settings", { "data-list": "settings" }, h("div", {}, h("h2", {}, "Duels"), ...duelOptions()),
-    h("div", {}, h("h2", {}, "Campaign save"), ...campaignMenu.saveControls(() => home(settingsPanel())))) });
+  body: h("div.list.settings", { "data-list": "settings" },
+    h("div", {}, group("Sound and speed", ...playOptions()), group("Choices in a duel", ...choiceOptions())),
+    group("Campaign save", ...campaignMenu.saveControls(() => home(settingsPanel())))) });
 
 // Free duel: you and the computer each play a starter deck or a boss deck.
 const TABS = { starters: ["Starter Decks", "Choose your starter deck"], bosses: ["Boss Decks", "Choose a boss deck"] };
@@ -91,10 +96,13 @@ function downloadRecord(record) {
 const recordButton = (record) => (record ? button("Save duel record", () => downloadRecord(record)) : null);
 
 function menu({ log, surrender, match, record }) {
-  const d = dialog(surrender ? "Menu" : "Settings", ...duelOptions(),
-    log?.length ? h("details", {}, h("summary", {}, "Duel log"), h("ol.log", { tabindex: 0 }, log.map((l) => h("li", {}, l)))) : null,
+  const d = dialog(surrender ? "Menu" : "Settings",
+    // The settings and the log scroll, so the buttons under them are always on screen.
+    h("div.menu-body", {}, h("div.options", {}, ...playOptions(), ...choiceOptions()),
+      log?.length ? h("details", {}, h("summary", {}, "Duel log"), h("ol.log", { tabindex: 0 }, log.map((l) => h("li", {}, l)))) : null),
     h("div.buttons", {}, button(surrender ? "Back to the duel" : "Close", () => d.close(), "main"), recordButton(record), surrender ? button("Give up", () =>
       confirmDialog({ title: match ? "Give up this match?" : "Give up this duel?", text: match ? "The match ends here, with no result, and its score is lost." : "It ends here, with no result.", yes: "Give up", no: "Keep duelling", cls: "danger", act: () => { d.close(); surrender(); } })) : null));
+  d.classList.add("duel-menu");
 }
 
 // Plays one duel and says how it ended, in words.
