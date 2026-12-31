@@ -3,6 +3,17 @@
 export const starters = ["Starter Deck: Yugi", "Starter Deck: Kaiba", "Starter Deck: Joey", "Starter Deck: Pegasus",
   "Starter Deck: Yugi Evolution", "Starter Deck: Kaiba Evolution"];
 
+// The GX and 5D's starter decks, sold only in the shop. Each holds one copy of every card in its set. `after` is the
+// checkpoint, [era, checkpoint], whose boss must be beaten first, as for structure decks: the year before its release.
+export const laterStarters = [
+  { set: "Starter Deck 2006", after: [2, 1] },
+  { set: "Starter Deck: Jaden Yuki", after: [2, 2] },
+  { set: "Starter Deck: Syrus Truesdale", after: [2, 2] },
+  { set: "Starter Deck: Yu-Gi-Oh! 5D's", after: [2, 3] },
+  { set: "Starter Deck: Yu-Gi-Oh! 5D's 2009", after: [3, 1] },
+  { set: "Starter Deck: Duelist Toolbox", after: [3, 2] },
+];
+
 // The structure decks a new campaign may start with instead, by code (structure-decks.mjs): those of 2005, the first
 // year. Later decks would outclass the first opponents, and are sold in the shop as checkpoints are beaten.
 export const openingStructures = ["SD1", "SD2", "SD3", "SD4", "SD5"];
@@ -24,6 +35,12 @@ export const productArt = {
   TSHD: 35088, DREV: 35854, STBL: 38635, STOR: 39329, EXVC: 46796,
   "Starter Deck: Yugi": 153326, "Starter Deck: Kaiba": 153329, "Starter Deck: Joey": 153334, "Starter Deck: Pegasus": 153335,
   "Starter Deck: Yugi Evolution": 212811, "Starter Deck: Kaiba Evolution": 212808,
+  "Starter Deck 2006": 164585,
+  "Starter Deck: Jaden Yuki": 141258,
+  "Starter Deck: Syrus Truesdale": 501355,
+  "Starter Deck: Yu-Gi-Oh! 5D's": 250492,
+  "Starter Deck: Yu-Gi-Oh! 5D's 2009": 265232,
+  "Starter Deck: Duelist Toolbox": 164615,
 };
 
 // Photos with a white border, which the game cuts off: [width, height, left, top, right, bottom] in the photo's pixels.
@@ -48,6 +65,12 @@ export const photoOutlines = {
   "Starter Deck: Pegasus": [400, 603, "31,1 32,67 2,69 1,595 5,601 394,600 398,597 398,73 376,65 378,1"],
   "Starter Deck: Yugi Evolution": [200, 300, "28,21 28,257 49,261 170,256 170,59 148,56 147,26"],
   "Starter Deck: Kaiba Evolution": [400, 573, "42,13 353,13 353,66 380,69 380,559 24,558 24,66 42,66"],
+  "Starter Deck 2006": [400, 606, "14,0 14,60 0,61 0,605 399,605 399,61 383,60 383,0", "160,28 160,32 164,35 241,34 241,28 237,25 211,25 203,17 197,18 191,25 167,25"],
+  "Starter Deck: Jaden Yuki": [309, 500, "2,1 3,488 41,495 304,485 303,78 259,77 256,74 257,11 144,7 117,4 96,5", "94,38 97,44 112,45 106,46 143,45 172,47 176,40 173,33 144,32 141,28 137,27 128,29 126,32 96,32"],
+  "Starter Deck: Syrus Truesdale": [309, 500, "304,2 236,3 207,6 184,5 49,12 50,76 3,79 3,485 266,495 302,488", "212,38 208,32 181,34 176,29 166,30 162,36 136,35 133,39 133,44 139,48 169,45 207,46 208,44 209,46"],
+  "Starter Deck: Yu-Gi-Oh! 5D's": [272, 452, "228,12 6,27 11,405 50,444 263,404 263,180 256,181 263,175 263,107 254,111 252,109 256,103 262,104 263,67"],
+  "Starter Deck: Yu-Gi-Oh! 5D's 2009": [400, 400, "271,3 256,4 254,6 229,6 217,9 209,8 207,10 148,13 145,15 88,19 87,21 90,26 90,67 87,71 90,74 91,80 87,90 91,101 88,109 91,111 91,117 88,118 88,121 91,123 91,137 89,138 89,143 91,144 89,184 94,373 133,399 143,399 190,386 191,384 288,357 313,348 314,259 316,256 316,240 314,238 316,234 317,156 319,146 318,130 315,127 315,122 319,122 320,71 315,67 314,62 307,57 308,53 297,42 297,38 289,29 276,7"],
+  "Starter Deck: Duelist Toolbox": [306, 553, "250,2 229,4 23,5 15,10 5,10 4,15 1,16 4,490 8,501 30,522 54,550 62,548 70,542 73,543 75,539 82,539 88,533 93,533 106,526 121,524 146,513 148,509 155,509 296,449 296,440 300,436 300,382 294,342 301,303 301,130 305,79 301,73 301,67 275,37"],
   SD1: [400, 605, "42,17 40,89 18,98 18,585 379,584 381,104 333,93 335,84 335,20 325,18", "140,49 142,58 146,60 233,60 239,53 238,46 233,42 202,42 197,37 191,35 182,37 177,42 145,42 142,44"],
   SD2: [280, 450, "7,5 5,20 5,161 7,191 8,435 37,442 275,434 276,242 273,223 276,218 276,74 234,71 234,15", "84,39 85,46 87,47 155,49 158,46 159,40 155,34 132,34 126,28 115,28 111,33 86,32"],
   SD3: [400, 454, "70,4 68,22 69,76 66,77 63,259 65,437 97,449 112,449 179,442 220,441 337,431 340,421 343,79 345,77 297,74 299,7", "149,37 150,42 155,45 221,44 225,38 224,33 220,30 196,30 190,24 183,25 179,30 154,30 150,33"],
