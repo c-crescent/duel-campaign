@@ -454,6 +454,7 @@ dialog .log { max-height: 34dvh; }
 .ask .buttons { justify-content: center; } 
 .ask .strip { flex-wrap: wrap; justify-content: center; max-height: 34dvh; overflow: hidden auto; }
 .ask .search { justify-items: center; } .ask .search .buttons { max-height: 26dvh; overflow: auto; }
+.ask .strip .card.out { filter: brightness(.45) saturate(.5); } /* shown, but not one that can be chosen */
 .ask .to-board { font-size: 15px; color: var(--soft); text-decoration: underline; }
 /* A short window has no room for the pictures; the buttons name the cards. */
 @media (max-height: 500px) { .asked { display: none; } .ask .box { gap: 6px; padding: 8px 12px 2px; max-width: min(520px, 100%); } .ask p { font-size: 16px; } }

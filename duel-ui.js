@@ -38,6 +38,9 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
   const compact = matchMedia("(max-width: 899px), (max-height: 500px)"); // no room for card details: a tap opens them
   let view = null, prompt = null, selected = null, openPile = null, quitting = false, stuck = false, winReason = null, matchKill = false, skipWait = null;
   let hurry = false; // the player is skipping ahead, until the game next needs them
+  // Cards an effect has just shown that are still to be put on the table. A choice among them that follows is made on
+  // that same screen; anything else first waits for the player to have read them.
+  let shown = null; // { cards, line }
   const log = [], seen = new Map(); // `seen`: cards in the opponent's hand that an effect has shown us
 
   const board = h("div.board"), hand = h("div.hand"), rivalHand = h("div.rival-hand"), info = h("section.info", { "aria-label": "Card details" });
@@ -77,7 +80,8 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     return `${owner} ${PILE[c.location]?.[1] ?? "Deck"}`;
   };
 
-  function cardButton(c, { showStats = false } = {}) {
+  // `offered`: the card is laid out for a choice, and is dimmed if it can't be the one.
+  function cardButton(c, { showStats = false, offered = false } = {}) {
     const key = cardKey(c), acts = prompt?.actions?.get(key), pickable = prompt?.pick?.items.some((x) => x.key === key), picked = prompt?.pick?.chosen.has(key);
     const d = c.code ? data.cards[c.code] : null, monster = showStats && d && isMonster(d);
     const drags = acts?.some((a) => canDrag(a, c));
@@ -85,7 +89,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     const counters = Object.values(c.counters ?? {}).reduce((a, x) => a + (typeof x === "number" ? x : x?.count ?? 0), 0);
     return h("button.card", {
       type: "button", "data-key": key, "aria-label": label, "aria-pressed": pickable ? String(!!picked) : undefined,
-      class: `${acts || pickable ? "can" : ""} ${prompt?.lit?.has(key) ? "answers" : ""} ${drags ? "drags" : ""} ${ghost?.key === key ? "lifted" : ""} ${stage.isAway(key) ? "away" : ""} ${picked ? "picked" : ""} ${selected === key ? "selected" : ""} ${c.location === Loc.MZONE && c.position & Pos.DEFENSE ? "defense" : ""}`,
+      class: `${acts || pickable ? "can" : ""} ${prompt?.lit?.has(key) ? "answers" : ""} ${drags ? "drags" : ""} ${ghost?.key === key ? "lifted" : ""} ${stage.isAway(key) ? "away" : ""} ${picked ? "picked" : ""} ${offered && !pickable ? "out" : ""} ${selected === key ? "selected" : ""} ${c.location === Loc.MZONE && c.position & Pos.DEFENSE ? "defense" : ""}`,
       onclick: () => tapCard(key), onmouseenter: () => { if (!drag?.moving && !menu && !compact.matches) showInfo(c); }, onfocus: (e) => { if (!compact.matches && e.target.matches(":focus-visible")) showInfo(c); },
     }, cardPicture(data, c), monster && !isFaceDown(c.position) ? h("span.stats", {}, h("b", { class: c.position & Pos.ATTACK ? "on" : "" }, `${stat(c.atk)}`), h("b", { class: c.position & Pos.DEFENSE ? "on" : "" }, `${stat(c.def)}`)) : null,
     counters ? h("span.counters", {}, `${counters}`) : null);
@@ -193,7 +197,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     if (modal) {
       box(h("p", { id: "question" }, message),
         prompt?.popup && asking && prompt.cards.length ? h("div.asked", {}, prompt.cards.map(askedCard)) : null,
-        laid ? h("div.strip", { role: "group", "aria-label": openPile ? PILE[openPile.location][1] : "Choices" }, laid.map((c) => cardButton(c))) : null,
+        laid ? h("div.strip", { role: "group", "aria-label": openPile ? PILE[openPile.location][1] : "Choices" }, laid.map((c) => cardButton(c, { offered: !openPile && Boolean(p) }))) : null,
         openPile ? null : prompt.extra,
         h("div.buttons", {}, openPile ? button("Close pile", () => { openPile = null; draw(); }, "main") : rest),
         openPile ? null : h("button.plain.to-board", { type: "button", onclick: () => peek(true) }, "Look at the board"));
@@ -212,7 +216,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     for (const [p, key] of Object.entries(PHASE_KEYS)) { const el = phases.querySelector(`[data-key="phase-${p}"]:enabled`); if (el) hotkey(el, key); }
     const card = menu ?? (near.querySelector(".cancel") ? near : null);
     // Once the player has said they respond, the lit cards are the choices, wherever they are.
-    const all = card ? card.querySelectorAll(".act:not(.cancel)") : [...(prompt?.choosing ? screen.querySelectorAll(".card.answers") : []), ...popup.querySelectorAll(prompt?.choosing ? ".act" : ".strip .card, .act"), ...bar.querySelectorAll(".act"), ...near.querySelectorAll(".act")];
+    const all = card ? card.querySelectorAll(".act:not(.cancel)") : [...(prompt?.choosing ? screen.querySelectorAll(".card.answers") : []), ...popup.querySelectorAll(prompt?.choosing ? ".act" : ".strip .card:not(.out), .act"), ...bar.querySelectorAll(".act"), ...near.querySelectorAll(".act")];
     [...all].slice(0, 10).forEach((el, i) => hotkey(el, `${(i + 1) % 10}`));
   }
   // A card the question is about. Choosing it only shows its details, so that reading it can't activate it.
@@ -404,12 +408,22 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     ({ lastEvent, source } = before);
     plan = null;
   }
+  // Whether this question is a choice among the cards just shown.
+  const choosesShown = (m) => {
+    const list = { [M.SELECT_CARD]: m.selects, [M.SELECT_TRIBUTE]: m.selects, [M.SELECT_SUM]: m.selects, [M.SELECT_UNSELECT_CARD]: m.select_cards }[m.type];
+    const keys = new Set(shown?.cards.map(cardKey));
+    return Boolean(list?.length) && list.every((c) => keys.has(cardKey(c)));
+  };
   function ask(m, ctx) {
     view = ctx.view;
+    // "Add one of these?" is asked with the cards in front of the player, and the choice among them comes after.
+    const about = shown && (m.type === M.SELECT_YESNO || m.type === M.SELECT_EFFECTYN), among = shown && choosesShown(m);
+    if (shown && !about && !among) return readShown().then(() => ask(m, ctx));
     if (!ctx.back) before = { lines: log.length, lastEvent, source };
-    const known = ctx.retries ? null : planned(m);
+    // Cards on show are never answered for the player: they are there to be seen.
+    const known = ctx.retries || among ? null : planned(m);
     if (known) return known;
-    const only = !settings.confirmTargets && !ctx.retries && forcedAnswer(m);
+    const only = !settings.confirmTargets && !ctx.retries && !among && forcedAnswer(m);
     if (only) return only;
     if (m.type === M.SELECT_CHAIN && !m.forced && (!m.selects.length || (!m.spe_count && !settings.askAlways))) return { type: R.SELECT_CHAIN, index: null };
     return new Promise((resolve) => {
@@ -417,6 +431,8 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
       const refused = ctx.retries ? "That choice isn't allowed. Try another. " : "";
       prompt = question(m, ctx, reply);
       if (!prompt) return resolve(automatic(m));
+      if (about || among) prompt.strip = shown.cards;
+      if (among) shown = null;
       hurry = false; prompt.asked = performance.now();
       dropGhost();
       if (prompt.popup) { closeMenu(); selected = openPile = null; } // nothing chosen earlier may lie over the popup
@@ -612,23 +628,29 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     return true;
   }
   // Someone shows cards: put them on the table until the player has read them.
-  const reveal = (cards, line) => new Promise((resolve) => {
-    const strip = cards.map((c, i) => ({ ...c, sequence: 100 + i, position: Pos.FACEUP_ATTACK }));
+  const readShown = () => new Promise((resolve) => {
+    const { cards, line } = shown, strip = cards.map((c, i) => ({ ...c, sequence: 100 + i })); // only to be read: apart from the cards in play
+    shown = null;
     hurry = false;
     prompt = { strip, message: () => line, buttons: [{ label: "Continue", main: true, act: () => { prompt = null; draw(); resolve(); } }] };
     draw();
   });
 
+  // What can come between cards being shown and the choice among them: more showing, notes on cards, and the question.
+  const beforeChoice = (m) => m.type === M.CONFIRM_CARDS || m.type === M.CONFIRM_DECKTOP || /^(HINT|CARD_HINT|PLAYER_HINT|SELECT_|ANNOUNCE_|SORT_)/.test(M[m.type]);
+
   // The card just put on a monster zone, and where it came from. The engine reports the summon next, and that cue shows the whole way.
   let arrival = null;
   async function onEvents(events, now) {
     if (quitting) return;
+    if (shown && !events.every(beforeChoice)) await readShown(); // before the board moves on
     const from = new Map(events.filter((m) => m.type === M.MOVE).map((m) => [m, placeOf(ghost?.key === cardKey(m.from) ? ghost.el.firstElementChild : spot(m.from))]));
     const before = new Map(events.filter((m) => m.type === M.POS_CHANGE || m.type === M.FLIPSUMMONING).map((m) => [m, { from: placeOf(spot(m)) }]));
     if (from.size) dropGhost();
     view = now;
     draw();
     for (const [i, m] of events.entries()) {
+      if (shown && !beforeChoice(m)) await readShown();
       if (quitting) return;
       const mine = m.player === me, theirs = m.controller === 1 - me;
       switch (m.type) {
@@ -707,10 +729,14 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
         case M.REMOVE_COUNTER: sounds.play("removecounter"); break;
         case M.SHUFFLE_HAND: if (!mine) seen.clear(); break;
         case M.CONFIRM_CARDS: case M.CONFIRM_DECKTOP: {
-          const shown = m.type === M.CONFIRM_DECKTOP ? m.cards : mine ? m.cards.filter((c) => c.controller !== me) : [];
-          if (!shown.length) break;
-          shown.forEach((c) => { if (c.location === Loc.HAND && c.controller !== me) seen.set(cardKey(c), c.code); });
-          await reveal(shown, `${shown[0].controller === me ? "Your" : `${cpu.name}'s`} ${plural(shown.length, "card")} revealed`); break;
+          const cards = m.type === M.CONFIRM_DECKTOP ? m.cards : mine ? m.cards.filter((c) => c.controller !== me) : [];
+          if (!cards.length) break;
+          if (shown) await readShown();
+          cards.forEach((c) => { if (c.location === Loc.HAND && c.controller !== me) seen.set(cardKey(c), c.code); });
+          // A hand is laid out in the order it is held on the table.
+          shown = { cards: cards.map((c) => ({ ...c, position: Pos.FACEUP_ATTACK })).sort((a, b) => (a.location === Loc.HAND && b.location === Loc.HAND ? a.sequence - b.sequence : 0)),
+            line: `${cards[0].controller === me ? "Your" : `${cpu.name}'s`} ${plural(cards.length, "card")} revealed` };
+          break;
         }
         case M.WIN: winReason = m.reason; if (strike()) await wait(900); break;
         case M.MATCH_KILL: matchKill = true; break;
