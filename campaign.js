@@ -180,12 +180,18 @@ export function winCards(data, s, opponent, first, rand) {
   if (boss) out.push(...grant(s, from.prize, from.prize.length, rand));
   return out;
 }
-export function buyStarter(data, s, name) {
-  if (s.dp < STARTER_PRICE || s.starters.includes(name)) return false;
-  s.dp -= STARTER_PRICE; s.starters.push(name);
-  for (const { id } of data.sets[name]) s.owned[id] = (s.owned[id] ?? 0) + 1;
+// A deck is bought once. `starters` holds the sets of the decks a save has, structure decks among them.
+function buyDeck(s, set, ids) {
+  if (s.dp < STARTER_PRICE || s.starters.includes(set)) return false;
+  s.dp -= STARTER_PRICE; s.starters.push(set);
+  for (const id of ids) s.owned[id] = (s.owned[id] ?? 0) + 1;
   return true;
 }
+export const buyStarter = (data, s, name) => buyDeck(s, name, data.sets[name].map((c) => c.id));
+// The opponent to beat before a structure deck is sold: the boss of its checkpoint.
+export const gateOf = (data, deck) => data.opponents.find((o) => o.bestOf && o.era === deck.after[0] && o.checkpoint === deck.after[1]);
+export const structureOpen = (data, s, deck) => Boolean(ladder(data, s).passed(gateOf(data, deck)));
+export const buyStructure = (data, s, deck) => structureOpen(data, s, deck) && buyDeck(s, deck.set, deck.cards);
 
 // Cheapest tier a card appears in, across the sets open to the player.
 export function cardTier(data, s, id) {

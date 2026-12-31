@@ -88,7 +88,7 @@ export function cardFace(d) {
 // design, a foil pack or a deck box with a card from the set on the front, for when the photo can't load.
 export function productArt(data, set, coverId, kind) {
   const art = h("span.product", { class: kind, "aria-hidden": "true" },
-    h("span.wrap", {}, cardFace(data.cards[coverId]), h("span.label", {}, set.replace(/^(Starter Deck|Special pack): /, ""))));
+    h("span.wrap", {}, cardFace(data.cards[coverId]), h("span.label", {}, set.replace(/^(Starter Deck|Special pack|Structure Deck): | Structure Deck\b| \(TCG\)/g, ""))));
   const { src, crop } = data.art[set] ?? {}; // the special packs have no photo
   if (src && !broken.has(src)) {
     const img = h("img.photo", { src, alt: "", draggable: "false", referrerpolicy: "no-referrer" });

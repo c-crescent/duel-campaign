@@ -4,6 +4,7 @@ import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import initSqlJs from "sql.js";
 import { starters, strengths, packs, opponents, reward, productArt, photoCrops, oldNumbers } from "./campaign-data.mjs";
+import { structureDecks } from "./structure-decks.mjs";
 import { banLists } from "./banlists.mjs";
 import { makeCatalog } from "./catalog.mjs";
 import { byHand, fitsOf, roleOf } from "./card-roles.mjs";
@@ -115,6 +116,19 @@ for (const c of pool) {
 }
 // Dark Highlander is a prize of the last era, so its last opponent gives it.
 extras[3].prize.push(byPasscode.get(reward.passcode));
+// The structure decks, with every copy. Their cards are all to be had without them, so they add nothing to `extras`.
+const structures = structureDecks.map(({ code, title, set, era, after, cards: text }) => {
+  const list = text.split("|").map((x) => x.trim()).filter(Boolean).flatMap((entry) => {
+    const [, n, name] = entry.match(/^(?:([23]) )?(.+)$/), id = byName.get(name);
+    if (!cards[id]) throw new Error(`${set}: "${name}" is not in the game`);
+    if (!setLists[set]?.some((c) => c.id === id)) throw new Error(`${set}: catalog.json doesn't list ${name} in it`);
+    return Array(+(n ?? 1)).fill(id);
+  });
+  const extra = setLists[set].filter((c) => !list.includes(c.id)).map((c) => cards[c.id].name);
+  if (extra.length) throw new Error(`${set}: the list lacks ${extra.join(", ")}`);
+  if (list.length < 40) throw new Error(`${set}: ${list.length} cards, expected at least 40`);
+  return { code, title, set, era, after, cards: list };
+});
 // An opponent's era says which era's cards they hand out.
 const broken = [];
 const outOpponents = opponents.map((o) => {
@@ -206,14 +220,16 @@ for (const c of Object.values(cards)) if (c.alias && !cards[c.alias] && db.has(c
 const system = {};
 for (const [, id, text] of readFileSync(".sources/dist/config/strings.conf", "utf8").matchAll(/^!system (\d+) (.*)$/gm)) system[id] = text.trim();
 const art = {};
+const photo = (product, crop) => ({ src: `https://tcgplayer-cdn.tcgplayer.com/product/${product}_400w.jpg`, crop });
 for (const [set, key] of [...packs.map((p) => [p.set, p.code]), ...starters.map((s) => [s, s])]) {
   if (!productArt[key]) throw new Error(`No product photo for ${set}. Add it to productArt in campaign-data.mjs`);
-  art[set] = { src: `https://tcgplayer-cdn.tcgplayer.com/product/${productArt[key]}_400w.jpg`, crop: photoCrops[key] };
+  art[set] = photo(productArt[key], photoCrops[key]);
 }
+for (const { set, code, product } of structureDecks) if (product) art[set] = photo(product, photoCrops[code]);
 const renumbered = Object.fromEntries(Object.entries(oldNumbers).map(([name, old]) => {
   if (!byName.get(name) || cards[old]) throw new Error(`oldNumbers: ${name} isn't in the game under a new number`);
   return [old, byName.get(name)];
 }));
-const out = JSON.stringify({ art, renumbered, cards, refs, scripts, system, sets: setLists, starters, strengths, packs, opponents: outOpponents, extras, reward: byPasscode.get(reward.passcode), lists });
+const out = JSON.stringify({ art, renumbered, cards, refs, scripts, system, sets: setLists, starters, strengths, packs, opponents: outOpponents, structures, extras, reward: byPasscode.get(reward.passcode), lists });
 writeFileSync("data.json", out);
 console.log(`${Object.keys(cards).length} cards, ${Object.keys(scripts).length} scripts, ${(out.length / 1e6).toFixed(2)} MB`);
