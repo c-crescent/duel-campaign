@@ -1,5 +1,6 @@
 // node test.mjs 200  -> duels with random cards, then every card in some deck, then each opponent, then every pair of starters, then the economy.
 // Fails if any duel reports a problem or doesn't finish. Win rates and prices are information, not checks.
+// SHARD=1/2 plays every second duel, so that CI can split them over machines. Its win rates cover only those.
 import { readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { Worker } from "node:worker_threads";
@@ -8,14 +9,20 @@ import * as C from "./campaign.js";
 const data = JSON.parse(readFileSync("data.json", "utf8"));
 const N = Number(process.argv[2] ?? 200), K = Math.max(4, Math.round(N / 50));
 if (!(N >= 1)) throw new Error("Usage: node test.mjs <number of random duels>");
+const [part, parts] = (process.env.SHARD ?? "1/1").split("/").map(Number);
+if (!(part >= 1 && part <= parts)) throw new Error(`SHARD must look like 1/2, not ${process.env.SHARD}`);
 const DUEL_TIME = 30000; // a duel takes about 0.05 seconds
 const problems = {}, played = new Set();
 const where = (job) => job.economy ? "the economy simulation" : job.starter ? `${job.starter}, ${job.rival ?? job.opponent}, ${job.i}` : job.decks ? `every-card duel ${job.i} of era ${job.era}` : `random duel ${job.i}`;
 const note = (text, job) => { (problems[text] ??= { count: 0, first: where(job) }).count++; };
 
+// The CPU's look ahead (`plan`) makes a duel many times longer. Most of its duels are against bosses, since the other
+// opponents are allowed to be easy, with a few random and every-card duels to try it on odd cards.
+// A boss is the last opponent of its checkpoint.
+const bosses = new Set(data.opponents.filter((o, k) => { const next = data.opponents[k + 1]; return next?.era !== o.era || next.checkpoint !== o.checkpoint; }).map((o) => o.id));
 const jobs = [];
 // Random duels take turns between the three eras. Each draws from the cards out by the end of its era.
-for (let i = 1; i <= N; i++) jobs.push({ i, era: 1 + (i % 3) });
+for (let i = 1; i <= N; i++) jobs.push({ i, era: 1 + (i % 3), plan: i % 10 === 0 });
 // Then decks that between them hold every card, so none goes unplayed. Each duel stays within one era.
 const sizes = { main: 40, extra: 15 }, piles = (era, extra) => shuffle(Object.keys(data.cards).map(Number)
   .filter((id) => data.cards[id].era === era && !(data.cards[id].type & 0x4000) && C.isExtra(data, id) === extra), rng(era));
@@ -24,14 +31,15 @@ for (const era of [1, 2, 3]) {
   // The last deck of a pile wraps round to its start.
   const cut = (pile, size, n) => Array.from({ length: Math.min(size, pile.length) }, (_, k) => pile[(n * size + k) % pile.length]);
   const deck = (n) => ({ main: cut(main, sizes.main, n), extra: cut(extra, sizes.extra, n) });
-  for (let n = 0; n < decks; n += 2) jobs.push({ i: n / 2 + 1, era, decks: [deck(n), deck(n + 1)] });
+  for (let n = 0; n < decks; n += 2) jobs.push({ i: n / 2 + 1, era, decks: [deck(n), deck(n + 1)], plan: n % 20 === 0 });
 }
-for (const starter of data.starters) for (const o of data.opponents) for (let i = 1; i <= K; i++) jobs.push({ starter, opponent: o.id, i });
+for (const starter of data.starters) for (const o of data.opponents) for (let i = 1; i <= K; i++) jobs.push({ starter, opponent: o.id, i, plan: i === 1 && bosses.has(o.id) });
 const pairs = data.starters.flatMap((starter, a) => data.starters.slice(a + 1).map((rival) => ({ starter, rival })));
 // The structure decks a campaign may start with play the starters too, which is where their strength comes from.
 for (const starter of data.openingStructures) for (const rival of data.starters) pairs.push({ starter, rival, opening: true });
 for (const pair of pairs) for (let i = 1; i <= N / 2; i++) jobs.push({ ...pair, i });
 
+const queue = jobs.filter((_, k) => k % parts === part - 1), random = queue.filter((job) => !job.starter && !job.decks).length;
 let next = 0, done = 0, turns = 0;
 const wins = {}, starterWins = {}, t0 = performance.now();
 function runJobs() { // one worker; settles when no jobs are left
@@ -39,8 +47,8 @@ function runJobs() { // one worker; settles when no jobs are left
     const worker = new Worker("./duel-worker.mjs");
     let job, timer;
     const give = () => {
-      if (next >= jobs.length) { worker.terminate(); return resolve(); }
-      job = jobs[next++];
+      if (next >= queue.length) { worker.terminate(); return resolve(); }
+      job = queue[next++];
       timer = setTimeout(() => replace(`the duel was still running after ${DUEL_TIME / 1000} seconds`), DUEL_TIME);
       worker.postMessage(job);
     };
@@ -51,7 +59,7 @@ function runJobs() { // one worker; settles when no jobs are left
       if (job.rival) { // a structure deck's games count for it alone, so the starters' rates are against each other only
         for (const [name, won] of [[job.starter, r.won], ...(job.opening ? [] : [[job.rival, r.lost]])]) { const x = (starterWins[name] ??= { won: 0, duels: 0 }); x.duels++; x.won += won; }
       }
-      else if (job.starter) { if (r.won) wins[`${job.starter}/${job.opponent}`] = (wins[`${job.starter}/${job.opponent}`] ?? 0) + 1; }
+      else if (job.starter) { const x = (wins[`${job.starter}/${job.opponent}`] ??= { won: 0, duels: 0 }); x.duels++; x.won += r.won; }
       else if (!job.decks) { turns += r.turns; if (r.finished) done++; r.played.forEach((c) => played.add(c)); }
       give();
     });
@@ -60,11 +68,11 @@ function runJobs() { // one worker; settles when no jobs are left
   });
 }
 await Promise.all(Array.from({ length: Math.min(8, availableParallelism()) }, runJobs));
-console.log({ randomDuels: N, finished: done, avgTurns: +(turns / N).toFixed(1), effectsSeen: played.size, seconds: +((performance.now() - t0) / 1000).toFixed(0) });
+console.log({ randomDuels: random, finished: done, avgTurns: +(turns / random).toFixed(1), effectsSeen: played.size, seconds: +((performance.now() - t0) / 1000).toFixed(0) });
 console.log("problems", problems);
 console.log("starters against each other, and opening structure decks against the starters, win rate:", Object.fromEntries(Object.entries(starterWins).map(([name, x]) => [name, `${Math.round((x.won / x.duels) * 100)}%`])));
 for (const starter of data.starters)
-  console.log(`${starter}, unmodified, win rate:`, Object.fromEntries(data.opponents.map((o) => [o.name, `${Math.round(((wins[`${starter}/${o.id}`] ?? 0) / K) * 100)}%`])));
+  console.log(`${starter}, unmodified, win rate:`, Object.fromEntries(data.opponents.map((o) => [o.name, `${Math.round((wins[`${starter}/${o.id}`]?.won / wins[`${starter}/${o.id}`]?.duels) * 100)}%`])));
 
 // How many won duels until every card is owned? Every duel counts as won and none are played: this checks that
 // rewards and prices together stay near the target of about 300 wins (PLAN.md).

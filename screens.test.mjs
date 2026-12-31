@@ -1,5 +1,5 @@
 // Plays whole duels on the built page by clicking what a player could click. Needs Chrome, or CHROME_PATH.
-import { test, before, after } from "node:test";
+import { test as nodeTest, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -15,6 +15,12 @@ const local = process.env.CHROME_PATH ?? (existsSync("/opt/pw-browsers/chromium"
 let browser;
 before(async () => { browser = await chromium.launch(local ? { executablePath: local } : { channel: "chrome" }); });
 after(() => browser?.close());
+
+// CI splits these over several machines: SHARD=2/3 runs every third test, starting with the second.
+const [part, parts] = (process.env.SHARD ?? "1/1").split("/").map(Number);
+if (!(part >= 1 && part <= parts)) throw new Error(`SHARD must look like 1/3, not ${process.env.SHARD}`);
+let declared = 0;
+const test = (...args) => { if (declared++ % parts === part - 1) nodeTest(...args); };
 
 // Runs in the page: one click, chosen by a seeded generator.
 function click(seed) {
