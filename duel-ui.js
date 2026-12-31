@@ -1,6 +1,6 @@
 // The duel screen. It draws what `context.view` allows, and turns clicks into answers for the engine.
 import { OcgResponseType as R, SelectBattleCMDAction as Battle, SelectIdleCMDAction as Idle } from "ocgcore-wasm";
-import { Loc, M, Pos, cardKey, declarable, describe, isFaceDown, sumIsValid } from "./engine.js";
+import { Loc, M, Pos, TAKE_BACK, cardKey, declarable, describe, isFaceDown, sumIsValid } from "./engine.js";
 import { automatic, bits } from "./bot.js";
 import { hostDuel } from "./duel-host.js";
 import { attributeName, cardBack, cardNumbers, cardPicture, cardTags, cardText, h, isMonster, positionText, raceName, rightClick, stance, stat } from "./card-ui.js";
@@ -186,7 +186,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     const asking = prompt && !prompt.hidden && !prompt.plain && !prompt.choosing && (prompt.popup || !prompt.pick);
     const modal = openPile || asking || Boolean(prompt?.strip && !prompt.hidden);
     if (prompt?.popup && prompt.choosing) rest = others.slice(1); // all but "Respond"
-    if (prompt?.popup && (prompt.choosing || prompt.hidden)) rest = [...rest, button("Show the question", () => peek(false), prompt.choosing ? "show" : "main show")];
+    if (prompt?.popup && (prompt.choosing || prompt.hidden)) rest = [...rest, prompt.choosing && !prompt.forced ? button("Back", () => peek(false), "show") : button("Show the question", () => peek(false), prompt.choosing ? "show" : "main show")];
     else if (prompt?.hidden) rest = [button("Show the question", () => peek(false), "main show")];
     if (modal) {
       box(h("p", { id: "question" }, message),
@@ -397,8 +397,17 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
   function unselect() { closeMenu(); dropGhost(); selected = null; openPile = null; showInfo(null); draw(); }
 
   // ---- Questions -----------------------------------------------------------------------------
+  let before = null; // the log as it stood at the last question that nothing could be taken back from
+  // Back to that question, as if nothing after it had happened. The engine undoes the rest.
+  function takeBack() {
+    log.length = before.lines;
+    while (history.children.length > before.lines) history.lastChild.remove();
+    ({ lastEvent, source } = before);
+    plan = null;
+  }
   function ask(m, ctx) {
     view = ctx.view;
+    if (!ctx.back) before = { lines: log.length, lastEvent, source };
     const known = ctx.retries ? null : planned(m);
     if (known) return known;
     const only = !settings.confirmTargets && !ctx.retries && forcedAnswer(m);
@@ -415,6 +424,10 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
       const message = prompt.message;
       prompt.message = () => refused + message();
       prompt.buttons ??= [];
+      if (ctx.back) { // still choosing what goes with a response: all of it can be taken back
+        prompt.takeBack = () => { takeBack(); reply(TAKE_BACK); };
+        prompt.buttons = [...prompt.buttons.filter((b) => b.label !== "Cancel"), { label: "Back", act: prompt.takeBack }]; // Back does what Cancel would, and more
+      }
       draw();
       if (!settings.confirmTargets && !ctx.retries && m.type === M.SELECT_CHAIN && m.forced) respond(prompt.lit.cards); // only one thing to press: "Choose a card"
     });
@@ -486,7 +499,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
         const question = () => (m.forced ? "Choose which effect goes first." : `${lastEvent ? `${lastEvent}. ` : ""}Do you want to respond?`);
         const pass = m.forced ? null : buttons[1].act;
         const lit = Object.assign(new Set(cards.map(cardKey)), { cards });
-        return { actions, buttons, pass, popup: true, cards: [], lit, message: () => (prompt.choosing ? `${m.forced ? "Choose which effect goes first. " : ""}Choose a highlighted card.` : question()) };
+        return { actions, buttons, pass, forced: m.forced, popup: true, cards: [], lit, message: () => (prompt.choosing ? `${m.forced ? "Choose which effect goes first. " : ""}Choose a highlighted card.` : question()) };
       }
       case M.SELECT_CARD: {
         const barred = plan?.attack && plan.target ? "That monster can't be attacked now. " : ""; // dropped onto it, but an effect protects it
@@ -714,15 +727,19 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
   const surrender = () => leave("quit");
   showInfo(null);
   const duel = hostDuel({ data, decks, human: me, ask, onEvents, onStuck: (value) => { stuck = value; if (value) drawPrompts(); else draw(); } });
-  // Escape and the right button back out of what the player has begun: a drag, a chosen card, an open pile.
+  // Escape and the right button back out of what the player has begun: a drag, a chosen card, an open pile, and
+  // then a response.
   const backOut = () => {
-    if (!(drag?.moving || selected || openPile || compact.matches && !info.classList.contains("empty"))) return false;
-    cancelDrag(); unselect();
+    if (drag?.moving || selected || openPile || compact.matches && !info.classList.contains("empty")) { cancelDrag(); unselect(); }
+    else if (prompt?.choosing) peek(false);
+    else if (prompt?.takeBack && prompt.pick?.chosen.size && !prompt.pick.instant) { prompt.pick.chosen.clear(); draw(); } // the cards first
+    else if (prompt?.takeBack && !prompt.hidden) prompt.takeBack();
+    else return false;
     return true;
   };
   const keys = (e) => {
     if (document.querySelector("dialog[open]")) return;
-    if (e.key === "Escape") return void backOut();
+    if (e.key === "Escape") return void (e.repeat || backOut()); // holding it down goes back one step
     // A key held down answers one question, not the ones after it. Digits typed into the card search are text.
     const key = e.key.toUpperCase();
     if (!/^[0-9QWE]$/.test(key) || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.("input") || drag?.moving) return;
@@ -732,9 +749,10 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
   // With nothing to back out of, the right button says "Don't respond", or hurries along what is playing. A question
   // that has only just appeared isn't declined, so that clicking to hurry can't pass it by.
   const rightButton = () => {
-    if (document.querySelector("dialog[open]") || backOut()) return;
+    // As with declining, a question that has only just appeared isn't taken back: the click may have been to hurry.
+    if (document.querySelector("dialog[open]") || prompt?.takeBack && performance.now() - prompt.asked <= 500 || backOut()) return;
     if (!prompt) { hurry = true; skipWait?.(); }
-    else if (prompt.choosing || prompt.hidden) peek(false);
+    else if (prompt.hidden) peek(false);
     else if (prompt.pass && performance.now() - prompt.asked > 500) prompt.pass();
   };
   const on = (type, f, options = {}) => window.addEventListener(type, f, { signal: listening.signal, ...options });

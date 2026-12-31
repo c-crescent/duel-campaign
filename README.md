@@ -14,7 +14,7 @@ Press **Campaign** and choose a starter deck, or one of the five structure decks
 2. Press **Start the duel**. Who goes first is random. Both sides start with 8000 life points and 5 cards.
 3. When it's your move, the cards you can use have a thin outline. Drag one from your hand to a zone, and it asks what you want: Summon or Set a monster, Activate or Set a Spell or Trap. Drag your monster onto a target to attack, or onto the computer's life points when it has no monsters. Choosing a card and pressing a button does the same.
 4. The list to the right of the board shows every phase of the turn. The ones you can move to now are outlined: **Battle**, **Main 2**, **End turn**.
-5. When the computer does something your cards can answer, the game asks in the middle of the board if you want to respond. The cards that can are highlighted yellow: press **Respond**, then choose one. **Look at the board** puts the question away until you choose **Show the question**.
+5. When the computer does something your cards can answer, the game asks in the middle of the board if you want to respond. The cards that can are highlighted yellow: press **Respond**, then choose one. You can still change your mind with **Back** until you have made the last choice the card asks for, such as what to discard and what to destroy. **Look at the board** puts the question away until you choose **Show the question**.
 
 You win when the computer's life points reach 0 or it has to draw from an empty deck. The same goes for you. The rules are those of 2005, before Synchro, Xyz, Pendulum and Link Monsters. Duels with GX or 5D's cards use the rules of 2008, which add Synchro Monsters.
 
@@ -26,7 +26,7 @@ Good to know:
 - Choose any card you can see to read it. On a phone its details open at the side; tap anywhere else to close them. Choose a Graveyard to look through it.
 - **Menu** holds the duel log, faster duels, a setting to be asked at every chance to respond, one to take your choices without **Confirm** or a second button, and **Give up**.
 - **Number keys** answer in a duel. Each choice shows its number: what a chosen card can do, the answers to a question, or the cards laid out in one. **0** is the tenth. **Q** moves to the Battle Phase, **W** to Main Phase 2 and **E** ends the turn.
-- **Right click** is part of the game. In Deck Construction it adds a card from the storage (to the Side Deck while that tab is open) or takes one out of the deck; between the games of a match it moves a card to or from the Side Deck; in a duel it backs out of what you have chosen, as Escape does; with nothing chosen it answers **Don't respond**, or skips ahead through what is playing until the game next needs you.
+- **Right click** is part of the game. In Deck Construction it adds a card from the storage (to the Side Deck while that tab is open) or takes one out of the deck; between the games of a match it moves a card to or from the Side Deck; in a duel it backs out of what you have chosen, and then of a response, as Escape does; with nothing chosen it answers **Don't respond**, or skips ahead through what is playing until the game next needs you.
 - A dragged card goes to the zone you drop it on. Otherwise the game picks the zone.
 - Drop a high-level monster onto one of yours to Tribute that one, and an Equip Spell onto the monster it should equip.
 - Your deck choice and settings are remembered. A duel is not: closing or reloading the page ends it.
