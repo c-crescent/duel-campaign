@@ -371,6 +371,12 @@ dialog .quiet, dialog small { color: var(--soft); }
 .duel-menu > :is(h2, .buttons) { flex: none; }
 .menu-body { min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 12px; }
 .options { display: grid; gap: 8px; }
+/* A short, narrow phone: smaller rows and buttons, so every setting shows over the three buttons. */
+@media (max-height: 600px) and (max-width: 500px) {
+  .duel-menu { padding: 12px; gap: 10px; }
+  .duel-menu .option { min-height: 44px; padding: 4px 10px; font-size: 15px; } .duel-menu .option small { font-size: 13px; line-height: 1.15; }
+  .duel-menu .buttons { gap: 6px; } .duel-menu .buttons .act { flex: 1 1 auto; min-height: 38px; padding: 4px 10px; font-size: 14px; }
+}
 dialog .log { max-height: 34dvh; }
 /* A short window has no height to spare over a list of cards. */
 @media (max-height: 500px) { dialog.wide { height: calc(100dvh - 12px); max-height: calc(100dvh - 12px); padding: 8px 14px; gap: 6px; } dialog.wide h2 { font-size: 18px; } }

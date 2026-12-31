@@ -2,6 +2,7 @@
 
 ## Unreleased
 - Starting a duel no longer makes the board jump before it settles.
+- On a narrow, short phone the menu in a duel shows every setting over its buttons again.
 - Fiend's Hand Mirror can no longer be played when the only other card it could move a Spell like De-Spell to is itself, which broke its effect with a script error.
 - The computer calls off an attack, or picks another target, when your monsters change during it and the attack would now go badly, for example after Call of the Haunted.
 - More sounds: buttons and menus, building your deck, buying with DP, Tributes, discards, returned cards, battle position changes, chains, negated effects, revealed cards, being asked to respond, and a short tune when a duel ends.
