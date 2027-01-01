@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- The computer no longer Sets a card with Dust Tornado or Wild Tornado when Heavy Storm or a similar effect is about to destroy it. When it does Set one, it picks a Trap, or a Quick-Play Spell it wants to hold, over a Normal Spell.
 - The computer no longer turns its Cloudians or Berserk Gorilla to Defense Position, where they destroy themselves, unless their effects are negated.
 - The computer remembers a monster it has seen after it is turned face-down, for example by Book of Moon, and attacks it when it can beat its DEF. It forgets when face-down cards are shuffled, as by Magical Hats.
 - Both duelists' portraits show by their life points in a duel. **Your portrait** in Settings takes an image of your own, which stays on your device; without one, your deck's strongest monster is shown.

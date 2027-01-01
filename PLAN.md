@@ -275,6 +275,8 @@ The CPU now tries lines of play before moving in its Main Phase (planner.js). It
 
 Negation and protection that last (31 December 2026): the CPU does not use a card that would be negated (bot.js, `negated`). A card on the field is judged by the engine's own status. A card in the hand or Set is judged by the face-up cards named in NEGATES, and by Trap Stun having resolved this turn. It does not attack into Waboku. Negation that depends on the target or on a die roll, such as the Archfiends', is not covered.
 
+Setting during a chain (1 January 2027): the view lists the effects of the chain that are still to happen (`pending`), and the CPU turns down the Set that Dust Tornado or Wild Tornado offers when one of them would destroy every Spell and Trap on its side, judged by the card's text (bot.js, `setIsDoomed`). It also turns it down when its hand has only cards it would not Set in its own turn.
+
 - `node versus.mjs 100`: it won 56.5% of 5,100 duels against the CPU without it, same deck on both sides (55% with Duel Monsters opponents' decks, 60% with GX and 5D's, 52% with starters and bosses).
 - Against the other 14 opponents of its era, both sides with the same CPU (560 duels each): Magpie 44% to 49%, Mister Thorne 43% to 50%, Jackdaw 33% to 33%. Jackdaw's weakness is not one of planning a turn.
 - Tried and dropped, none measurably different over 1,600 duels each: a larger or smaller margin for leaving the usual choice, 200 lines, more caution against Set cards, a higher value for cards held, ending the phase when that looks best, and leaving Spells to the usual choice.

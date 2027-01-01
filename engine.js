@@ -257,12 +257,13 @@ export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = 
   for (const c of setup) core.duelNewCard(handle, { duelist: 0, controller: c.team, ...c });
 
   // `source` is the card whose effect is being used, if any. `resolved` lists the effects that have gone through this
-  // turn, as { code, player }, for those that last although the card has left the field.
+  // turn, as { code, player }, for those that last although the card has left the field. The view adds `pending`: those
+  // in the chain that are still to happen, in the same form.
   const state = { rules, lp: [...(board?.lp ?? [8000, 8000])], turn: 0, turnPlayer: 0, phase: 0, lastActor: -1, source: 0, resolved: [] }, chain = [];
   // Monsters that are face-down but not a secret, because they were seen before they were turned or Set: by place, a
   // bit for each player who knows them.
   const known = new Map(board?.known);
-  let stopped = false;
+  let stopped = false, solving = 0; // the chain link being resolved, from 1, or 0 when none is
 
   // What player p is allowed to know. Hidden cards carry no code.
   function view(p) {
@@ -287,7 +288,8 @@ export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = 
       deckList: who === p ? list(who, Loc.DECK).flatMap((c) => (c ? [c.code] : [])).sort((a, b) => a - b) : [],
       extra: who === p ? list(who, Loc.EXTRA) : [], extraCount: core.duelQueryCount(handle, who, Loc.EXTRA),
     });
-    return { ...state, player: p, me: side(p), opp: side(1 - p) };
+    const pending = chain.slice(0, solving ? solving - 1 : chain.length).filter((c) => !c.negated).map(({ code, player }) => ({ code, player }));
+    return { ...state, pending, player: p, me: side(p), opp: side(1 - p) };
   }
 
   const BOTH = 3;
@@ -316,10 +318,10 @@ export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = 
       case M.LPUPDATE: lp(m.player, m.lp); break;
       case M.SUMMONING: case M.SPSUMMONING: case M.FLIPSUMMONING: state.lastActor = m.controller; break;
       case M.CHAINING: state.lastActor = m.triggering_controller; state.source = m.code; chain.push({ code: m.code, player: m.triggering_controller }); break;
-      case M.CHAIN_SOLVING: state.source = chain[m.chain_size - 1]?.code ?? 0; break;
+      case M.CHAIN_SOLVING: solving = m.chain_size; state.source = chain[m.chain_size - 1]?.code ?? 0; break;
       case M.CHAIN_NEGATED: case M.CHAIN_DISABLED: if (chain[m.chain_size - 1]) chain[m.chain_size - 1].negated = true; break;
       case M.CHAIN_SOLVED: { const c = chain[m.chain_size - 1]; if (c && !c.negated) state.resolved = [...state.resolved, { code: c.code, player: c.player }]; break; }
-      case M.CHAIN_END: chain.length = 0; state.source = 0; break;
+      case M.CHAIN_END: chain.length = 0; solving = 0; state.source = 0; break;
       case M.ATTACK: state.lastActor = m.card.controller; break;
     }
   }
