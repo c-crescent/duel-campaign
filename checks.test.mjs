@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { SelectBattleCMDAction as Battle, SelectIdleCMDAction as Idle } from "ocgcore-wasm";
 import { Loc, M, Pos, createDuel, createSimulator, declarable, isFaceDown, loadRecord, replayDuel, rng, rulesFor, runDuel, saveRecord, simulation, TAKE_BACK } from "./engine.js";
-import { dueEffect, findSum, makeBot, negated, safeFromAttacks, worthIt } from "./bot.js";
+import { dueEffect, findSum, makeBot, negated, safeFromAttacks, setIsDoomed, worthIt } from "./bot.js";
 import * as C from "./campaign.js";
 const data = JSON.parse(readFileSync("data.json", "utf8"));
 const id = (name) => Object.values(data.cards).find((c) => c.name === name).id;
@@ -522,6 +522,31 @@ test("the CPU knows a Trap Stun still holds after it has left", async () => {
   assert.equal(step, 2);
   assert.deepEqual(r.used, []);
   assert.deepEqual(r.view.resolved, [{ code: id("Trap Stun"), player: 0 }]);
+});
+
+test("the CPU doesn't Set a card with Dust Tornado for a Heavy Storm to destroy", async () => {
+  // It answers our Spell with Dust Tornado, which then offers to Set a card from its hand.
+  const answer = async (spell, ...hand) => {
+    let done = false;
+    const act = (m) => (m.type === M.SELECT_IDLECMD && !done && m.activates.length ? (done = true, idle(Idle.SELECT_ACTIVATE)) : null);
+    const r = await against([[0, spell, Loc.HAND], [1, "Dust Tornado", Loc.SZONE], ...hand.map((name) => [1, name, Loc.HAND])], act);
+    assert.deepEqual(r.used, ["Dust Tornado"]);
+    assert.deepEqual(r.view.pending, [], "nothing is left to happen after the chain");
+    const names = (list) => list.filter((c) => c?.code && data.cards[c.code].type & 6).map((c) => data.cards[c.code].name).sort();
+    return { set: r.view.opp.spells.filter(Boolean).length, grave: names(r.view.opp.grave), hand: r.view.opp.hand.length };
+  };
+  const none = await answer("Heavy Storm", "Heavy Storm", "Mirror Force");
+  assert.deepEqual([none.set, none.grave], [0, ["Dust Tornado"]]);
+  const one = await answer("Pot of Greed", "Heavy Storm", "Mirror Force");
+  assert.deepEqual([one.set, one.grave, one.hand], [1, ["Dust Tornado"], none.hand - 1], "nothing threatens the new card");
+  assert.equal((await answer("Pot of Greed", "Heavy Storm")).set, 0, "a Normal Spell gains nothing from being Set");
+  const doomed = (name, player) => setIsDoomed(data, { player: 0, pending: [{ code: id(name), player }] });
+  for (const [name, mine, theirs] of [["Heavy Storm", true, true], ["Judgment Dragon", true, true], ["Harpie's Feather Duster", false, true], ["Delta Crow - Anti Reverse", false, true],
+    ["Gryphon's Feather Duster", true, false], ["Mystical Space Typhoon", false, false], ["Dark Hole", false, false], ["Spell Purification", false, false]])
+    assert.deepEqual([doomed(name, 0), doomed(name, 1)], [mine, theirs], name);
+  const choose = { type: M.SELECT_CARD, min: 1, max: 1, selects: ["Heavy Storm", "Mirror Force"].map((name, sequence) => ({ code: id(name), controller: 0, location: Loc.HAND, sequence })) };
+  const view = { turn: 1, player: 0, me: { monsters: [], spells: [], hand: [] }, opp: { monsters: [], spells: [], hand: [] } };
+  assert.deepEqual((await bots(1)[0](choose, { view, hint: data.system[510], retries: 0 })).indicies, [1], "a Trap before a Normal Spell");
 });
 
 test("the CPU doesn't attack into Waboku, or use an effect Skill Drain negates", () => {

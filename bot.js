@@ -1,6 +1,6 @@
 // The CPU player. It only sees what `context.view` shows it, so it never peeks at your cards.
 import { OcgResponseType as R, SelectBattleCMDAction as Battle, SelectIdleCMDAction as Idle } from "ocgcore-wasm";
-import { Loc, M, Pos, declarable, isFaceDown, sumIsValid } from "./engine.js";
+import { Loc, M, Pos, declarable, describe, isFaceDown, sumIsValid } from "./engine.js";
 import { makePlanner } from "./planner.js";
 
 const T = { MONSTER: 1, SPELL: 2, TRAP: 4, EFFECT: 0x20, RITUAL: 0x80, QUICK: 0x10000, EQUIP: 0x40000, FIELD: 0x80000, FLIP: 0x200000, TUNER: 0x1000, SYNCHRO: 0x2000 };
@@ -79,6 +79,16 @@ const diesInDefense = (d, c) => /If this card is in face-up Defense Position, de
 
 // Waboku: for the rest of the turn their monsters can't be destroyed by battle, and they take no damage.
 export const safeFromAttacks = (data, v) => Boolean(v.resolved?.some((x) => x.player !== v.player && data.cards[x.code]?.name === "Waboku"));
+
+// Effects that destroy every Spell and Trap of one side or both, Set ones included.
+const CLEARS = /destroy (?:all|as many) (?:other )?(?:set |face-down )?(?:cards|spells?(?: cards?)?(?: and |\/)traps?(?: cards?)?) (on the field|on your side|your opponent controls|they control|in their|on your opponent's side)/gi;
+
+// True when an effect still to happen in this chain, such as Heavy Storm, would destroy a card we Set now.
+export const setIsDoomed = (data, v) => Boolean(v.pending?.some((x) => [...(data.cards[x.code]?.desc ?? "").matchAll(CLEARS)]
+  .some(([, where]) => /on the field/i.test(where) || /on your side/i.test(where) === (x.player === v.player))));
+
+// A Spell or Trap that is better Set than kept in the hand. A Quick-Play Spell only works in their turn if it was Set.
+const worthSetting = (d) => Boolean(d) && (d.type & T.TRAP ? d.role !== "never" : Boolean(d.type & T.QUICK) && ["boost", "hinder", "shield", "toDefense"].includes(d.role));
 
 // `plan: false` leaves out looking ahead, for the players inside the planner's own trial duels.
 export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.warn("The CPU stopped looking ahead:", e.message) } = {}) {
@@ -238,8 +248,7 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
       else if (d.atk >= 1000 && (d.atk > threat || beatable(d.atk) && d.atk >= d.def && !runOver(d.atk, theirs))) add(Idle.SELECT_POS_CHANGE, i, 43);
     });
     if (myBack < 4) m.spell_sets.forEach((c, i) => {
-      const d = card(c); // a Quick-Play Spell only works in their turn if it was Set
-      if (d.type & T.TRAP ? d.role !== "never" : d.type & T.QUICK && ["boost", "hinder", "shield", "toDefense"].includes(d.role)) add(Idle.SELECT_SPELL_SET, i, 30);
+      if (worthSetting(card(c))) add(Idle.SELECT_SPELL_SET, i, 30);
     });
 
     let pick = null;
@@ -359,6 +368,7 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
       if (source && onField && helps(source, v)) return mine ? 5000 + w : -w;
       if (source && onField && hurts(source, v)) return mine ? -w : 5000 + w;
       if (/add to your hand/i.test(hint)) return keep(card(n)) + (mine ? 1 : 0);
+      if (/card\(s\) to Set/i.test(hint) && c.location === Loc.HAND) return (worthSetting(card(n)) ? 10000 : 0) + keep(card(n));
       if (/Special Summon|equip/i.test(hint)) return mine ? w + 1 : w;
       if (HARMFUL.test(hint) || onField) return mine ? -w : 5000 + w;
       return w;
@@ -407,7 +417,12 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
     switch (m.type) {
       case M.SELECT_EFFECTYN: return { type: R.SELECT_EFFECTYN, yes: !negated(data, m, v) && worthIt(data, m.code, v, used) };
       // 30 is the engine's "A replay occurred, continue the attack?"
-      case M.SELECT_YESNO: return { type: R.SELECT_YESNO, yes: Number(m.description) === 30 ? goOn(v) : true };
+      case M.SELECT_YESNO: {
+        if (Number(m.description) === 30) return { type: R.SELECT_YESNO, yes: goOn(v) };
+        // Dust Tornado and Wild Tornado offer to Set a Spell or Trap from the hand.
+        const sets = /^Set 1\b/.test(describe(data, m.description));
+        return { type: R.SELECT_YESNO, yes: !sets || !setIsDoomed(data, v) && v.me.hand.some((c) => worthSetting(card(c))) };
+      }
       case M.SELECT_OPTION: return { type: R.SELECT_OPTION, index: roll(m.options.length) };
       case M.SELECT_POSITION: {
         const d = data.cards[m.code], threat = Math.max(0, ...alive(v.opp.monsters).map(wall));

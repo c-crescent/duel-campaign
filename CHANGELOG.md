@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- The computer no longer Sets a card with Dust Tornado or Wild Tornado when Heavy Storm or a similar effect is about to destroy it. When it does Set one, it picks a Trap, or a Quick-Play Spell it wants to hold, over a Normal Spell.
 - A first win over an opponent always brings at least 3 cards you don't own. Late in a chapter it could bring 2, 1 or none, because the promo cards had run out.
 - The computer no longer turns its Cloudians or Berserk Gorilla to Defense Position, where they destroy themselves, unless their effects are negated.
 - The computer remembers a monster it has seen after it is turned face-down, for example by Book of Moon, and attacks it when it can beat its DEF. It forgets when face-down cards are shuffled, as by Magical Hats.
