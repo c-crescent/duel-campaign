@@ -4,6 +4,8 @@ import { deckChoice, deckEditor, deckShelf } from "./deck-ui.js";
 import { NAME, button, cardFace, portrait, cardList, cardNumbers, cardTags, cardText, confirmDialog, deckFacts, deckName, dialog, dropdown, h, isMonster, lookButton, productArt, rightClick, showBanList, tabBar } from "./card-ui.js";
 
 const SAVE_KEY = "ygo-campaign-save", LOST_KEY = "ygo-campaign-save-unreadable";
+// Turns on infinite DP in the settings, for debugging. Anyone can read it here, so it only prevents accidents.
+const DEBUG_PASSWORD = "dz2077";
 
 // `shell` is what ui.js lends: the data, the page's root, how to leave, and `duel(you, cpu, options)`, which plays one
 // duel and resolves to its result, together with a button that saves the duel's record.
@@ -41,6 +43,7 @@ export function campaign(shell) {
 
   const nameOfStarter = (set) => set.replace("Starter Deck: ", "");
   const dpText = (n) => `${n.toLocaleString("en")} DP`;
+  const purse = () => (save.infinite ? "∞ DP" : dpText(save.dp));
   const last = () => data.opponents.at(-1);
 
   // ---- Shared pieces ---------------------------------------------------------------------------
@@ -48,7 +51,7 @@ export function campaign(shell) {
   // The campaign's menu, with `panel` slid in beside it. Before a deck is chosen, only the way out works.
   function menu(panel = null) {
     shell.show({ mode: "Campaign", back: shell.leave, panel,
-      status: save ? h("p.purse", {}, h("b", { id: "dp" }, dpText(save.dp)), h("span", {}, `${C.beaten(data, save)} of ${data.opponents.length} beaten`)) : null,
+      status: save ? h("p.purse", {}, h("b", { id: "dp" }, purse()), h("span", {}, `${C.beaten(data, save)} of ${data.opponents.length} beaten`)) : null,
       items: TABS.map(([key, label, go]) => [key, label, go, !save]) });
   }
   const warning = () => (stored ? null : h("p.warn", { role: "alert" }, "This browser won't keep your progress. Download your save from Settings before you leave."));
@@ -262,7 +265,7 @@ export function campaign(shell) {
     const star = stars(r.result === "loss" ? o.deck : yourDeck())[0];
     root.replaceChildren(h("main.camp.over", {},
       h("div.outcome", {}, h("div.thumb", { "aria-hidden": "true" }, cardFace(star)), h("div", {}, h("h1", {}, r.title), h("p.lead", {}, r.how),
-      reward ? h("p.reward", {}, `You earn ${dpText(reward.dp)}${reward.first ? " for your first win" : ""}. You have ${dpText(save.dp)}.`) : null,
+      reward ? h("p.reward", {}, `You earn ${dpText(reward.dp)}${reward.first ? " for your first win" : ""}. You have ${purse()}.`) : null,
       reward?.first && o.end ? h("p.lead", {}, `“${o.end}”${o === last() ? " You have finished the campaign." : ""}`) : null,
       news.map((n) => h("p", {}, n)),
       cards.length ? h("section", { "aria-label": "Cards you won" }, h("p", {}, cards.length === 1 ? "You also win 1 random unowned card:" : `You also win ${cards.length} random unowned cards:`),
@@ -344,7 +347,7 @@ export function campaign(shell) {
     const offer = (art, name, about, label, enabled, act, count = "") => h("li", {}, art, name, h("p", {}, about), h("p", { class: "count-of", title: "Cards you have" }, count),
       h("div.buttons", {}, h("button.act.main", { type: "button", disabled: !enabled, onclick: act }, label)));
     // A deck costs much more than a pack and has no quantity to ask for, so it is confirmed.
-    const buyDeck = (name, cards, price, pay) => confirmDialog({ title: `Buy the ${name} deck?`, text: `All ${cards} cards for ${dpText(price)}. You have ${dpText(save.dp)}.`,
+    const buyDeck = (name, cards, price, pay) => confirmDialog({ title: `Buy the ${name} deck?`, text: `All ${cards} cards for ${dpText(price)}. You have ${purse()}.`,
       yes: `Buy for ${dpText(price)}`, sound: "", act: () => {
         const at = root.querySelector(".shelves").scrollTop;
         if (pay()) { shell.sound("coinflip"); const got = convert(); remember(); shop(); root.querySelector(".shelves").scrollTop = at; announce(got); }
@@ -365,7 +368,7 @@ export function campaign(shell) {
       const bought = save.starters.includes(d.set), unlocked = C.structureOpen(data, save, d), [e, c] = d.after;
       return offer(productArt(data, d.set, coverOf(d.set), "box"), deckName(d.title, () => shell.showCards(d.set, marks(d.cards))),
         unlocked || bought ? `Structure deck of ${d.cards.length} cards.` : `Structure deck. Sold once you have beaten the boss of ${C.ERAS[e]} ${YEARS[e][c - 1]}.`,
-        bought ? "Bought" : unlocked ? `Buy for ${dpText(C.STRUCTURE_PRICE)}` : "Locked", !bought && unlocked && save.dp >= C.STRUCTURE_PRICE,
+        bought ? "Bought" : unlocked ? `Buy for ${dpText(C.STRUCTURE_PRICE)}` : "Locked", !bought && unlocked && C.canPay(save, C.STRUCTURE_PRICE),
         () => buyDeck(d.title, d.cards.length, C.STRUCTURE_PRICE, () => C.buyStructure(data, save, d)));
     });
     // Start on the newest era that is open.
@@ -375,7 +378,7 @@ export function campaign(shell) {
       const bought = save.starters.includes(set);
       return offer(productArt(data, set, coverOf(set), "box"), deckName(nameOfStarter(set), () => shell.showCards(set, marks(ids))),
         unlocked || bought ? `All ${ids.length} cards of the deck.` : `Starter deck. Sold once you have beaten the boss of ${C.ERAS[later.after[0]]} ${YEARS[later.after[0]][later.after[1] - 1]}.`,
-        bought ? "Bought" : unlocked ? `Buy for ${dpText(C.STARTER_PRICE)}` : "Locked", !bought && unlocked && save.dp >= C.STARTER_PRICE,
+        bought ? "Bought" : unlocked ? `Buy for ${dpText(C.STARTER_PRICE)}` : "Locked", !bought && unlocked && C.canPay(save, C.STARTER_PRICE),
         () => buyDeck(nameOfStarter(set), ids.length, C.STARTER_PRICE, () => C.buyStarter(data, save, set)));
     };
     // An era's packs are in groups, each with a heading. Decks need none: their tab names them.
@@ -462,7 +465,7 @@ export function campaign(shell) {
     const show = (id) => {
       const tier = C.cardTier(data, save, id), owned = save.owned[id] ?? 0, limit = data.cards[id].limit;
       read(box, id,
-        tier && owned < limit ? h("button.act", { type: "button", id: "buy", "data-sound": "coinflip", disabled: save.dp < C.TIERS[tier].buy, onclick: () => { if (C.buyCard(data, save, id)) { remember(); collection(set, id); } } }, `Buy for ${dpText(C.TIERS[tier].buy)}`)
+        tier && owned < limit ? h("button.act", { type: "button", id: "buy", "data-sound": "coinflip", disabled: !C.canPay(save, C.TIERS[tier].buy), onclick: () => { if (C.buyCard(data, save, id)) { remember(); collection(set, id); } } }, `Buy for ${dpText(C.TIERS[tier].buy)}`)
           : tier ? null : h("p.quiet", {}, C.allExtras(data).includes(id) ? "Not sold alone. Win it, or find it in the special pack." : "Not for sale until a pack or deck that holds it is in the shop."));
     };
     page("collection", "Collection",
@@ -504,11 +507,30 @@ export function campaign(shell) {
       h("div.erase", {}, over)].filter(Boolean);
   }
 
+  // For debugging: infinite DP for the saved campaign. Turning it on asks for the password; turning it off doesn't.
+  function debugControls(redraw) {
+    const set = (on) => { if (on) save.infinite = true; else delete save.infinite; remember(); redraw(); document.getElementById("infinite-dp")?.focus({ preventScroll: true }); };
+    const ask = () => {
+      const error = h("p.warn", { role: "alert", id: "debug-error" });
+      const word = h("input", { type: "password", id: "debug-password", autocomplete: "off", "aria-describedby": "debug-error", oninput: () => { error.textContent = ""; } });
+      const d = dialog("Infinite DP", h("form.quantity", { novalidate: true, onsubmit: (e) => {
+        e.preventDefault();
+        if (word.value === DEBUG_PASSWORD) { d.close(); set(true); } else { error.textContent = "That password is wrong."; word.select(); }
+      } }, h("label", { for: "debug-password" }, "Password"), word, error,
+      h("div.buttons", {}, h("button.act.main", { type: "submit" }, "Turn on"), button("Cancel", () => d.close()))));
+      word.focus();
+    };
+    const toggle = button(save?.infinite ? "Turn off infinite DP" : "Infinite DP", () => (save.infinite ? set(false) : ask()));
+    toggle.id = "infinite-dp"; toggle.disabled = !save;
+    return [h("p.quiet", {}, !save ? "Start a campaign to use this." : save.infinite ? `Infinite DP is on. Turned off, you have ${dpText(save.dp)}.` : "Buy anything in the campaign without spending DP. Needs a password."),
+      h("div.buttons", {}, toggle)];
+  }
+
   // Reads the kept save. One from before extra copies were turned into DP has them turned now.
   function open() {
     load();
     if (save) announce(convert());
   }
 
-  return { enter: () => { if (!save) open(); if (save) menu(); else newGame(); }, saveControls };
+  return { enter: () => { if (!save) open(); if (save) menu(); else newGame(); }, saveControls, debugControls };
 }

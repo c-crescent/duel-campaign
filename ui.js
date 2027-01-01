@@ -79,7 +79,7 @@ const choiceOptions = () => [option("askAlways", "Ask at every chance to respond
 const settingsPanel = () => ({ key: "settings", title: "Settings", close: () => home(),
   body: h("div.list.settings", { "data-list": "settings" },
     h("div", {}, group("Sound and speed", ...soundOptions(), buttonSounds(), speedOption()), group("Choices in a duel", ...choiceOptions())),
-    h("div", {}, group("Your portrait", ...portraitControls(() => home(settingsPanel()))), group("Campaign save", ...campaignMenu.saveControls(() => home(settingsPanel()))))) });
+    h("div", {}, group("Your portrait", ...portraitControls(() => home(settingsPanel()))), group("Campaign save", ...campaignMenu.saveControls(() => home(settingsPanel()))), group("Debug", ...campaignMenu.debugControls(() => home(settingsPanel()))))) });
 
 // Free duel: you and the computer each play a starter deck or a boss deck.
 const TABS = { starters: ["Starter Decks", "Choose your starter deck"], bosses: ["Boss Decks", "Choose a boss deck"] };
