@@ -16,10 +16,12 @@ export const TUNES = {
   defeat: [392, 349, 311, 262],
   tie: [392, 392],
 };
+// What a press in the menus sounds like. These have a setting of their own.
+const PRESSES = ["button", "menu"];
 // Fetched as the page opens, so that the first press is heard.
 const AT_ONCE = ["button", "menu", "set", "draw", "coinflip", "shuffle"];
 
-let context = null; // one for the whole page, made on the first sound, which follows a click
+let context = null, output = null; // one of each for the whole page, made on the first sound, which follows a click
 const loaded = new Map(); // name -> a promise of the decoded file, or of null when it can't be had
 
 function load(name) {
@@ -40,17 +42,20 @@ function tune(notes) {
     gain.gain.setValueAtTime(0, at);
     gain.gain.linearRampToValueAtTime(0.18, at + 0.02);
     gain.gain.exponentialRampToValueAtTime(0.001, at + long);
-    oscillator.connect(gain).connect(context.destination);
+    oscillator.connect(gain).connect(output);
     oscillator.start(at);
     oscillator.stop(at + long);
   });
 }
 
+// `settings` holds `sound` (on or off), `volume` (0 to 100) and `buttons` (whether presses are heard).
 export function createSounds(settings) {
-  if (settings.sound && window.OfflineAudioContext) AT_ONCE.forEach(load);
+  const on = () => settings.sound && settings.volume > 0;
+  if (on() && window.OfflineAudioContext) AT_ONCE.forEach(load);
   const ready = () => {
-    if (!settings.sound || !window.AudioContext) return false;
-    context ??= new AudioContext();
+    if (!on() || !window.AudioContext) return false;
+    if (!context) { context = new AudioContext(); output = context.createGain(); output.connect(context.destination); }
+    output.gain.value = (settings.volume / 100) ** 2; // squared, so that half way sounds about half as loud
     if (context.state === "suspended") context.resume().catch(() => {});
     return true;
   };
@@ -60,14 +65,14 @@ export function createSounds(settings) {
     // A file that hasn't arrived is skipped: a late sound would belong to something else. No name, no sound.
     // `softer` scales the volume down.
     play(name, softer = 1) {
-      if (!name || !ready()) return;
+      if (!name || PRESSES.includes(name) && !settings.buttons || !ready()) return;
       if (TUNES[name]) return tune(TUNES[name]);
       const buffer = loaded.get(name)?.buffer;
       if (!buffer) { load(name); return; }
       const source = context.createBufferSource(), gain = context.createGain();
       source.buffer = buffer;
       gain.gain.value = SOUNDS[name] * softer;
-      source.connect(gain).connect(context.destination);
+      source.connect(gain).connect(output);
       source.start();
     },
   };

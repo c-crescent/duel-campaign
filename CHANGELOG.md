@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Sound has a **Volume** slider, in **Settings** and in the menu of a duel. **Button sounds** in Settings turns off the sound of buttons and menus and keeps those of cards and duels.
 - The game is also a Windows app, YGO Classic, that updates itself. See the README for the download. Progress moves between it and the browser with the save file in **Settings**.
 - On an upright phone, Deck Construction shows two rows or more of both your deck and your storage. The chosen card is a short strip with its buttons; **Read** or its picture shows the whole card. The filters open over the deck, and the Side Deck button says **+1 Side**.
 - In the shop, a starter deck you own stays on the shelf, marked **Bought**, as a structure deck does.
