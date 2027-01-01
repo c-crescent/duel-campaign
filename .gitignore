@@ -3,3 +3,5 @@ out/
 .sources/
 __pycache__/
 coverage.json
+windows/game/
+windows/dist*/

@@ -114,3 +114,10 @@ jobs:
       - id: again
         if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v5
+  # The Windows app follows the site: installed apps update themselves to what was just published.
+  windows:
+    needs: deploy
+    if: ${{ !cancelled() && needs.deploy.result == 'success' }} # skipped tests would skip this job too
+    permissions:
+      contents: write
+    uses: ./.github/workflows/windows.yml

@@ -1,0 +1,24 @@
+{
+  "name": "ygo-classic",
+  "productName": "YGO Classic",
+  "version": "0.0.0",
+  "description": "YGO Classic, a single-player card duel game",
+  "author": "c-crescent",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "main": "main.js",
+  "scripts": {
+    "start": "node pack.mjs && electron .",
+    "build": "node pack.mjs && electron-builder --win --publish never",
+    "test:update": "node update.test.mjs"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
+  },
+  "devDependencies": {
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0",
+    "playwright-core": "^1.66.1"
+  }
+}

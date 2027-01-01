@@ -1,10 +1,10 @@
 # YGO campaign: master plan
 
 Read this first in any chat that works on the game. Update the Status table when a workstream changes.
-Last updated: 31 December 2026.
+Last updated: 1 January 2027.
 
 ## The game
-Single-player, in the browser, free and open source. No online play.
+Single-player, in the browser or as a Windows app, free and open source. No online play.
 Loop: pick a starter or structure deck -> duel CPU opponents -> earn DP -> open packs -> improve the deck -> face stronger opponents -> complete the collection.
 
 ## MVP 0.1 (released 29 December 2026)
@@ -454,5 +454,6 @@ Each can be a separate chat in this project. Start it with: "Read PLAN.md and RE
 - **Difficulty curve:** it now comes from the deck lists alone. The first opponents beat an unchanged starter about 40% of the time (measured with the CPU); real play decides whether that is right.
 - **Card wording by era:** default scripts use modern errata. Only some cards have period versions (about 190 Goat, 69 Pre-Errata overall), so eras 2 and 3 will not be perfectly period-accurate.
 - **Rights:** the project is unofficial and uses Konami's names, art and text. Free and open source does not remove that risk.
+- **Windows app** (the owner asked for one that updates itself, and named its window YGO Classic, 1 January 2027): the same page in Electron, in `windows/`. Claude's choices, for the owner to change: the whole app is called YGO Classic (installer, Start menu, window) while the game's own title stays Last Draw; it follows `main` as the site does, not the numbered releases; updates download during play and are installed on closing, so a duel is never interrupted. The installer isn't signed, so Windows warns when it is first run; signing needs a paid certificate. The save's address and folder (main.js) must never change, or players lose their progress.
 - **Hosting:** GitHub Pages at https://c-crescent.github.io/duel-campaign/. `.github/workflows/pages.yml` builds and publishes every push to `main`. It tests first, unless a pull request's checks already passed on exactly the same files, which is the case when `main` hadn't changed since they ran (31 December 2026). Here and on pull requests the tests are split over machines that run side by side (the checks, the test duels in three parts, the screen tests in two, which also run several at a time), so the wait is as long as the slowest part. In the test duels the CPU looks ahead mostly against bosses. The site is public. data.json is committed, so builds don't download card sources and card versions stay fixed until someone runs `npm run data`.
 - The grind target is about 300 wins (30 December 2026). The other assumptions above stand unless the owner changes them.
