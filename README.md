@@ -4,6 +4,8 @@ A single-player Yu-Gi-Oh! game that runs in your browser. Play the campaign from
 
 **[Play it here](https://c-crescent.github.io/duel-campaign/).** There is nothing to install and no account. It works on a computer, or on a phone held upright.
 
+**[Download the Windows app](https://github.com/c-crescent/duel-campaign/releases/download/windows/YGO-Classic-Setup.exe)** (YGO Classic) to play the same game in a window of its own. It updates itself: a new version downloads while you play and is installed when you close the game. The installer isn't signed, so Windows may warn about it: choose **More info**, then **Run anyway**. The app keeps its own progress. To bring yours from the browser, press **Download** in the browser's **Settings**, then **Load a file** in the app's.
+
 [PLAN.md](PLAN.md) has the road map and [CHANGELOG.md](CHANGELOG.md) says what each version contains.
 
 ## The campaign
@@ -57,6 +59,9 @@ Needs Git, Bash and Node 22 or newer.
 ### Hosting
 Every pull request is tested by `.github/workflows/test.yml`. Each push to `main` is built and published to https://c-crescent.github.io/duel-campaign/ by `.github/workflows/pages.yml`, which tests it first unless a pull request's checks already passed on the same files.
 
+### The Windows app
+`windows/` wraps the built page in Electron. After each publish to the site, `.github/workflows/windows.yml` builds the installer and puts it in the [windows release](https://github.com/c-crescent/duel-campaign/releases/tag/windows), where installed apps look for updates when they start and every hour. A pull request that changes `windows/` is tested on a Windows machine: an older version is installed and has to update itself and keep its save. To run the app from here (on any system): `npm run build`, then `npm install` and `npm start` in `windows/`.
+
 ### Releasing
 1. Set `version` in package.json (and run `npm install` to update package-lock.json), add the version to CHANGELOG.md and update PLAN.md.
 2. Merge to `main` and wait for the Pages workflow to pass.
@@ -98,8 +103,9 @@ Every pull request is tested by `.github/workflows/test.yml`. Each push to `main
 | replay.mjs | Replays a duel record saved from the game: `node replay.mjs duel-123.json` |
 | coverage.mjs, coverage-duel.mjs | Finds cards whose effects never ran: `node coverage.mjs random 4250`, then `node coverage.mjs cards 150` sets up duels around the rest. Run by hand |
 | build.mjs | Bundles everything into one HTML file |
+| windows/ | The Windows app. main.js: its window and updates; pack.mjs: copies the game in and sets the version; electron-builder.yml: the installer and where updates come from; update.test.mjs: the update test |
 | .claude/skills/ui-ux-pro-max | UI UX Pro Max (MIT, licence inside), a design reference Claude reads when working on screens. Copied from github.com/nextlevelbuilder/ui-ux-pro-max-skill at c5bf3c9. Not part of the game |
-| .github/workflows/ | test.yml tests pull requests; pages.yml builds and publishes the site, testing what no pull request tested |
+| .github/workflows/ | test.yml tests pull requests; pages.yml builds and publishes the site, testing what no pull request tested; windows.yml builds, tests and publishes the Windows app |
 
 ## Portraits
 The portraits of opponents are not part of this repository. The game links to the Yu-Gi-Oh! Duel Links portraits on [Yugipedia](https://yugipedia.com/wiki/Category:Yu-Gi-Oh!_Duel_Links_character_portrait_images). The art belongs to Konami and its partners.

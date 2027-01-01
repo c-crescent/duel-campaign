@@ -482,7 +482,7 @@ export function campaign(shell) {
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   };
   function importSave(then) {
-    const note = h("p.quiet", { "aria-live": "polite" }, "Loading a file replaces the progress kept in this browser.");
+    const note = h("p.quiet", { "aria-live": "polite" }, "Loading a file replaces the progress kept here.");
     const pick = h("input", { type: "file", accept: ".json,application/json", "aria-label": "Save file", onchange: async (e) => {
       try { save = C.parseSave(data, await e.target.files[0].text()); const turned = convert(); remember(); d.close(); then(); announce(turned); }
       catch (error) { note.textContent = error instanceof SyntaxError ? "That file isn't a save from this game." : error.message; }
@@ -494,10 +494,10 @@ export function campaign(shell) {
     if (!save) open();
     const erase = () => { save = null; try { localStorage.removeItem(SAVE_KEY); } catch { /* nothing to remove */ } redraw(); };
     const keep = button("Download", () => download(JSON.stringify(save))), over = button("Start over", () =>
-      confirmDialog({ title: "Erase this campaign?", text: "Your cards, DP and wins are deleted from this browser.", yes: "Erase", no: "Keep it", cls: "danger", act: erase }));
+      confirmDialog({ title: "Erase this campaign?", text: "Your cards, DP and wins are deleted for good.", yes: "Erase", no: "Keep it", cls: "danger", act: erase }));
     keep.disabled = over.disabled = !save;
     over.classList.add("warns");
-    return [h("p.quiet", {}, save ? "Your progress is kept in this browser. Download it to keep a copy or to move it to another device." : "No campaign is saved in this browser."),
+    return [h("p.quiet", {}, save ? "Your progress is kept here. Download it to keep a copy or to move it to another device." : "No campaign is saved here."),
       stored ? null : h("p.warn", { role: "alert" }, "This browser won't keep your progress."),
       h("div.buttons", {}, keep, button("Load a file", () => importSave(redraw))),
       // Erasing stands apart, so it isn't pressed by mistake.

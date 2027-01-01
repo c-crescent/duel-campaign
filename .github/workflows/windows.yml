@@ -1,0 +1,82 @@
+# Builds the Windows app. On a pull request that touches it, also checks on a real Windows machine that an installed app
+# updates itself. pages.yml calls this after publishing the site, and the new version then goes to the "windows" release,
+# where installed apps find it.
+name: Windows app
+on:
+  pull_request:
+    paths: [windows/**, .github/workflows/windows.yml]
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            windows/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm ci
+        working-directory: windows
+      # The number of the run that called this, so it must keep growing: a new name for pages.yml would start it again at 1.
+      - run: npm run build
+        working-directory: windows
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+      - name: Check that an older version updates itself to this one
+        if: github.event_name == 'pull_request'
+        working-directory: windows
+        shell: bash
+        run: |
+          mv dist dist-new
+          BUILD_NUMBER=0 npm run build
+          mv dist dist-old
+          mv dist-new dist
+          npm run test:update
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: windows-app
+          path: |
+            windows/dist/YGO-Classic-Setup-*
+            windows/dist/latest.yml
+            windows/dist/*.png
+          retention-days: 7
+          overwrite: true
+  # Apart from the build, so that only this job may write to the repository.
+  publish:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-app
+      - run: |
+          version=$(sed -n 's/^version: //p' latest.yml)
+          notes="The Windows app, version $version, built from $GITHUB_SHA. Download **YGO-Classic-Setup.exe** and open it. The app then keeps itself up to date."
+          gh release view windows > /dev/null 2>&1 ||
+            gh release create windows --prerelease --target "$GITHUB_SHA" --title "Windows app" --notes "$notes"
+          cp "YGO-Classic-Setup-$version.exe" YGO-Classic-Setup.exe # the download link, which stays the same
+          gh release upload windows --clobber "YGO-Classic-Setup-$version.exe" "YGO-Classic-Setup-$version.exe.blockmap" YGO-Classic-Setup.exe
+          # Last, because this is what tells installed apps about the version.
+          gh release upload windows --clobber latest.yml
+          gh release edit windows --notes "$notes"
+          # Three versions stay, for apps that are downloading one right now.
+          gh release view windows --json assets --jq '.assets[].name' | grep -E '^YGO-Classic-Setup-[0-9]' | sed -E 's/\.exe(\.blockmap)?$//' |
+            sort -Vu | head -n -3 | while read -r old; do
+              for file in "$old.exe" "$old.exe.blockmap"; do gh release delete-asset windows "$file" --yes || true; done
+            done
