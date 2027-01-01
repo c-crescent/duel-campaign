@@ -9,8 +9,9 @@ import { createSounds } from "./sound.js";
 import { saveRecord } from "./engine.js";
 
 const data = JSON.parse(document.getElementById("data").textContent), root = document.getElementById("app");
-const KEY = "ygo-campaign-settings", settings = { sound: true, fast: false, askAlways: false, confirmTargets: true, deck: 0, rival: 1 };
+const KEY = "ygo-campaign-settings", settings = { sound: true, volume: 100, buttons: true, fast: false, askAlways: false, confirmTargets: true, deck: 0, rival: 1 };
 try { Object.assign(settings, JSON.parse(localStorage.getItem(KEY))); } catch { /* storage may be blocked */ }
+if (!(settings.volume >= 0 && settings.volume <= 100)) settings.volume = 100;
 const remember = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* play on without it */ } };
 
 const SITE = "https://c-crescent.github.io/duel-campaign/";
@@ -58,15 +59,25 @@ function home(panel = null) {
 // A setting is one row: what it does, and a switch. The whole row can be pressed.
 const option = (key, label, note) => h("label.option", {},
   h("span", {}, h("b", { id: `name-${key}` }, label), h("small", { id: `note-${key}` }, note)),
-  h("input", { type: "checkbox", role: "switch", id: `set-${key}`, "aria-labelledby": `name-${key}`, "aria-describedby": `note-${key}`, checked: settings[key], onchange: (e) => { settings[key] = e.target.checked; remember(); } }));
+  h("input", { type: "checkbox", role: "switch", id: `set-${key}`, "aria-labelledby": `name-${key}`, "aria-describedby": `note-${key}`, checked: settings[key], disabled: key === "buttons" && !settings.sound,
+    onchange: (e) => { settings[key] = e.target.checked; remember(); if (key === "sound") for (const k of ["volume", "buttons"]) document.getElementById(`set-${k}`)?.toggleAttribute("disabled", !settings.sound); } }));
+// The volume is heard when the slider is let go.
+const volume = () => {
+  const text = () => `${settings.volume}%`, shown = h("output", { "aria-hidden": "true" }, text());
+  return h("label.option", {}, h("b", { id: "name-volume" }, "Volume"), h("span.level", {},
+    h("input", { type: "range", id: "set-volume", min: 0, max: 100, step: 5, value: settings.volume, "aria-labelledby": "name-volume", "aria-valuetext": text(), disabled: !settings.sound,
+      oninput: (e) => { settings.volume = e.target.valueAsNumber; shown.value = text(); e.target.setAttribute("aria-valuetext", text()); remember(); },
+      onchange: () => sounds.play("set") }), shown));
+};
 const group = (title, ...rows) => h("section", {}, h("h2", {}, title), ...rows);
-const playOptions = () => [option("sound", "Sound effects", "Buttons, cards and duel results. Most come from the internet."),
-  option("fast", "Fast duels", "Shorter pauses when cards are played.")];
+const soundOptions = () => [option("sound", "Sound effects", "Buttons, cards and duel results. Most come from the internet."), volume()];
+const buttonSounds = () => option("buttons", "Button sounds", "When off, only cards and duels are heard.");
+const speedOption = () => option("fast", "Fast duels", "Shorter pauses when cards are played.");
 const choiceOptions = () => [option("askAlways", "Ask at every chance to respond", "When off, you're asked only when your cards answer what happened."),
   option("confirmTargets", "Confirm chosen cards", "When off, a choice is taken as soon as you make it.")];
 const settingsPanel = () => ({ key: "settings", title: "Settings", close: () => home(),
   body: h("div.list.settings", { "data-list": "settings" },
-    h("div", {}, group("Sound and speed", ...playOptions()), group("Choices in a duel", ...choiceOptions())),
+    h("div", {}, group("Sound and speed", ...soundOptions(), buttonSounds(), speedOption()), group("Choices in a duel", ...choiceOptions())),
     group("Campaign save", ...campaignMenu.saveControls(() => home(settingsPanel())))) });
 
 // Free duel: you and the computer each play a starter deck or a boss deck.
@@ -101,7 +112,7 @@ const recordButton = (record) => (record ? button("Save duel record", () => down
 function menu({ log, surrender, match, record }) {
   const d = dialog(surrender ? "Menu" : "Settings",
     // The settings and the log scroll, so the buttons under them are always on screen.
-    h("div.menu-body", {}, h("div.options", {}, ...playOptions(), ...choiceOptions()),
+    h("div.menu-body", {}, h("div.options", {}, ...soundOptions(), speedOption(), ...choiceOptions()),
       log?.length ? h("details", {}, h("summary", {}, "Duel log"), h("ol.log", { tabindex: 0 }, log.map((l) => h("li", {}, l)))) : null),
     h("div.buttons", {}, button(surrender ? "Back to the duel" : "Close", () => d.close(), "main"), recordButton(record), surrender ? button("Give up", () =>
       confirmDialog({ title: match ? "Give up this match?" : "Give up this duel?", text: match ? "The match ends here, with no result, and its score is lost." : "It ends here, with no result.", yes: "Give up", no: "Keep duelling", cls: "danger", act: () => { d.close(); surrender(); } })) : null));

@@ -24,7 +24,7 @@ You win when the computer's life points reach 0 or it has to draw from an empty 
 **Boss decks.** Press **Free Duel**, then **Boss Decks**. All nine are open from the start. Choose one for yourself, or pick one for the computer from **The computer plays**, which also lists the starter decks. It is a single duel with the deck as the boss first plays it, with no Side Deck.
 
 Good to know:
-- **Sound effects** play in the menus, in duels and when a duel ends. Turn them off in the duel's menu or in **Settings**.
+- **Sound effects** play in the menus, in duels and when a duel ends. Turn them off or set their **Volume** in the duel's menu or in **Settings**, which can also turn off **Button sounds** alone.
 - **Fast duels** in the menu shortens the animations. They're off if your device asks for reduced motion.
 - Choose any card you can see to read it. On a phone its details drop from the top; tap anywhere else to close them. In Deck Construction, press **Read** or the card's picture. Choose a Graveyard to look through it.
 - **Menu** holds the duel log, faster duels, a setting to be asked at every chance to respond, one to take your choices without **Confirm** or a second button, and **Give up**.

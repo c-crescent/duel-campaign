@@ -567,6 +567,34 @@ test("sound effects play in the menus, a duel and its result, and the setting st
   }
 });
 
+test("the volume and the button sounds have settings of their own, which are kept", { timeout: 60000 }, async () => {
+  const silence = Buffer.from("524946462600000057415645666d7420100000000100010040 1f0000803e00000200100064617461020000000000".replaceAll(" ", ""), "hex");
+  const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
+  await page.route(/EDOPRO-Soundpack/, (r) => r.fulfill({ body: silence, contentType: "audio/wav", headers: { "access-control-allow-origin": "*" } }));
+  // Each sound is noted with how loud everything plays at that moment: the gain that leads to the speakers.
+  await page.addInitScript(() => { const connect = AudioNode.prototype.connect, start = AudioBufferSourceNode.prototype.start; let out; window.heard = [];
+    AudioNode.prototype.connect = function (to, ...a) { if (to === this.context.destination) out = this; return connect.call(this, to, ...a); };
+    AudioBufferSourceNode.prototype.start = function (...a) { window.heard.push(Math.round(out.gain.value * 100) / 100); return start.apply(this, a); }; });
+  await page.reload({ waitUntil: "networkidle" }); // the sounds of the menus have arrived
+  const heard = async (act) => { await page.evaluate(() => { window.heard = []; }); await act(); return page.evaluate(() => window.heard); };
+  const volume = page.getByRole("slider", { name: "Volume" }), buttons = page.getByRole("switch", { name: "Button sounds" });
+  assert.deepEqual(await heard(() => press(page, "Settings")), [1]);
+  assert.deepEqual(await heard(() => volume.fill("50")), [0.25], "the new volume is heard");
+  assert.deepEqual(await heard(() => buttons.uncheck()), []);
+  assert.deepEqual(await heard(() => press(page, "Close panel", "Settings")), [], "presses are silent");
+  assert.deepEqual(await heard(() => volume.fill("40")), [0.16], "other sounds are not");
+  assert.deepEqual(await heard(() => volume.fill("0")), []);
+  await volume.fill("40");
+  await page.reload();
+  await press(page, "Settings");
+  assert.deepEqual([await volume.inputValue(), await buttons.isChecked()], ["40", false]);
+  await page.locator("#set-sound").uncheck();
+  assert.deepEqual([await volume.isDisabled(), await buttons.isDisabled()], [true, true]);
+  await page.locator("#set-sound").check();
+  assert.deepEqual([await volume.isDisabled(), await buttons.isDisabled()], [false, false]);
+  assert.deepEqual(errors, []);
+});
+
 // Some places that show the page, such as an app's file preview, don't allow workers, or don't allow WebAssembly at all.
 for (const [name, allowed, starts] of [["no workers", "'wasm-unsafe-eval'", true], ["no WebAssembly", "", false]])
   test(`a viewer that allows ${name}: the page ${starts ? "plays without" : "says what to do"}`, { timeout: 60000 }, async () => {
