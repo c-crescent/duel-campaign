@@ -11,6 +11,12 @@ const HARMFUL = /destroy|banish|control|target\(s\)|to the GY|return to the hand
 // What holding a Spell or Trap is worth, on the same scale as a monster's ATK, for choosing what to give up or fetch.
 const KEEP = { draw: 3000, sweep: 2700, pair: 2400, removal: 2300, bounce: 2000, revive: 2200, storm: 2000, fusion: 1800, negate: 1700, ritual: 1700, backrow: 1600, hinder: 1500, shield: 1300, boost: 1200, field: 1200, minor: 600, never: 100 };
 
+// The view with their face-down monsters that we have seen before filled in, such as one turned down by Book of Moon.
+export function recall(v) {
+  const monsters = v.opp.monsters.map((c) => (c?.known ? { ...c, ...c.known, hidden: false } : c));
+  return { ...v, opp: { ...v.opp, monsters } };
+}
+
 const PATIENCE = 120; // questions in one turn before the CPU stops starting anything new
 
 // How often in one turn the CPU starts a card's effect.
@@ -139,7 +145,7 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
       case "bounce": case "pair": return 75;
       case "pick": return 70;
       case "burn": return 90;
-      case "crossout": return theirs.some((x) => x.hidden) ? 75 : 0;
+      case "crossout": return theirs.some((x) => isFaceDown(x.position)) ? 75 : 0;
       case "hinder": return (d.type & T.EQUIP ? faceUp(theirs).some((x) => suits(d, x)) : theirs.length) ? 74 : 0;
       case "revive": return [...v.me.grave ?? [], ...v.opp.grave ?? []].some((x) => x && card(x).type & T.MONSTER && card(x).atk >= Math.min(1400, power(theirs) + 1)) ? 72 : 0;
       // Tributes cost cards, so the new monster has to be better than what we have, or take one of theirs.
@@ -415,7 +421,8 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
       default: return automatic(m);
     }
   }
-  return async (m, ctx) => {
+  return async (m, context) => {
+    const ctx = { ...context, view: recall(context.view) };
     if (ctx.retries) return m.type === M.ANNOUNCE_CARD ? { type: R.ANNOUNCE_CARD, card: anyName(m) } : decline(m) ?? fallback(m, rand);
     // In its own Main Phase, try the turn's lines out before taking the usual choice.
     // An attack is tried out too, since a card of theirs may turn the battle round.

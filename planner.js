@@ -3,7 +3,7 @@
 // Their hidden cards are stood in for by cards that do nothing, and its own deck is in no particular order.
 import { OcgResponseType as R, SelectBattleCMDAction as Battle, SelectIdleCMDAction as Idle } from "ocgcore-wasm";
 import { Loc, M, Pos, createSimulator, isFaceDown, simulation } from "./engine.js";
-import { makeBot, negated, turnLimit, worthIt } from "./bot.js";
+import { makeBot, negated, recall, turnLimit, worthIt } from "./bot.js";
 
 const EQUIP = 0x40000;
 const LOOK = { nodes: 70, width: 6, depth: 6, questions: 80 }; // trial duels per decision, lines kept at each step, moves in a line
@@ -42,9 +42,9 @@ function standIns(data) {
 // The cards of the duel as the CPU sees it, itself as player 0.
 function board(data, v, dummy) {
   const cards = [];
-  const put = (code, controller, location, sequence = 0, position = Pos.FACEDOWN_DEFENSE) => cards.push({ code, controller, location, sequence, position });
+  const put = (code, controller, location, sequence = 0, position = Pos.FACEDOWN_DEFENSE, known = false) => cards.push({ code, controller, location, sequence, position, known });
   [v.me, v.opp].forEach((side, p) => {
-    side.monsters.forEach((c, i) => { if (c) put(c.code ?? dummy.monster, p, Loc.MZONE, i, c.position); });
+    side.monsters.forEach((c, i) => { if (c) put(c.code ?? dummy.monster, p, Loc.MZONE, i, c.position, Boolean(c.known)); });
     // An Equip Card put down by itself would only be destroyed, so it is left out.
     side.spells.forEach((c, i) => { if (c && !(c.code && !isFaceDown(c.position) && data.cards[c.code].type & EQUIP)) put(c.code ?? dummy.spell, p, Loc.SZONE, i, c.position); });
     for (const c of alive(side.hand)) put(c.code ?? dummy.monster, p, Loc.HAND, 0, Pos.FACEDOWN);
@@ -114,7 +114,8 @@ export function makePlanner(data, onError) {
     const answer = async (m, ctx) => {
       if (m.player !== 0) return theirs(m, ctx);
       if (++asked > LOOK.questions || ctx.retries > 3) return stop();
-      if (!even) { even = true; if (makeUp(duel, ctx.view, v)) ctx = { ...ctx, view: duel.view(0) }; }
+      ctx = { ...ctx, view: recall(ctx.view) };
+      if (!even) { even = true; if (makeUp(duel, ctx.view, v)) ctx = { ...ctx, view: recall(duel.view(0)) }; }
       const now = ctx.view;
       if (m.type === M.SELECT_IDLECMD) return command(m.to_bp && !attacked && plan ? Idle.TO_BP : Idle.TO_EP);
       if (m.type === M.SELECT_BATTLECMD) {
@@ -138,7 +139,7 @@ export function makePlanner(data, onError) {
     };
     duel = await start([answer, answer], (events, view) => {
       if (events.some((e) => e.type === M.TOSS_COIN || e.type === M.TOSS_DICE)) unsure = true;
-      if (!end && events.some((e) => e.type === M.NEW_TURN && e.player === 1)) end = view(0);
+      if (!end && events.some((e) => e.type === M.NEW_TURN && e.player === 1)) end = recall(view(0));
     });
     const result = await duel.run();
     if (unsure) return null;
@@ -169,8 +170,9 @@ export function makePlanner(data, onError) {
     const answer = async (m, ctx) => {
       if (m.player !== 0) return theirs(m, ctx);
       if (++asked > LOOK.questions || ctx.retries > 3) return stop();
+      ctx = { ...ctx, view: recall(ctx.view) };
       // The question was put before the monsters were made up to strength, so the view is taken again.
-      if (!even) { even = true; if (makeUp(duel, ctx.view, before)) ctx = { ...ctx, view: duel.view(0) }; }
+      if (!even) { even = true; if (makeUp(duel, ctx.view, before)) ctx = { ...ctx, view: recall(duel.view(0)) }; }
       if (m.type !== M.SELECT_IDLECMD) return bot(m, ctx);
       const over = () => command(m.to_bp && !at.fought ? Idle.TO_BP : Idle.TO_EP);
       if (at) { at.fought = true; return command(Idle.TO_EP); } // back from the Battle Phase
@@ -197,7 +199,7 @@ export function makePlanner(data, onError) {
       return command(chosen.action, chosen.index);
     };
     const theirs = opponent(bot);
-    duel = await start([answer, answer], (events, view) => { if (!end && events.some((e) => e.type === M.NEW_TURN && e.player === 1)) end = view(0); });
+    duel = await start([answer, answer], (events, view) => { if (!end && events.some((e) => e.type === M.NEW_TURN && e.player === 1)) end = recall(view(0)); });
     const result = await duel.run();
     if (result.winner === 0) return { score: WIN, next, made, view: at?.view ?? before };
     if (failed) return null;

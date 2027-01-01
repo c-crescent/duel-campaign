@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- The computer remembers a monster it has seen after it is turned face-down, for example by Book of Moon, and attacks it when it can beat its DEF. It forgets when face-down cards are shuffled, as by Magical Hats.
 - Both duelists' portraits show by their life points in a duel. **Your portrait** in Settings takes an image of your own, which stays on your device; without one, your deck's strongest monster is shown.
 - The shop sorts each era's packs into groups: **Booster packs**, **Duelist Packs**, **Reprint sets**, **Premium Packs**, **Hidden Arsenal** and the **Special pack**. In each group, packs stand in the order they unlock.
 - An effect that has to be used, such as Snatch Steal's life points, now happens by itself when you have nothing to chain. You are still asked when different effects are waiting and you choose which goes first.
