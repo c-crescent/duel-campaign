@@ -347,10 +347,10 @@ export const opponents = [
       |1 Call of the Haunted|1 Breaker the Magical Warrior|2 Luster Dragon|2 Insect Knight|1 Archfiend Soldier` },
   { id: "founder", name: "Yugi (Pharaoh)", place: "The stone tablet chamber", face: "Black Luster Soldier - Envoy of the Beginning", portrait: "YamiYugi(Events)", era: 1, checkpoint: 3, tier: 12,
     end: "That is where it began. It did not end there. Go and see what came next.", bestOf: 3, first: 3000, repeat: 700,
-    deck: `1 Slifer the Sky Dragon|1 Black Luster Soldier - Envoy of the Beginning|1 Dark Magician of Chaos|3 D.D. Warrior Lady|2 Kycoo the Ghost Destroyer|3 D.D. Assailant
-      |2 Magician of Faith|2 Skilled Dark Magician|1 Pot of Greed|1 Graceful Charity|1 Delinquent Duo|1 Snatch Steal|1 Heavy Storm|1 Mystical Space Typhoon
-      |1 Premature Burial|1 Ring of Destruction|1 Torrential Tribute|2 Sakuretsu Armor|2 Smashing Ground|1 Book of Moon|1 Breaker the Magical Warrior|1 Call of the Haunted
-      |1 Sinister Serpent|1 Tribe-Infecting Virus|3 Gemini Elf|2 Mystic Tomato|2 Scapegoat`,
+    deck: `1 Slifer the Sky Dragon|1 Black Luster Soldier - Envoy of the Beginning|1 Dark Magician of Chaos|3 D.D. Warrior Lady|2 Kycoo the Ghost Destroyer
+      |3 D.D. Assailant|2 Magician of Faith|2 Skilled Dark Magician|1 Pot of Greed|1 Snatch Steal|1 Heavy Storm|1 Mystical Space Typhoon|1 Premature Burial
+      |1 Ring of Destruction|1 Torrential Tribute|2 Sakuretsu Armor|2 Smashing Ground|1 Book of Moon|1 Breaker the Magical Warrior|1 Call of the Haunted
+      |1 Sinister Serpent|1 Tribe-Infecting Virus|3 Gemini Elf|2 Mystic Tomato|2 Scapegoat|1 Reinforcement of the Army|1 Nobleman of Crossout`,
     // The best-of-three is played with a tournament deck of the time.
     match: {
       deck: `1 Black Luster Soldier - Envoy of the Beginning|2 Blade Knight|1 Breaker the Magical Warrior|3 D.D. Assailant|3 D.D. Warrior Lady|1 Fiber Jar|2 Kycoo the Ghost Destroyer
@@ -400,10 +400,10 @@ export const opponents = [
       |2 Insect Knight|2 Dark Blade|2 Gagagigo|2 Mad Dog of Darkness|2 Blazing Inpachi|2 Robotic Knight`,
     extra: `2 Cyber Twin Dragon|2 Cyber End Dragon` },
   { id: "magpie", name: "Jaden (Freshman)", place: "The academy's main arena", face: "Elemental HERO Flame Wingman", portrait: "JadenYuki", bestOf: 3, era: 2, checkpoint: 1, tier: 16, first: 3000, repeat: 1000,
-    deck: `3 Elemental HERO Sparkman|1 Elemental HERO Avian|1 Elemental HERO Burstinatrix|2 Elemental HERO Clayman|1 Elemental HERO Bladedge|3 Cyber Dragon|2 D.D. Warrior Lady|3 Mystic Tomato
-      |1 Winged Kuriboh|2 Polymerization|1 E - Emergency Call|1 Jinzo|1 Dark Hole|1 Monster Reborn|1 Delinquent Duo|1 Confiscation|1 Change of Heart|2 Bottomless Trap Hole
-      |1 Pot of Greed|1 Graceful Charity|1 Heavy Storm|1 Mystical Space Typhoon|1 Snatch Steal|1 Mirror Force|1 Ring of Destruction|1 Torrential Tribute|2 Smashing Ground
-      |2 Sakuretsu Armor`,
+    deck: `3 Elemental HERO Sparkman|1 Elemental HERO Avian|1 Elemental HERO Burstinatrix|2 Elemental HERO Clayman|1 Elemental HERO Bladedge|3 Cyber Dragon
+      |1 D.D. Warrior Lady|3 Mystic Tomato|1 Winged Kuriboh|2 Polymerization|1 E - Emergency Call|1 Jinzo|1 Confiscation|2 Bottomless Trap Hole
+      |1 Graceful Charity|1 Heavy Storm|1 Mystical Space Typhoon|1 Snatch Steal|1 Mirror Force|1 Torrential Tribute|2 Smashing Ground|2 Sakuretsu Armor
+      |1 Sangan|1 Breaker the Magical Warrior|1 D.D. Assailant|1 Reinforcement of the Army|1 Nobleman of Crossout|1 Book of Moon|1 Call of the Haunted`,
     extra: `2 Elemental HERO Flame Wingman|2 Elemental HERO Thunder Giant|2 Elemental HERO Rampart Blaster|2 Elemental HERO Shining Flare Wingman`,
     // The best-of-three is played with a tournament deck of the time.
     match: {
@@ -453,10 +453,11 @@ export const opponents = [
       |1 Mystical Space Typhoon|1 Sakuretsu Armor|1 Mirror Force|1 Book of Moon|1 Call of the Haunted|1 Nobleman of Crossout|1 Torrential Tribute|1 Premature Burial
       |1 Dust Tornado|1 Snatch Steal|2 Bottomless Trap Hole|1 Ring of Destruction|1 Solemn Judgment|2 Gemini Elf|2 Archfiend Soldier` },
   { id: "ashby", name: "Jaden (Neo-Spacian)", place: "The rooftop under the stars", face: "Elemental HERO Neos", portrait: "JadenYuki", bestOf: 3, era: 2, checkpoint: 2, tier: 20, first: 3000, repeat: 1000,
-    deck: `3 Elemental HERO Neos|3 Elemental HERO Stratos|3 Neo-Spacian Aqua Dolphin|2 Neo-Spacian Grand Mole|1 Elemental HERO Sparkman|1 Elemental HERO Bladedge
-      |1 Winged Kuriboh|1 Book of Moon|1 E - Emergency Call|2 Cyber Dragon|1 Jinzo|1 Dark Hole|1 Monster Reborn|1 Delinquent Duo|1 Confiscation|1 Change of Heart
-      |2 Bottomless Trap Hole|1 Pot of Greed|1 Graceful Charity|1 Heavy Storm|1 Mystical Space Typhoon|1 Snatch Steal|1 Mirror Force|1 Ring of Destruction
-      |1 Torrential Tribute|3 Smashing Ground|2 Sakuretsu Armor|1 Call of the Haunted`,
+    deck: `3 Elemental HERO Neos|1 Elemental HERO Stratos|3 Neo-Spacian Aqua Dolphin|1 Neo-Spacian Grand Mole|1 Elemental HERO Sparkman|1 Elemental HERO Bladedge
+      |1 Winged Kuriboh|1 Book of Moon|1 E - Emergency Call|3 Cyber Dragon|1 Jinzo|1 Confiscation|2 Bottomless Trap Hole|1 Heavy Storm
+      |1 Mystical Space Typhoon|1 Snatch Steal|1 Mirror Force|1 Ring of Destruction|1 Torrential Tribute|3 Smashing Ground|2 Sakuretsu Armor
+      |1 Call of the Haunted|2 Reinforcement of the Army|1 Sangan|1 Premature Burial|1 Nobleman of Crossout|1 Brain Control|1 D.D. Warrior Lady
+      |1 D.D. Assailant`,
     extra: `2 Elemental HERO Aqua Neos|2 Elemental HERO Grand Neos`,
     // The best-of-three is played with a tournament deck of the time.
     match: {
@@ -508,9 +509,10 @@ export const opponents = [
       |2 Insect Knight` },
   { id: "headmaster", name: "Jaden (Graduating)", place: "The academy at dawn", face: "Elemental HERO Neos", portrait: "JadenYubel", bestOf: 3, era: 2, checkpoint: 3, tier: 24, first: 3000, repeat: 1000,
     end: "Class dismissed. The older students are waiting at the depot gates.",
-    deck: `3 Elemental HERO Neos|3 Elemental HERO Neos Alius|3 Elemental HERO Stratos|3 Miracle Fusion|2 Elemental HERO Ocean|2 Elemental HERO Woodsman
-      |3 Elemental HERO Prisma|2 Cyber Dragon|1 Dark Hole|1 Monster Reborn|1 Delinquent Duo|1 Confiscation|1 Change of Heart|2 Bottomless Trap Hole|1 Pot of Greed
-      |1 Graceful Charity|1 Heavy Storm|1 Mystical Space Typhoon|1 Snatch Steal|1 Mirror Force|1 Ring of Destruction|1 Torrential Tribute|2 Smashing Ground|1 Book of Moon|1 Sakuretsu Armor`,
+    deck: `3 Elemental HERO Neos|3 Elemental HERO Neos Alius|1 Elemental HERO Stratos|3 Miracle Fusion|2 Elemental HERO Ocean|2 Elemental HERO Woodsman
+      |3 Elemental HERO Prisma|2 Cyber Dragon|1 Monster Reborn|2 Bottomless Trap Hole|1 Heavy Storm|1 Mystical Space Typhoon|1 Mirror Force
+      |1 Torrential Tribute|1 Smashing Ground|2 Book of Moon|2 Sakuretsu Armor|2 Reinforcement of the Army|1 Premature Burial|1 Sangan|1 D.D. Warrior Lady
+      |1 Nobleman of Crossout|1 Brain Control|1 E - Emergency Call|1 D.D. Assailant`,
     extra: `2 Elemental HERO Terra Firma`,
     // The best-of-three is played with a tournament deck of the time.
     match: {
@@ -567,9 +569,10 @@ export const opponents = [
       |1 Mirror Force|1 Torrential Tribute|3 Sakuretsu Armor|2 Bottomless Trap Hole|1 Fissure|2 Book of Moon`,
     extra: `2 Magical Android|2 Thought Ruler Archfiend|2 Stardust Dragon|1 Goyo Guardian` },
   { id: "jackdaw", name: "Yusei (Fortune Cup)", place: "The Fortune Cup arena", face: "Stardust Dragon", portrait: "YuseiFudo", bestOf: 3, era: 3, checkpoint: 1, tier: 28, first: 3000, repeat: 1300,
-    deck: `3 Junk Synchron|2 Speed Warrior|2 Quillbolt Hedgehog|3 Cyber Dragon|3 Gene-Warped Warwolf|2 D.D. Warrior Lady|3 Mystic Tomato|2 Caius the Shadow Monarch|1 Dark Hole
-      |1 Monster Reborn|1 Heavy Storm|1 Mystical Space Typhoon|1 Mirror Force|1 Torrential Tribute|2 Bottomless Trap Hole|1 Solemn Judgment|2 Book of Moon
-      |1 Ring of Destruction|1 Call of the Haunted|2 Smashing Ground|1 Pot of Avarice|1 Sangan|3 Luster Dragon`,
+    deck: `3 Junk Synchron|2 Speed Warrior|2 Quillbolt Hedgehog|1 Cyber Dragon|3 Gene-Warped Warwolf|1 D.D. Warrior Lady|3 Mystic Tomato
+      |2 Caius the Shadow Monarch|1 Monster Reborn|1 Heavy Storm|1 Mystical Space Typhoon|1 Mirror Force|1 Torrential Tribute|2 Bottomless Trap Hole
+      |2 Solemn Judgment|2 Book of Moon|1 Smashing Ground|1 Pot of Avarice|1 Sangan|3 Luster Dragon|1 Reinforcement of the Army|1 Brain Control|1 Fissure
+      |1 Breaker the Magical Warrior|1 Card Trooper|1 D.D. Assailant`,
     extra: `3 Junk Warrior|3 Stardust Dragon|2 Nitro Warrior|2 Turbo Warrior|2 Lightning Warrior|2 Armory Arm`,
     // The best-of-three is played with a tournament deck of the time.
     match: {
@@ -627,9 +630,10 @@ export const opponents = [
       |2 Smashing Ground|1 Mirror Force|1 Torrential Tribute|2 Bottomless Trap Hole|2 Dust Tornado|3 Gemini Elf|1 Archfiend Soldier|1 Fissure`,
     extra: `3 Stardust Dragon|2 Junk Warrior|2 Colossal Fighter|1 Goyo Guardian|1 Brionac, Dragon of the Ice Barrier|1 Black Rose Dragon|1 Red Dragon Archfiend` },
   { id: "thorne", name: "Yusei (Dark Signer)", place: "The burning lines", face: "Road Warrior", portrait: "YuseiFudo(RidingSuit)", bestOf: 3, era: 3, checkpoint: 2, tier: 32, first: 3000, repeat: 1300,
-    deck: `3 Junk Synchron|2 Road Synchron|2 Quickdraw Synchron|2 Quillbolt Hedgehog|1 Dandylion|3 Cyber Dragon|3 Gene-Warped Warwolf|2 D.D. Warrior Lady|3 Mystic Tomato
-      |2 Caius the Shadow Monarch|1 Dark Hole|1 Monster Reborn|1 Heavy Storm|1 Mystical Space Typhoon|1 Mirror Force|1 Torrential Tribute|2 Bottomless Trap Hole
-      |1 Solemn Judgment|2 Book of Moon|1 Ring of Destruction|1 Call of the Haunted|2 Smashing Ground|1 Pot of Avarice|1 Sangan`,
+    deck: `3 Junk Synchron|2 Road Synchron|2 Quickdraw Synchron|2 Quillbolt Hedgehog|1 Dandylion|2 Cyber Dragon|3 Gene-Warped Warwolf|2 D.D. Warrior Lady
+      |3 Mystic Tomato|2 Caius the Shadow Monarch|1 Heavy Storm|1 Mystical Space Typhoon|1 Mirror Force|1 Torrential Tribute|2 Bottomless Trap Hole
+      |1 Solemn Judgment|2 Book of Moon|1 Call of the Haunted|2 Smashing Ground|1 Pot of Avarice|1 Sangan|1 Reinforcement of the Army|1 Brain Control
+      |1 Card Trooper|1 Dimensional Prison`,
     extra: `3 Road Warrior|3 Stardust Dragon|3 Junk Warrior|2 Nitro Warrior|2 Junk Archer|2 Armory Arm`,
     // The best-of-three is played with a tournament deck of the time.
     match: {
@@ -693,8 +697,9 @@ export const opponents = [
   { id: "printer", name: "Yusei (Grand Prix)", place: "The final circuit", face: "Shooting Star Dragon", portrait: "YuseiFudo(TheEnforcers)", bestOf: 3, era: 3, checkpoint: 3, tier: 36, first: 3000, repeat: 1300,
     end: "That one was never for sale. Now the collection is whole.",
     deck: `3 Junk Synchron|2 Quickdraw Synchron|2 Quillbolt Hedgehog|1 Dandylion|3 Cyber Dragon|3 Gene-Warped Warwolf|2 D.D. Warrior Lady|3 Mystic Tomato
-      |3 Caius the Shadow Monarch|1 Snatch Steal|1 Dark Hole|1 Monster Reborn|1 Heavy Storm|1 Mystical Space Typhoon|1 Mirror Force|1 Torrential Tribute
-      |2 Bottomless Trap Hole|1 Solemn Judgment|2 Book of Moon|1 Ring of Destruction|1 Call of the Haunted|2 Smashing Ground|1 Pot of Avarice|1 Sangan`,
+      |3 Caius the Shadow Monarch|1 Dark Hole|1 Monster Reborn|2 Mystical Space Typhoon|1 Mirror Force|1 Torrential Tribute|2 Bottomless Trap Hole
+      |1 Solemn Judgment|1 Book of Moon|1 Call of the Haunted|2 Smashing Ground|1 Pot of Avarice|1 Sangan|1 Reinforcement of the Army|1 Mind Control
+      |1 Dimensional Prison`,
     extra: `3 Shooting Star Dragon|3 Stardust Dragon|3 Junk Warrior|3 Junk Destroyer|3 Formula Synchron`,
     // The best-of-three is played with a tournament deck of the time.
     match: {

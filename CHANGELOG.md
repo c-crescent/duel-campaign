@@ -2,6 +2,7 @@
 
 ## Unreleased
 - An effect that has to be used, such as Snatch Steal's life points, now happens by itself when you have nothing to chain. You are still asked when different effects are waiting and you choose which goes first.
+- Bosses keep to the ban list in single duels too. Yugi (Pharaoh), all three Jadens and all three Yuseis had forbidden cards, or too many copies of limited ones, in their own decks; those are swapped for cards the list allows.
 - Sound has a **Volume** slider, in **Settings** and in the menu of a duel. **Button sounds** in Settings turns off the sound of buttons and menus and keeps those of cards and duels.
 - The game is also a Windows app, YGO Classic, that updates itself. See the README for the download. Progress moves between it and the browser with the save file in **Settings**.
 - On an upright phone, Deck Construction shows two rows or more of both your deck and your storage. The chosen card is a short strip with its buttons; **Read** or its picture shows the whole card. The filters open over the deck, and the Side Deck button says **+1 Side**.

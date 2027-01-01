@@ -545,7 +545,7 @@ test("a response can be taken back until its last choice, and the duel carries o
 const rich = () => { const s = C.newSave(data, data.starters[0]); data.opponents.forEach((o) => { s.wins[o.id] = 1; }); s.dp = 1e6; return s; };
 const total = (s) => Object.values(s.owned).reduce((a, b) => a + b, 0);
 
-test("every starter is legal at the start, and every opponent but a boss keeps to its checkpoint's ban list", () => {
+test("every starter is legal at the start, and every opponent keeps to its checkpoint's ban list", () => {
   const first = C.listOf(data, data.opponents[0]);
   for (const starter of [...data.starters, ...data.openingStructures]) {
     const s = C.newSave(data, starter);
@@ -553,12 +553,14 @@ test("every starter is legal at the start, and every opponent but a boss keeps t
     assert.deepEqual(C.listBreaks(data, first, C.activeDeck(s)), [], starter);
   }
   for (const o of data.opponents) {
-    const owned = {}; for (const c of [...o.deck.main, ...o.deck.extra]) owned[c] = 3;
     assert.ok(data.cards[o.face] && !o.line, o.name);
-    // The list is not held against a boss's decks (build-data.mjs holds them to 3 copies).
-    if (o.bestOf) continue;
-    assert.deepEqual(C.deckProblems(data, { owned }, o.deck), [], o.name);
-    assert.deepEqual(C.listBreaks(data, C.listOf(data, o), o.deck), [], o.name);
+    // A boss's match deck counts with its Side Deck.
+    for (const deck of [o.deck, ...(o.match ? [{ ...o.match.deck, side: o.match.side }] : [])]) {
+      assert.deepEqual(C.listBreaks(data, C.listOf(data, o), deck), [], o.name);
+      if (deck !== o.deck) continue;
+      const owned = {}; for (const c of [...deck.main, ...deck.extra]) owned[c] = 3;
+      assert.deepEqual(C.deckProblems(data, { owned }, deck), [], o.name);
+    }
   }
 });
 
