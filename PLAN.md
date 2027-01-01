@@ -303,6 +303,13 @@ The owner reported that the CPU turned Summoned Skull face-down with Book of Moo
 - The interface doesn't show `known` to the player.
 - Not tracked: a monster returned to the hand and Set again, and Spells and Traps.
 
+### Monsters that destroy themselves in defense, 1 January 2027
+The owner reported that the CPU turned its own Cloudians to Defense Position, which destroys them. It defended with any monster weaker than the strongest one it faced.
+
+- bot.js (`diesInDefense`) knows these monsters by their card text: seven Cloudians and Berserk Gorilla. They stay in attack, and are Special Summoned in attack, unless their effects are negated.
+- Adrian Gecko's deck against the other 29 opponents of its era, one duel each: 25 such changes before, none after. Without looking ahead it won 80 of 232 duels before and 85 after, which is no clear difference.
+- Left alone: the CPU may still Set a weak Cloudian face-down, where it is destroyed only once it is attacked or turned face-up in defense.
+
 ### Combo cards that could not work, 31 December 2026
 All 60 GX and 5D's decks played 30 duels each to see which cards the CPU draws and never uses. The clearest cases were decks without the pieces for their own combos:
 

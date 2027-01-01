@@ -2,6 +2,7 @@
 
 ## Unreleased
 - A first win over an opponent always brings at least 3 cards you don't own. Late in a chapter it could bring 2, 1 or none, because the promo cards had run out.
+- The computer no longer turns its Cloudians or Berserk Gorilla to Defense Position, where they destroy themselves, unless their effects are negated.
 - The computer remembers a monster it has seen after it is turned face-down, for example by Book of Moon, and attacks it when it can beat its DEF. It forgets when face-down cards are shuffled, as by Magical Hats.
 - Both duelists' portraits show by their life points in a duel. **Your portrait** in Settings takes an image of your own, which stays on your device; without one, your deck's strongest monster is shown.
 - The shop sorts each era's packs into groups: **Booster packs**, **Duelist Packs**, **Reprint sets**, **Premium Packs**, **Hidden Arsenal** and the **Special pack**. In each group, packs stand in the order they unlock.

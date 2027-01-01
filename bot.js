@@ -74,6 +74,9 @@ export function negated(data, c, v) {
     || Boolean(v.resolved?.some((x) => named(NEGATES_THIS_TURN, x)));
 }
 
+// Cloudians and Berserk Gorilla destroy themselves in face-up Defense Position. One whose effects are negated doesn't.
+const diesInDefense = (d, c) => /If this card is in face-up Defense Position, destroy/i.test(d.desc) && !c?.disabled;
+
 // Waboku: for the rest of the turn their monsters can't be destroyed by battle, and they take no damage.
 export const safeFromAttacks = (data, v) => Boolean(v.resolved?.some((x) => x.player !== v.player && data.cards[x.code]?.name === "Waboku"));
 
@@ -230,7 +233,7 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
     m.pos_changes.forEach((c, i) => {
       const me = v.me.monsters[c.sequence], d = card(me);
       if (!d) return;
-      if (inAttack(me)) { if (me.atk < threat && !beatable(me.atk)) add(Idle.SELECT_POS_CHANGE, i, 20); }
+      if (inAttack(me)) { if (me.atk < threat && !beatable(me.atk) && !diesInDefense(d, me)) add(Idle.SELECT_POS_CHANGE, i, 20); }
       else if (d.type & T.FLIP && isFaceDown(me.position)) add(Idle.SELECT_POS_CHANGE, i, 44);
       else if (d.atk >= 1000 && (d.atk > threat || beatable(d.atk) && d.atk >= d.def && !runOver(d.atk, theirs))) add(Idle.SELECT_POS_CHANGE, i, 43);
     });
@@ -409,8 +412,8 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
       case M.SELECT_POSITION: {
         const d = data.cards[m.code], threat = Math.max(0, ...alive(v.opp.monsters).map(wall));
         // Defend with one that would be run over, or that can't get through anyway and is harder to beat that way.
-        const order = d && (runOver(d.atk, alive(v.opp.monsters)) || d.atk < threat && d.def > d.atk)
-          ? [Pos.FACEUP_DEFENSE, Pos.FACEDOWN_DEFENSE, Pos.FACEUP_ATTACK] : [Pos.FACEUP_ATTACK, Pos.FACEUP_DEFENSE, Pos.FACEDOWN_DEFENSE];
+        const order = d && !diesInDefense(d) && (runOver(d.atk, alive(v.opp.monsters)) || d.atk < threat && d.def > d.atk)
+          ? [Pos.FACEUP_DEFENSE, Pos.FACEDOWN_DEFENSE, Pos.FACEUP_ATTACK] : [Pos.FACEUP_ATTACK, ...(d && diesInDefense(d) ? [Pos.FACEDOWN_DEFENSE, Pos.FACEUP_DEFENSE] : [Pos.FACEUP_DEFENSE, Pos.FACEDOWN_DEFENSE])];
         return { type: R.SELECT_POSITION, position: order.find((p) => m.positions & p) };
       }
       case M.ANNOUNCE_RACE: {
