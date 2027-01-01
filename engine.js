@@ -121,20 +121,43 @@ export async function runDuel({ human, ask, onEvents, onAnswer, onStart, onTakeB
 // A second engine for trying moves out, apart from the one running the real duel. Loading the card scripts is most of the
 // cost of starting a duel, so where the engine's memory can be reached, one loaded duel is copied and put back for each try.
 export async function createSimulator(data) {
-  let memory = null;
-  const real = WebAssembly.instantiate;
-  WebAssembly.instantiate = (bytes, imports, ...rest) => {
-    memory ??= Object.values(imports ?? {}).flatMap((m) => Object.values(m)).find((x) => x instanceof WebAssembly.Memory) ?? null;
-    return real.call(WebAssembly, bytes, imports, ...rest);
-  };
-  let core;
-  try { core = await createCore({ sync: true }); } finally { WebAssembly.instantiate = real; }
+  const { core, memory } = await loadCore();
   return { core, data, memory, problems: [], key: "", handle: null, empty: null };
 }
 
 const FLAGS = Q.CODE | Q.POSITION | Q.ATTACK | Q.DEFENSE | Q.IS_PUBLIC | Q.COUNTERS | Q.STATUS;
 const DISABLED = 0x1, ENABLED = 0x400; // of a card's status: its effects are negated, and its effects have started
 let corePromise;
+
+// Loads the engine, and gives its memory too. ocgcore-wasm 0.1.7 reads each counter on a card the wrong way round, as
+// { count: type }, which also loses one of two types with the same count. So the two halves are swapped in the engine's
+// answer before it is read, which makes it { type: count }. QUERY_LOCATION is that version's name for the function.
+const QUERY_LOCATION = "G";
+async function loadCore() {
+  let memory = null;
+  const core = await createCore({ sync: true, instantiateWasm(imports, done) {
+    memory = Object.values(imports).flatMap((m) => Object.values(m)).find((x) => x instanceof WebAssembly.Memory) ?? null;
+    const module = new WebAssembly.Module(this.wasmBinary), { exports } = new WebAssembly.Instance(module, imports);
+    done({ exports: { ...exports, [QUERY_LOCATION]: (handle, size, query) => {
+      const at = exports[QUERY_LOCATION](handle, size, query), bytes = new DataView(memory.buffer);
+      swapCounters(bytes, at + 4, at + bytes.getUint32(size, true)); // the first four bytes are the length
+      return at;
+    } } }, module);
+  } });
+  return { core, memory };
+}
+// A card is a list of fields, each a 16-bit size, a 32-bit name and its value. An empty place is a size of 0.
+function swapCounters(bytes, from, to) {
+  for (let size; from < to; from += 2 + size) {
+    size = bytes.getUint16(from, true);
+    if (size < 8 || bytes.getUint32(from + 2, true) !== Q.COUNTERS) continue;
+    const count = bytes.getUint32(from + 6, true);
+    for (let i = 0, at = from + 10; i < count; i++, at += 4) {
+      const both = bytes.getUint32(at, true);
+      bytes.setUint32(at, (both << 16 | both >>> 16) >>> 0, true);
+    }
+  }
+}
 
 // Decks of Duel Monsters cards play by the 2005 rules. Any GX or 5D's card brings the 2008 ones, which have Synchros.
 export const rulesFor = (data, decks) => (decks.some((d) => [...d.main, ...d.extra].some((id) => data.cards[id].era > 1)) ? "MODE_MR1" : "MODE_GOAT");
@@ -221,7 +244,7 @@ export function simulation(simulator, { rules, lp, cards }) {
 // `setup` puts cards on the table before the first turn, for tests: { team, code, location, sequence, position }.
 // The result's `winner` is 0, 1, 2 for a draw, or null if the duel broke off. `stopped` names the limit that ended it.
 export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = Date.now(), rules = rulesFor(data, decks), limits = LIMITS, setup = [], board }) {
-  const core = board?.core ?? await (corePromise ??= createCore({ sync: true }));
+  const core = board?.core ?? (await (corePromise ??= loadCore())).core;
   const rand = rng(seed), problems = board?.problems ?? [], record = { seed, rules, limits, decks, setup, answers: [] };
   const team = { startingLP: 8000, startingDrawCount: 5, drawCountPerTurn: 1 };
   const handle = board?.handle ?? newDuel(core, data, { rules, rand, team: [team, team], problems });
