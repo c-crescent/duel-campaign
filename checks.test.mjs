@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { SelectBattleCMDAction as Battle, SelectIdleCMDAction as Idle } from "ocgcore-wasm";
 import { Loc, M, Pos, createDuel, createSimulator, declarable, isFaceDown, loadRecord, replayDuel, rng, rulesFor, runDuel, saveRecord, simulation, TAKE_BACK } from "./engine.js";
-import { findSum, makeBot, negated, safeFromAttacks, worthIt } from "./bot.js";
+import { dueEffect, findSum, makeBot, negated, safeFromAttacks, worthIt } from "./bot.js";
 import * as C from "./campaign.js";
 const data = JSON.parse(readFileSync("data.json", "utf8"));
 const id = (name) => Object.values(data.cards).find((c) => c.name === name).id;
@@ -478,6 +478,39 @@ test("a record saved in the middle of a duel replays up to that point", async ()
   const half = await replayDuel({ data, record: { ...record, answers: record.answers.slice(0, record.answers.length >> 1) } });
   assert.equal(half.winner, null);
   assert.ok(half.turns >= 1 && half.turns < turns);
+});
+
+test("an effect that has to be used is used at once when there is nothing to decide", async () => {
+  // Each time player 0 has to use an effect: the cards offered, and the one used without asking, if any.
+  const offers = async (names, askAlways = false) => {
+    const setup = names.map(([name, location, position = Pos.FACEUP_ATTACK, team = 0], i) => ({ team, code: id(name), location, sequence: i, position }));
+    const seen = [], bot = bots(1)[0], deck = forty("Mystical Elf");
+    const ask = (m, ctx) => {
+      if (m.type === M.SELECT_CHAIN && m.forced) {
+        const at = dueEffect(m, data, askAlways);
+        seen.push([m.selects.map((c) => data.cards[c.code].name), at === null ? null : data.cards[m.selects[at].code].name]);
+      }
+      if (m.type === M.SELECT_CHAIN) return { type: 8, index: m.forced ? 0 : null };
+      if (m.type !== M.SELECT_IDLECMD) return bot(m, ctx);
+      const steal = m.activates.findIndex((c) => c.code === id("Snatch Steal"));
+      return steal < 0 ? { type: 1, action: m.to_ep ? Idle.TO_EP : Idle.TO_BP, index: null } : { type: 1, action: Idle.SELECT_ACTIVATE, index: steal };
+    };
+    const r = await (await createDuel({ data, decks: [deck, deck], setup, rules: "MODE_GOAT", seed: 1, ask: [ask, ask], limits: { turns: 2, stepsPerTurn: 300 } })).run();
+    assert.deepEqual(r.problems, []);
+    return { seen, lp: r.lp };
+  };
+  const golem = ["Lava Golem", Loc.MZONE], set = (name) => [name, Loc.SZONE, Pos.FACEDOWN_DEFENSE];
+  const stolen = await offers([["Snatch Steal", Loc.HAND, Pos.FACEDOWN_DEFENSE], ["Battle Ox", Loc.MZONE, Pos.FACEUP_ATTACK, 1]]);
+  assert.deepEqual(stolen.seen, [[["Snatch Steal"], "Snatch Steal"]]);
+  assert.equal(stolen.lp[1], 9000);
+  // A Set card that answers nothing is passed over, unless the player asked to be asked.
+  const jar = ["Lava Golem", "Jar of Greed"];
+  assert.deepEqual((await offers([golem, set("Jar of Greed")])).seen, [[jar, "Lava Golem"]]);
+  assert.deepEqual((await offers([golem, set("Jar of Greed")], true)).seen, [[jar, null]]);
+  assert.deepEqual((await offers([golem, golem])).seen, [[["Lava Golem", "Lava Golem"], "Lava Golem"], [["Lava Golem"], "Lava Golem"]]);
+  // Different effects: the order is the player's. So is using an optional one first.
+  assert.deepEqual((await offers([golem, ["Burning Land", Loc.SZONE]])).seen[0], [["Lava Golem", "Burning Land"], null]);
+  assert.deepEqual((await offers([golem, ["Treeborn Frog", Loc.GRAVE]])).seen[0], [["Lava Golem", "Treeborn Frog"], null]);
 });
 
 test("a response can be taken back until its last choice, and the duel carries on as if it never was", async () => {

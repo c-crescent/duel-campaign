@@ -427,6 +427,7 @@ Each can be a separate chat in this project. Start it with: "Read PLAN.md and RE
 - Animations live in motion.js: `onEvents` in duel-ui.js names a cue, and `RECIPES` says how it looks. Add one there; life points already have cues without a recipe.
 - Reuse `automatic()` from bot.js for zone choice and sorting. Prompts needing real UI: idle, battle, chain, card, tribute, sum, unselect, yes/no, option, position, declare Type, declare card name.
 - Do not prompt on every possible chain: pass silently when `spe_count` is 0 and the choice is not forced. A setting turns every prompt on.
+- Effects that have to be used (the owner, 1 January 2027): used without asking when there is nothing to chain. `dueEffect()` in bot.js decides. Claude's reading, for the owner to change: the player is still asked when two different effects have to be used, because their order can matter, or when another card answers what happened.
 - Engine prompts and events name every card, hidden ones included. duel-ui.js passes them through `visible()`; keep doing that for anything new.
 - Must work on a phone held upright, by keyboard, and with card images blocked.
 - Done when a person can play from starter deck to beating The Curator with progress saved.

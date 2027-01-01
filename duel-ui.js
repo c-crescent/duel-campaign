@@ -1,7 +1,7 @@
 // The duel screen. It draws what `context.view` allows, and turns clicks into answers for the engine.
 import { OcgHintType, OcgResponseType as R, SelectBattleCMDAction as Battle, SelectIdleCMDAction as Idle } from "ocgcore-wasm";
 import { Loc, M, Pos, TAKE_BACK, cardKey, declarable, describe, isFaceDown, sumIsValid } from "./engine.js";
-import { automatic, bits } from "./bot.js";
+import { automatic, bits, dueEffect } from "./bot.js";
 import { hostDuel } from "./duel-host.js";
 import { attributeName, cardBack, cardNumbers, cardPicture, cardTags, cardText, h, isMonster, positionText, raceName, rightClick, stance, stat } from "./card-ui.js";
 import { icon } from "./icons.js";
@@ -435,6 +435,8 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     if (known) return known;
     const only = !settings.confirmTargets && !ctx.retries && !among && forcedAnswer(m);
     if (only) return only;
+    const due = m.type === M.SELECT_CHAIN && !ctx.retries ? dueEffect(m, data, settings.askAlways) : null;
+    if (due !== null) return { type: R.SELECT_CHAIN, index: due };
     if (m.type === M.SELECT_CHAIN && !m.forced && (!m.selects.length || (!m.spe_count && !settings.askAlways))) return { type: R.SELECT_CHAIN, index: null };
     return new Promise((resolve) => {
       const reply = (answer) => { closeMenu(); prompt = null; selected = null; openPile = null; if (compact.matches) showInfo(null); draw(); resolve(answer); };
