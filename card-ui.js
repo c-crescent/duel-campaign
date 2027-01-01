@@ -260,7 +260,7 @@ export function dropdown({ id, label, value, options, onpick }) {
 }
 // A starter deck's name, with a magnifying glass beside it that shows its cards.
 export const lookButton = (name, look) => h("button.look", { type: "button", "aria-label": `See the cards in ${name}`, title: "See the cards", onclick: look }, icon("look"));
-export const deckName = (name, look) => h("div.deck-name", {}, h("h2", {}, name), lookButton(name, look));
+export const deckName = (name, look, heading = "h2") => h("div.deck-name", {}, h(heading, {}, name), lookButton(name, look));
 export const button = (label, onclick, cls = "") => h("button.act", { type: "button", class: cls, onclick }, label);
 // Asks before something that can't be taken back. The keyboard starts on the way out.
 export function confirmDialog({ title, text, yes, no = "Cancel", cls = "main", sound, act }) {
