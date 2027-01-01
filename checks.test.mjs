@@ -281,6 +281,20 @@ test("a view counts a card's counters, and doesn't give their type as the number
   assert.deepEqual([...seen.values()], [[{}, 2400], [{ [VENOM]: 1 }, 1900], [{ [VENOM]: 2 }, 1400]]);
 });
 
+test("a view counts every type of counter on a card, also when there are as many of each", async () => {
+  // Breaker gets a Spell Counter when it is Normal Summoned, and a Venom Counter at the End Phase.
+  const SPELL = 0x1, VENOM = 0x1009, seen = new Map();
+  const setup = [{ team: 1, code: id("Venom Swamp"), location: Loc.SZONE, sequence: 5, position: Pos.FACEUP_ATTACK }];
+  await scripted({ decks: [forty("Breaker the Magical Warrior"), forty("Mystical Elf")], setup, turns: 3, act: (p, m, v) => {
+    if (m.type !== M.SELECT_IDLECMD) return null;
+    const breaker = (p ? v.opp : v.me).monsters.find(Boolean);
+    if (!breaker) return idle(Idle.SELECT_SUMMON);
+    seen.set(v.turn, breaker.counters);
+    return null;
+  } });
+  assert.deepEqual([...seen.values()], [{ [SPELL]: 1 }, { [SPELL]: 1, [VENOM]: 1 }, { [SPELL]: 1, [VENOM]: 2 }]);
+});
+
 test("an endless duel is stopped as a draw", async () => {
   const play = async (limits) => (await createDuel({ data, decks: starters, ask: bots(3), seed: 3, limits })).run();
   assert.equal((await play(undefined)).stopped, undefined);
