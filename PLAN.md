@@ -294,6 +294,14 @@ A tester reported odd play by Coach Hild. All the damage the CPU took came throu
 - Jackdaw against the other 29 opponents of its era, both sides with the same CPU (580 duels): 45% before, 64% after.
 - `node versus.mjs 20`: the new CPU won 51.2% of 1,920 duels against the one before, same deck on both sides.
 
+### Face-down monsters it has seen, 1 January 2027
+The owner reported that the CPU turned Summoned Skull face-down with Book of Moon, summoned a monster with 1400 ATK and didn't attack the Skull's 1200 DEF. It took every face-down monster for an unknown one of about 1400.
+
+- The engine now keeps track of which face-down monsters a player has seen: turned down or moved there while face-up, or shown by an effect. `context.view` still marks them `hidden` and adds `known` (card, ATK and DEF). Shuffling Set cards makes them unknown again.
+- bot.js and planner.js fill those in with `recall`. Trial duels use the real card, so its Flip effect counts too.
+- The interface doesn't show `known` to the player.
+- Not tracked: a monster returned to the hand and Set again, and Spells and Traps.
+
 ### Combo cards that could not work, 31 December 2026
 All 60 GX and 5D's decks played 30 duels each to see which cards the CPU draws and never uses. The clearest cases were decks without the pieces for their own combos:
 

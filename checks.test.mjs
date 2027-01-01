@@ -228,6 +228,49 @@ test("the CPU calls off an attack when the new target is bad", async () => {
   }
 });
 
+// Summoned Skull has 2500 ATK but only 1200 DEF, so Water Omotics (1400 ATK) can beat it once it is turned face-down.
+const onTable = (team, name, location, position, sequence = 0) => ({ team, code: id(name), location, sequence, position });
+test("the CPU attacks a face-down monster it has seen, and not one it hasn't", async () => {
+  for (const plan of [false, true]) for (const seen of [true, false]) {
+    const setup = [onTable(0, "Summoned Skull", Loc.MZONE, seen ? Pos.FACEUP_ATTACK : Pos.FACEDOWN_DEFENSE),
+      ...(seen ? [onTable(1, "Book of Moon", Loc.HAND, Pos.FACEDOWN)] : [])];
+    const bot = makeBot(data, rng(1), { plan });
+    let booked = false, attacked = false;
+    const ask = [(m, ctx) => (m.type === M.SELECT_IDLECMD ? { type: 1, action: m.to_ep ? Idle.TO_EP : Idle.TO_BP, index: null } : bots(1)[0](m, ctx)), async (m, ctx) => {
+      const book = m.type === M.SELECT_IDLECMD && !booked ? m.activates.findIndex((c) => c.code === id("Book of Moon")) : -1;
+      if (book >= 0) { booked = true; return { type: 1, action: Idle.SELECT_ACTIVATE, index: book }; }
+      const a = await bot(m, ctx);
+      attacked ||= m.type === M.SELECT_BATTLECMD && a.action === Battle.SELECT_BATTLE;
+      return a;
+    }];
+    const duel = await createDuel({ data, decks: [forty("Mystical Elf"), forty("Water Omotics")], setup, ask, seed: 1, limits: { turns: 2, stepsPerTurn: 500 } });
+    const r = await duel.run();
+    assert.deepEqual(r.problems, []);
+    assert.equal(booked, seen);
+    assert.equal(attacked, seen, `plan ${plan}, seen ${seen}`);
+  }
+});
+
+test("a face-down monster is known to those who saw it, until it is shuffled with others", async () => {
+  const setup = [onTable(0, "Summoned Skull", Loc.MZONE, Pos.FACEUP_ATTACK), onTable(0, "Mystical Elf", Loc.MZONE, Pos.FACEDOWN_DEFENSE, 1),
+    onTable(0, "Book of Moon", Loc.HAND, Pos.FACEDOWN), onTable(0, "Shifting Shadows", Loc.SZONE, Pos.FACEUP_ATTACK)];
+  const looks = [];
+  let duel;
+  const play = (name) => (m) => ({ type: 1, action: Idle.SELECT_ACTIVATE, index: m.activates.findIndex((c) => c.code === id(name)) });
+  const steps = [play("Book of Moon"), play("Shifting Shadows")];
+  const ask = [(m, ctx) => {
+    if (m.type !== M.SELECT_IDLECMD) return bots(1)[0](m, ctx);
+    looks.push(duel.view(1).opp.monsters.filter(Boolean).map((c) => (c.hidden ? c.known?.code ?? "secret" : "face-up")));
+    const step = steps.shift();
+    if (step) return step(m);
+    duel.stop();
+    return { type: 1, action: Idle.TO_EP, index: null };
+  }, bots(1)[1]];
+  duel = await createDuel({ data, decks: [forty("Mystical Elf"), forty("Mystical Elf")], setup, ask, seed: 1 });
+  assert.deepEqual((await duel.run()).problems, []);
+  assert.deepEqual(looks, [["face-up", "secret"], [id("Summoned Skull"), "secret"], ["secret", "secret"]]);
+});
+
 test("the CPU doesn't flip a monster up to be run over", async () => {
   // It could beat the Set monster, and Summoned Skull would then beat it.
   const flips = async (theirs) => (await firstAnswer(false, { set: ["Dark Blade"], theirs, hidden: ["Mystical Elf"] })).answer.action === Idle.SELECT_POS_CHANGE;

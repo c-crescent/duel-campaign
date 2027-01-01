@@ -168,6 +168,7 @@ function copy(memory) {
 const putBack = (memory, saved) => new Uint8Array(memory.buffer).set(saved);
 
 // A duel to try moves in: both life totals, and cards where they are given, with nothing drawn. Player 0 moves first.
+// A face-down card marked `known` is one that player 0 has seen.
 // Returns a function that starts it afresh each time it is called. A simulator runs one such duel at a time.
 // The duel stands in for a later turn, so player 0 may attack in it, which nobody may on a real first turn.
 export function simulation(simulator, { rules, lp, cards }) {
@@ -175,6 +176,7 @@ export function simulation(simulator, { rules, lp, cards }) {
   const team = lp.map((startingLP) => ({ startingLP, startingDrawCount: 0, drawCountPerTurn: 0 }));
   const load = () => newDuel(core, data, { rules, rand: rng(1), team, problems, flags: OcgDuelMode.ATTACK_FIRST_TURN });
   const fill = (handle) => cards.forEach((c) => core.duelNewCard(handle, { team: c.controller, controller: c.controller, duelist: 0, code: c.code, location: c.location, sequence: c.sequence, position: c.position }));
+  const known = cards.filter((c) => c.known).map((c) => [cardKey(c), 1]);
   let ready = null; // the duel with its cards, so that only the first trial pays for loading their scripts
   if (memory) {
     const key = `${rules} ${lp}`;
@@ -195,7 +197,7 @@ export function simulation(simulator, { rules, lp, cards }) {
     if (ready) putBack(memory, ready);
     else fill((handle = load()));
     const duel = await createDuel({ data, ask, onEvents, rules, limits: { turns: 1, stepsPerTurn: 300 },
-      board: { core, lp, handle, problems, keep: Boolean(ready) } });
+      board: { core, lp, handle, problems, known, keep: Boolean(ready) } });
     // Adds to the ATK and DEF of face-up monsters, for what a card left out of this duel gives them. For use while a
     // question is pending. `changes`: { controller, sequence, atk, def }.
     duel.adjust = (changes) => core.loadScript(handle, "adjust.lua", changes.map(({ controller, sequence, atk, def }) => `do
@@ -234,6 +236,9 @@ export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = 
   // `source` is the card whose effect is being used, if any. `resolved` lists the effects that have gone through this
   // turn, as { code, player }, for those that last although the card has left the field.
   const state = { rules, lp: [...(board?.lp ?? [8000, 8000])], turn: 0, turnPlayer: 0, phase: 0, lastActor: -1, source: 0, resolved: [] }, chain = [];
+  // Monsters that are face-down but not a secret, because they were seen before they were turned or Set: by place, a
+  // bit for each player who knows them.
+  const known = new Map(board?.known);
   let stopped = false;
 
   // What player p is allowed to know. Hidden cards carry no code.
@@ -244,7 +249,8 @@ export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = 
         const place = { controller: who, location, sequence, position: c.position };
         const onField = location === Loc.MZONE || location === Loc.SZONE;
         const secret = who !== p && (location === Loc.HAND ? !c.isPublic : onField && isFaceDown(c.position));
-        if (secret) return { ...place, hidden: true };
+        // `known`: what a hidden monster is, for a player who has seen it.
+        if (secret) return { ...place, hidden: true, ...(known.get(cardKey(place)) & (1 << p) ? { known: { code: c.code, atk: c.attack, def: c.defense } } : {}) };
         // `disabled`: its effects are negated. `active`: it is face-up on the field and its effects apply.
         const disabled = onField && (c.status & DISABLED) !== 0;
         const active = onField && !disabled && !isFaceDown(c.position) && (c.status & ENABLED) !== 0;
@@ -261,7 +267,23 @@ export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = 
     return { ...state, player: p, me: side(p), opp: side(1 - p) };
   }
 
+  const BOTH = 3;
+  // Keeps `known` up to date. What it says of a monster that is face-up doesn't matter.
+  function remember(m) {
+    const put = (c, who) => { if (c.location === Loc.MZONE && who && isFaceDown(c.position)) known.set(cardKey(c), who); else known.delete(cardKey(c)); };
+    // Who knows a card that is about to go somewhere else.
+    const knew = (c) => (c.location === Loc.HAND || c.location === Loc.DECK || c.location === Loc.EXTRA ? 0 : isFaceDown(c.position) ? known.get(cardKey(c)) ?? 0 : BOTH);
+    switch (m.type) {
+      case M.POS_CHANGE: if (!isFaceDown(m.prev_position)) put(m, BOTH); break;
+      case M.MOVE: { const who = knew(m.from); known.delete(cardKey(m.from)); put(m.to, who); break; }
+      case M.SWAP: { const [a, b] = [knew(m.card1), knew(m.card2)]; put({ ...m.card1, position: m.card2.position }, b); put({ ...m.card2, position: m.card1.position }, a); break; }
+      case M.SHUFFLE_SET_CARD: for (const c of m.cards) for (const at of [c.from, c.to]) known.delete(cardKey(at)); break; // nobody can tell which is which
+      case M.CONFIRM_CARDS: for (const c of m.cards) if (c.location === Loc.MZONE) known.set(cardKey(c), (known.get(cardKey(c)) ?? 0) | (1 << m.player)); break;
+    }
+  }
+
   function track(m) {
+    remember(m);
     const lp = (p, v) => { state.lp[p] = Math.max(0, v); };
     switch (m.type) {
       case M.NEW_TURN: state.turn++; state.turnPlayer = m.player; state.lastActor = -1; state.resolved = []; break;
