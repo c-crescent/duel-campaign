@@ -32,7 +32,7 @@ test("Double Spell in both GYs doesn't crash the engine", async () => {
 });
 
 // Runs a duel where `act(question, view)` answers when it wants to; otherwise both players pass.
-async function scripted({ decks, act, turns = 4 }) {
+async function scripted({ decks, act, turns = 4, setup }) {
   const seen = [], passing = [0, 1].map(() => makeBot(data, rng(1)));
   const ask = [0, 1].map((p) => async (m, ctx) => {
     assert.equal(ctx.retries, 0, `rejected answer to ${M[m.type]}`);
@@ -44,7 +44,7 @@ async function scripted({ decks, act, turns = 4 }) {
     if (m.type === M.SELECT_CHAIN && !m.forced) return { type: 8, index: null };
     return passing[p](m, ctx);
   });
-  const r = await (await createDuel({ data, decks, ask, seed: 1, limits: { turns, stepsPerTurn: 10000 } })).run();
+  const r = await (await createDuel({ data, decks, ask, seed: 1, setup, limits: { turns, stepsPerTurn: 10000 } })).run();
   assert.deepEqual(r.problems, []);
   return { ...r, seen };
 }
@@ -268,6 +268,19 @@ test("a player's view never names hidden cards", async () => {
 
 // ---- Limits, problems and records ----------------------------------------------------------
 const outcome = ({ winner, stopped, turns, lp }) => ({ winner, stopped, turns, lp });
+test("a view counts a card's counters, and doesn't give their type as the number", async () => {
+  // Venom Swamp puts a Venom Counter on each monster at every End Phase, and each costs 500 ATK.
+  const VENOM = 0x1009, seen = new Map();
+  const setup = [{ team: 0, code: id("Jinzo"), location: Loc.MZONE, sequence: 2, position: Pos.FACEUP_ATTACK },
+    { team: 1, code: id("Venom Swamp"), location: Loc.SZONE, sequence: 5, position: Pos.FACEUP_ATTACK }];
+  await scripted({ decks: [forty("Mystical Elf"), forty("Mystical Elf")], setup, turns: 3, act: (p, m, v) => {
+    const jinzo = (p ? v.opp : v.me).monsters[2];
+    if (m.type === M.SELECT_IDLECMD) seen.set(v.turn, [jinzo.counters, jinzo.atk]);
+    return null;
+  } });
+  assert.deepEqual([...seen.values()], [[{}, 2400], [{ [VENOM]: 1 }, 1900], [{ [VENOM]: 2 }, 1400]]);
+});
+
 test("an endless duel is stopped as a draw", async () => {
   const play = async (limits) => (await createDuel({ data, decks: starters, ask: bots(3), seed: 3, limits })).run();
   assert.equal((await play(undefined)).stopped, undefined);

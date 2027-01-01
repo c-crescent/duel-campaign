@@ -135,6 +135,9 @@ export async function createSimulator(data) {
 const FLAGS = Q.CODE | Q.POSITION | Q.ATTACK | Q.DEFENSE | Q.IS_PUBLIC | Q.COUNTERS | Q.STATUS;
 const DISABLED = 0x1, ENABLED = 0x400; // of a card's status: its effects are negated, and its effects have started
 let corePromise;
+// ocgcore-wasm 0.1.7 reads a card's counters the wrong way round, as { count: type }. This gives { type: count }. Two
+// types with the same count share a key there, so only one of them is known.
+const countersOf = (swapped) => Object.fromEntries(Object.entries(swapped ?? {}).map(([count, type]) => [type, Number(count)]));
 
 // Decks of Duel Monsters cards play by the 2005 rules. Any GX or 5D's card brings the 2008 ones, which have Synchros.
 export const rulesFor = (data, decks) => (decks.some((d) => [...d.main, ...d.extra].some((id) => data.cards[id].era > 1)) ? "MODE_MR1" : "MODE_GOAT");
@@ -248,7 +251,7 @@ export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = 
         // `disabled`: its effects are negated. `active`: it is face-up on the field and its effects apply.
         const disabled = onField && (c.status & DISABLED) !== 0;
         const active = onField && !disabled && !isFaceDown(c.position) && (c.status & ENABLED) !== 0;
-        return { ...place, code: c.code, atk: c.attack, def: c.defense, counters: c.counters, disabled, active };
+        return { ...place, code: c.code, atk: c.attack, def: c.defense, counters: countersOf(c.counters), disabled, active };
       });
     const side = (who) => ({
       lp: state.lp[who], hand: list(who, Loc.HAND), monsters: list(who, Loc.MZONE).slice(0, 5),
