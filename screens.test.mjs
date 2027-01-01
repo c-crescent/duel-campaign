@@ -582,7 +582,8 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     await startDuel();
     assert.deepEqual(await mine.locator("img").evaluate(async (e) => { await e.decode(); return [e.naturalWidth, e.naturalHeight]; }), [256, 256], "kept, and cut square");
     for (const side of ["you", "rival"]) {
-      const [lp, face] = await Promise.all([".lp", ".lp .portrait"].map((s) => page.locator(`.seat.${side} ${s}`).boundingBox()));
+      // Measured in one go: the life points are drawn anew with each move, which can come between two questions.
+      const [lp, face] = await page.evaluate((side) => [".lp", ".lp .portrait"].map((s) => document.querySelector(`.seat.${side} ${s}`).getBoundingClientRect().toJSON()), side);
       assert.ok(face.width >= 36 && face.height >= 36 && face.x >= lp.x && face.y >= lp.y && face.x + face.width <= lp.x + lp.width && face.y + face.height <= lp.y + lp.height, JSON.stringify({ side, lp, face }));
     }
     page.once("dialog", (d) => d.accept()); // leaving a duel warns
