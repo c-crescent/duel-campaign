@@ -1,31 +1,15 @@
 # Changelog
 
-## Unreleased
-- For debugging, **Infinite DP** in Settings lets a campaign buy anything without spending DP. It asks for a password, and turning it off gives back the DP you had.
-- When you choose one of the opponent's Spells or Traps in a duel, its **Confirm** button shows below the card. The line that says what to choose used to cover it.
-- The computer no longer Sets a card with Dust Tornado or Wild Tornado when Heavy Storm or a similar effect is about to destroy it. When it does Set one, it picks a Trap, or a Quick-Play Spell it wants to hold, over a Normal Spell.
+## 0.5 (1 January 2027)
+Characters from the three series as your opponents, portraits in duels, a Windows app, and a computer that makes fewer mistakes.
+
+### Campaign, shop and collection
 - A first win over an opponent always brings at least 3 cards you don't own. Late in a chapter it could bring 2, 1 or none, because the promo cards had run out.
-- The computer no longer turns its Cloudians or Berserk Gorilla to Defense Position, where they destroy themselves, unless their effects are negated.
-- The computer remembers a monster it has seen after it is turned face-down, for example by Book of Moon, and attacks it when it can beat its DEF. It forgets when face-down cards are shuffled, as by Magical Hats.
-- Both duelists' portraits show by their life points in a duel. **Your portrait** in Settings takes an image of your own, which stays on your device; without one, your deck's strongest monster is shown.
 - The shop sorts each era's packs into groups: **Booster packs**, **Duelist Packs**, **Reprint sets**, **Premium Packs**, **Hidden Arsenal** and the **Special pack**. In each group, packs stand in the order they unlock.
-- An effect that has to be used, such as Snatch Steal's life points, now happens by itself when you have nothing to chain. You are still asked when different effects are waiting and you choose which goes first.
 - Bosses keep to the ban list in single duels too. Yugi (Pharaoh), all three Jadens and all three Yuseis had forbidden cards, or too many copies of limited ones, in their own decks; those are swapped for cards the list allows.
-- Sound has a **Volume** slider, in **Settings** and in the menu of a duel. **Button sounds** in Settings turns off the sound of buttons and menus and keeps those of cards and duels.
-- The game is also a Windows app, YGO Classic, that updates itself. See the README for the download. Progress moves between it and the browser with the save file in **Settings**.
-- On an upright phone, Deck Construction shows two rows or more of both your deck and your storage. The chosen card is a short strip with its buttons; **Read** or its picture shows the whole card. The filters open over the deck, and the Side Deck button says **+1 Side**.
 - In the shop, a starter deck you own stays on the shelf, marked **Bought**, as a structure deck does.
-- A question asked at the end of a phase, or at another point where nothing has just happened, now names the phase. It used to repeat the last card activated.
 - Every opponent shows on the opponent screen from the start, with name and portrait, later chapters included. You still unlock them in order.
 - Bosses are named character first, as in Yugi (Duelist Kingdom).
-- Starting a duel no longer makes the board jump before it settles.
-- On a narrow, short phone the menu in a duel shows every setting over its buttons again.
-- The computer no longer uses cards that would be negated, such as a Trap under Royal Decree, Jinzo or Trap Stun, a Spell under Imperial Order, or a monster's effect under Skill Drain. It no longer attacks into Waboku.
-- Right click answers **No** to a yes or no question in a duel, such as "Use this effect?". While you are still making a response it goes back, as before.
-- On your turn, with nothing chosen, right click asks whether to go to the next phase, with **No** already selected. Right click again, or Escape, closes it.
-- Fiend's Hand Mirror can no longer be played when the only other card it could move a Spell like De-Spell to is itself, which broke its effect with a script error.
-- The computer calls off an attack, or picks another target, when your monsters change during it and the attack would now go badly, for example after Call of the Haunted.
-- More sounds: buttons and menus, building your deck, buying with DP, Tributes, discards, returned cards, battle position changes, chains, negated effects, revealed cards, being asked to respond, and a short tune when a duel ends.
 - The 30 Duel Monsters opponents are now characters from the show, with Yugi as all three bosses. A single duel against Yugi uses the character's own deck; the best-of-three uses a tournament deck of the time. Saved wins carry over.
 - The 30 GX opponents are now characters from GX, with Jaden as all three bosses, on new decks. A single duel against Jaden uses a Hero deck; the best-of-three uses a tournament deck of the time. Saved wins carry over.
 - The 30 5D's opponents are now characters from 5D's, with Yusei as all three bosses. A single duel against Yusei uses a Synchro deck; the best-of-three uses the tournament deck of the old boss. Saved wins carry over.
@@ -33,8 +17,35 @@
 - A magnifying glass beside each opponent's name lists the cards in their deck, and a boss's Side Deck.
 - Collection has a search for card names that forgives typing slips. It lists every set a card was printed in, with its rarity, and choosing one opens that set at the card.
 - The Collection's set list says how many of each set's cards you have. The line under the chosen card that said how many you own is gone; the number on the card says it.
+
+### Duels
+- When you choose one of the opponent's Spells or Traps in a duel, its **Confirm** button shows below the card. The line that says what to choose used to cover it.
+- Both duelists' portraits show by their life points in a duel. **Your portrait** in Settings takes an image of your own, which stays on your device; without one, your deck's strongest monster is shown.
+- An effect that has to be used, such as Snatch Steal's life points, now happens by itself when you have nothing to chain. You are still asked when different effects are waiting and you choose which goes first.
+- A question asked at the end of a phase, or at another point where nothing has just happened, now names the phase. It used to repeat the last card activated.
+- Starting a duel no longer makes the board jump before it settles.
+- Right click answers **No** to a yes or no question in a duel, such as "Use this effect?". While you are still making a response it goes back, as before.
+- On your turn, with nothing chosen, right click asks whether to go to the next phase, with **No** already selected. Right click again, or Escape, closes it.
+- Fiend's Hand Mirror can no longer be played when the only other card it could move a Spell like De-Spell to is itself, which broke its effect with a script error.
 - Looking at the board during a long question no longer stretches the duel layout.
 - The badge on a card with counters shows how many it has. It showed the number of the counter's type, such as 4105 for one Venom Counter.
+
+### The computer
+- The computer no longer Sets a card with Dust Tornado or Wild Tornado when Heavy Storm or a similar effect is about to destroy it. When it does Set one, it picks a Trap, or a Quick-Play Spell it wants to hold, over a Normal Spell.
+- The computer no longer turns its Cloudians or Berserk Gorilla to Defense Position, where they destroy themselves, unless their effects are negated.
+- The computer remembers a monster it has seen after it is turned face-down, for example by Book of Moon, and attacks it when it can beat its DEF. It forgets when face-down cards are shuffled, as by Magical Hats.
+- The computer no longer uses cards that would be negated, such as a Trap under Royal Decree, Jinzo or Trap Stun, a Spell under Imperial Order, or a monster's effect under Skill Drain. It no longer attacks into Waboku.
+- The computer calls off an attack, or picks another target, when your monsters change during it and the attack would now go badly, for example after Call of the Haunted.
+
+### Menus, sound and the Windows app
+- Sound has a **Volume** slider, in **Settings** and in the menu of a duel. **Button sounds** in Settings turns off the sound of buttons and menus and keeps those of cards and duels.
+- The game is also a Windows app, YGO Classic, that updates itself. See the README for the download. Progress moves between it and the browser with the save file in **Settings**.
+- On an upright phone, Deck Construction shows two rows or more of both your deck and your storage. The chosen card is a short strip with its buttons; **Read** or its picture shows the whole card. The filters open over the deck, and the Side Deck button says **+1 Side**.
+- On a narrow, short phone the menu in a duel shows every setting over its buttons again.
+- More sounds: buttons and menus, building your deck, buying with DP, Tributes, discards, returned cards, battle position changes, chains, negated effects, revealed cards, being asked to respond, and a short tune when a duel ends.
+
+### For debugging
+- For debugging, **Infinite DP** in Settings lets a campaign buy anything without spending DP. It asks for a password, and turning it off gives back the DP you had.
 
 ## 0.4 (31 December 2026)
 A longer campaign, a computer that plays better, and phones held upright: 90 opponents with a boss at each checkpoint, starter and structure decks, 32 more packs, ban lists, several decks and sound.

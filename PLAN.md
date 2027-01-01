@@ -8,7 +8,7 @@ Single-player, in the browser or as a Windows app, free and open source. No onli
 Loop: pick a starter or structure deck -> duel CPU opponents -> earn DP -> open packs -> improve the deck -> face stronger opponents -> complete the collection.
 
 ## MVP 0.1 (released 29 December 2026)
-The owner marked it as released. CHANGELOG.md lists what each version contains. 0.2 followed the same day, and 0.3, the campaign with every card, on 30 December. 0.4, with 90 opponents and upright phones, followed on 31 December. The next target is 0.5.
+The owner marked it as released. CHANGELOG.md lists what each version contains. 0.2 followed the same day, and 0.3, the campaign with every card, on 30 December. 0.4, with 90 opponents and upright phones, followed on 31 December. 0.5, with opponents from the three series, portraits and the Windows app, followed on 1 January 2027. Its content and that of 0.6 are in the game, so what is left before 1.0 is real play and balance.
 Scope decided by the owner on 29 December 2026: a few playable decks (the old Yugi and Kaiba starter decks) and a working CPU player.
 
 - In: choose a deck, choose which deck the CPU plays, duel, see the result.
@@ -147,7 +147,7 @@ Each version is playable. Card counts are cumulative. 0.3 shipped the cards and 
 | **0.2** Six decks | The other era 1 starter decks: Joey, Pegasus, Yugi Evolution, Kaiba Evolution. A CPU that uses its cards on the right side | 196 | Released 29 December 2026 |
 | **0.3** The campaign | Opponent ladder, DP, shop, packs, collection, deck editor, saved progress. LOB to PSV, 8 opponents | 4,515 | Released 30 December 2026, with all three eras and 40 opponents |
 | **0.4** Duel Monsters complete | Three checkpoints, each ending in a best-of-three boss with a tournament deck. See 0.4 plan | 1,628 | Released 31 December 2026. Difficulty and rewards are still to be settled by real play |
-| **0.5** GX | 13 boosters, GX products, 15 opponents | 2,846 | Every era 2 card can be obtained. The CPU plays archetype decks |
+| **0.5** GX | 13 boosters, GX products, 15 opponents | 2,846 | Released 1 January 2027. Difficulty is still to be settled by real play |
 | **0.6** 5D's | 12 boosters, Hidden Arsenal, 15 opponents | 4,514 | Every card in card-pool.csv can be obtained. The CPU uses Synchro Monsters |
 | **1.0** Finished game | Dark Highlander as the final reward, balance across all eras, public release | 4,515 | A full playthrough on desktop and on a phone held upright, with the grind target met |
 
