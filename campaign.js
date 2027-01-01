@@ -15,6 +15,11 @@ export const PACK_FORMATS = {
 export const formatOf = (pack) => PACK_FORMATS[pack.format ?? "booster"];
 // The boosters, then the other packs. A special pack is in neither.
 export const allPacks = (data) => [...data.packs, ...data.otherPacks];
+// The shop's groups of packs, by format. In each, the packs stand in the order they open.
+const PACK_GROUPS = [["Booster packs", ["booster"]], ["Duelist Packs", ["duelist"]], ["Reprint sets", ["reprint", "retro", "gold"]],
+  ["Premium Packs", ["premium"]], ["Hidden Arsenal", ["hidden"]]];
+export const packGroups = (data, era) => PACK_GROUPS.map(([label, formats]) => [label, allPacks(data)
+  .filter((p) => p.era === era && formats.includes(p.format ?? "booster")).sort((a, b) => a.after - b.after)]).filter(([, packs]) => packs.length);
 // A boss beaten over a match pays this many of its repeat rewards on top of what one won duel pays.
 export const MATCH_BONUS = 2;
 export const DECK_MIN = 40, DECK_MAX = 60, EXTRA_MAX = 15, SIDE_MAX = 15;

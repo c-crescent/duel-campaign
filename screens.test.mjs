@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
 import { build } from "esbuild";
 import { loadRecord, replayDuel } from "./engine.js";
-import { activeDeck, newSave, listBreaks, listOf } from "./campaign.js";
+import { activeDeck, newSave, listBreaks, listOf, packGroups } from "./campaign.js";
 
 const data = JSON.parse(readFileSync("data.json", "utf8"));
 const local = process.env.CHROME_PATH ?? (existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : null);
@@ -1005,6 +1005,24 @@ test("on a phone the buttons that matter are on screen without scrolling", { tim
     await section(page, "Collection");
     await page.locator("ul.cards li.missing button").first().click();
     assert.equal(await shown(page.locator("#buy")), true, "a card's Buy");
+    assert.deepEqual(errors, []);
+  }
+});
+
+test("the shop groups an era's packs by category", { timeout: 60000 }, async () => {
+  for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 750 }, { width: 740, height: 340 }]) {
+    const { page, errors } = await open({ viewport });
+    const save = newSave(data, data.starters[0]);
+    for (const o of data.opponents) if (o.era < 3) save.wins[o.id] = 1;
+    await page.evaluate((s) => localStorage.setItem("ygo-campaign-save", JSON.stringify(s)), save);
+    await press(page, "Campaign", "Shop");
+    for (const [era, name] of [[1, "Duel Monsters"], [2, "GX"], [3, "5D's"]]) {
+      await page.getByRole("tab", { name }).click();
+      const groups = packGroups(data, era);
+      assert.deepEqual(await page.locator(".shelves section > h2").allTextContents(), [...groups.map(([label]) => label), "Special pack"]);
+      assert.deepEqual(await page.locator(".shelves section").evaluateAll((all) => all.map((s) => s.querySelectorAll("li").length)), [...groups.map(([, packs]) => packs.length), 1]);
+      assert.deepEqual(await overflowing(page), [], name);
+    }
     assert.deepEqual(errors, []);
   }
 });

@@ -349,15 +349,15 @@ export function campaign(shell) {
         const at = root.querySelector(".shelves").scrollTop;
         if (pay()) { shell.sound("coinflip"); const got = convert(); remember(); shop(); root.querySelector(".shelves").scrollTop = at; announce(got); }
       } });
-    const boosters = (era) => C.allPacks(data).filter((pack) => pack.era === era).map((pack) => {
+    const packOffer = (pack) => {
       const { size, price } = C.formatOf(pack);
       const unlocked = C.packOpen(data, save, pack), { have, total } = C.progress(data, save, pack.set);
-      return offer(productArt(data, pack.set, coverOf(pack.set), "pack"), deckName(pack.set.replace(" (TCG)", ""), () => showPack(pack)), unlocked ? `${size} cards for ${dpText(price)}` : `Sold once you have beaten ${pack.after} opponents.`,
+      return offer(productArt(data, pack.set, coverOf(pack.set), "pack"), deckName(pack.set.replace(" (TCG)", ""), () => showPack(pack), "h3"), unlocked ? `${size} cards for ${dpText(price)}` : `Sold once you have beaten ${pack.after} opponents.`,
         unlocked ? "Buy" : "Locked", C.packsAffordable(data, save, pack) > 0, () => buy(pack), unlocked ? `${have}/${total}` : "");
-    });
+    };
     const specialOffer = (era) => {
       const unlocked = C.specialOpen(data, save, era), left = leftIn(era), after = data.opponents.filter((o) => o.era < era).length + C.SPECIAL_AFTER;
-      return offer(productArt(data, special(era).set, data.extras[era].special[0], "pack"), deckName(special(era).set, () => showSpecial(era)), unlocked ? `${C.SPECIAL_SIZE} cards you don't have and can't get from any other pack or deck, for ${dpText(C.PACK_PRICE)}.` : `Sold once you have beaten ${after} opponents.`,
+      return offer(productArt(data, special(era).set, data.extras[era].special[0], "pack"), deckName(special(era).set, () => showSpecial(era), "h3"), unlocked ? `${C.SPECIAL_SIZE} cards you don't have and can't get from any other pack or deck, for ${dpText(C.PACK_PRICE)}.` : `Sold once you have beaten ${after} opponents.`,
         !unlocked ? "Locked" : left ? "Buy" : "You have them all", C.packsAffordable(data, save, special(era)) > 0, () => buy(special(era)), unlocked ? `${left} left` : "");
     };
     // Structure decks have a tab of their own, in order of release, each sold from its checkpoint on.
@@ -378,10 +378,13 @@ export function campaign(shell) {
         bought ? "Bought" : unlocked ? `Buy for ${dpText(C.STARTER_PRICE)}` : "Locked", !bought && unlocked && save.dp >= C.STARTER_PRICE,
         () => buyDeck(nameOfStarter(set), ids.length, C.STARTER_PRICE, () => C.buyStarter(data, save, set)));
     };
-    const shelf = tab === "structures" ? structures() : tab === "decks" ? [...data.starters, ...data.laterStarters.map((d) => d.set)].map(starter)
-      : C.eraOpen(data, save, era) ? [...boosters(era), specialOffer(era)] : null;
+    // An era's packs are in groups, each with a heading. Decks need none: their tab names them.
+    const groups = () => [...C.packGroups(data, era).map(([label, packs]) => [label, packs.map(packOffer)]), ["Special pack", [specialOffer(era)]]];
+    const name = { "data-list": `shop-${tab}` }, decks = (list) => h("ul.list.offers.shelves", name, list);
+    const shelf = tab === "structures" ? decks(structures()) : tab === "decks" ? decks([...data.starters, ...data.laterStarters.map((d) => d.set)].map(starter))
+      : C.eraOpen(data, save, era) ? h("div.list.shelves", name, groups().map(([label, packs]) => h("section", {}, h("h2", {}, label), h("ul.offers", {}, packs)))) : null;
     const offers = [eraTabs("shop", tab, () => shop(), [["decks", "Starter decks"], ["structures", "Structure decks"]]),
-      shelf ? h("ul.list.offers.shelves", { "data-list": `shop-${tab}` }, shelf) : h("p.quiet", {}, `Beat ${before(era).at(-1).name} to open these packs.`)];
+      shelf ?? h("p.quiet", {}, `Beat ${before(era).at(-1).name} to open these packs.`)];
     // The cards from a pack take the place of the shelves until they are put away.
     page("shop", "Shop",
       pulls ? h("section.pulls", { "aria-label": "Cards from your pack" }, h("header", {}, h("h2", {}, `From ${packs > 1 ? `${packs} packs of ` : ""}${opened.set}`),

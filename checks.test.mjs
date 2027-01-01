@@ -734,6 +734,15 @@ test("a GX or 5D's starter deck is sold once the boss of the year before is beat
   assert.ok(C.starterOpen(data, s, data.starters[1]));
 });
 
+test("the shop's groups hold every pack once, each in the order the packs unlock", () => {
+  const groups = Object.keys(C.ERAS).flatMap((era) => C.packGroups(data, +era).map(([label, packs]) => ({ era: +era, label, packs })));
+  const sets = (packs) => packs.map((p) => p.set).sort();
+  assert.deepEqual(sets(groups.flatMap((g) => g.packs)), sets(C.allPacks(data)));
+  for (const { era, label, packs } of groups) for (const [i, p] of packs.entries()) {
+    assert.equal(p.era, era, p.set);
+    assert.ok(!i || packs[i - 1].after <= p.after, `${label}: ${p.set} unlocks before the pack listed ahead of it`);
+  }
+});
 test("every other pack opens as its kind is made up, costs more than it can be sold back for, and dates from its release", () => {
   const rows = readFileSync("releases.csv", "utf8").trim().split("\n").slice(1).map((l) => l.split(","));
   const released = new Map(rows.map(([number, date]) => [number, date]));
