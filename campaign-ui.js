@@ -227,7 +227,7 @@ export function campaign(shell) {
     return { main, extra, side };
   };
   const playGame = (o, deck, options) => shell.duel({ name: "You", deck: { main: deck.main, extra: deck.extra }, stars: stars(deck) },
-    { name: o.name, deck: o.cpuDeck ?? o.deck, stars: stars(o.deck) }, options);
+    { name: o.name, deck: o.cpuDeck ?? o.deck, stars: stars(o.deck), face: data.cards[o.face], portrait: o.portrait }, options);
 
   // One duel beats anyone. A boss can be played as a match instead, which pays more.
   async function fight(o, match = false) {

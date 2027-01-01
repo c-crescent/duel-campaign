@@ -567,6 +567,34 @@ test("sound effects play in the menus, a duel and its result, and the setting st
   }
 });
 
+for (const [name, options] of [["computer", { viewport: { width: 1280, height: 800 } }], ["phone", { viewport: { width: 390, height: 750 }, hasTouch: true, isMobile: true }]])
+  test(`portraits show by the life points on a ${name}, and the player can use an image of their own`, { timeout: 60000 }, async () => {
+    const { page, errors } = await open(options), file = page.locator("#portrait-file"), mine = page.locator(".seat.you .lp .portrait");
+    const image = { name: "me.svg", mimeType: "image/svg+xml", buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="600"><rect width="300" height="600" fill="#f00"/></svg>') };
+    const startDuel = async () => { await freeDuel(page); await page.getByRole("button", { name: "Start the duel" }).click(); await mine.waitFor(); };
+    await press(page, "Settings");
+    await file.setInputFiles({ name: "notes.png", mimeType: "image/png", buffer: Buffer.from("not an image") });
+    await page.getByText("That file can't be opened as an image").waitFor();
+    await file.setInputFiles(image);
+    await page.getByRole("button", { name: "Change image" }).waitFor();
+    assert.deepEqual(await overflowing(page), [], "the settings");
+    await page.reload();
+    await startDuel();
+    assert.deepEqual(await mine.locator("img").evaluate(async (e) => { await e.decode(); return [e.naturalWidth, e.naturalHeight]; }), [256, 256], "kept, and cut square");
+    for (const side of ["you", "rival"]) {
+      const [lp, face] = await Promise.all([".lp", ".lp .portrait"].map((s) => page.locator(`.seat.${side} ${s}`).boundingBox()));
+      assert.ok(face.width >= 36 && face.height >= 36 && face.x >= lp.x && face.y >= lp.y && face.x + face.width <= lp.x + lp.width && face.y + face.height <= lp.y + lp.height, JSON.stringify({ side, lp, face }));
+    }
+    page.once("dialog", (d) => d.accept()); // leaving a duel warns
+    await page.reload();
+    await press(page, "Settings", "Remove");
+    await page.getByRole("button", { name: "Upload image" }).waitFor();
+    await press(page, "Close panel");
+    await startDuel();
+    assert.equal(await mine.locator("img.person").count(), 0);
+    assert.deepEqual(errors, []);
+  });
+
 test("the volume and the button sounds have settings of their own, which are kept", { timeout: 60000 }, async () => {
   const silence = Buffer.from("524946462600000057415645666d7420100000000100010040 1f0000803e00000200100064617461020000000000".replaceAll(" ", ""), "hex");
   const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
