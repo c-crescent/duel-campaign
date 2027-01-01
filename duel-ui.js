@@ -3,7 +3,7 @@ import { OcgHintType, OcgResponseType as R, SelectBattleCMDAction as Battle, Sel
 import { Loc, M, Pos, TAKE_BACK, cardKey, declarable, describe, isFaceDown, sumIsValid } from "./engine.js";
 import { automatic, bits, dueEffect } from "./bot.js";
 import { hostDuel } from "./duel-host.js";
-import { attributeName, cardBack, cardNumbers, cardPicture, cardTags, cardText, h, isMonster, positionText, raceName, rightClick, stance, stat } from "./card-ui.js";
+import { attributeName, cardBack, cardNumbers, cardPicture, cardTags, cardText, h, isMonster, portrait, positionText, raceName, rightClick, stance, stat } from "./card-ui.js";
 import { icon } from "./icons.js";
 import { createStage, moveCue, middleOf, placeOf, IMPACT } from "./motion.js";
 import { createSounds } from "./sound.js";
@@ -24,7 +24,8 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 // Resolves to { result: "win" | "loss" | "draw" | "quit" | "stuck" | "blocked" | "error", turns, lp, reason, stopped, record, detail }.
 // `first` says whether the player goes first, and is left out to let chance decide. `match` is the score of a
-// match, as it stands before this game.
+// match, as it stands before this game. Each side's `portrait` is a picture's address; without one that loads, the art of
+// its `face` shows, or of its strongest monster.
 export async function playDuel({ root, data, you, cpu, settings, openMenu, first, match }) {
   const me = (first ?? Math.random() < 0.5) ? 0 : 1; // the engine always lets player 0 go first
   const nameOf = (c) => (c?.code ? data.cards[c.code]?.name ?? "a card" : "a face-down card");
@@ -53,6 +54,8 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
   const popup = h("div.ask"); // a question that holds up the game, over the middle of the board
   const banner = h("button.banner", { type: "button", hidden: true, onclick: () => skipWait?.() }); // the phase that begins, in the same place
   const seats = [h("div.seat.rival"), h("div.seat.you")], phases = h("nav.phases", { "aria-label": "Phases" }), stage = createStage({ settings });
+  // Made once, so that they don't load again each time the life points are drawn.
+  const portraits = [cpu, you].map((p) => portrait(p.face ?? p.stars?.[0] ?? data.cards[p.deck.main[0]], p.portrait));
   const near = h("div.near.drop-menu", { role: "group", "aria-label": "Choices for this card" }); // buttons that belong to one card, shown beside it
   // Hidden until the engine's first word: an empty table is a different shape, and would jump as it filled.
   const screen = h("main.duel.opening", {},
@@ -127,7 +130,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     screen.classList.toggle("your-turn", view.turnPlayer === me);
     const removed = (p, side) => (side.banished.length ? pileButton(p, Loc.REMOVED, side.banished, side.banished.length) : null);
     [[rival, b, cpu.name, `${cpu.name} has`], [me, a, "You", "You have"]].forEach(([p, side, name, has], i) => seats[i].replaceChildren(
-      ...[h("div.lp", { "data-lp": p, role: "group", "aria-label": `${has} ${side.lp} life points` }, h("span", {}, name), h("strong", {}, `${side.lp}`)), removed(p, side)].filter(Boolean)));
+      ...[h("div.lp", { "data-lp": p, role: "group", "aria-label": `${has} ${side.lp} life points` }, portraits[i], h("span.who", {}, name), h("strong", {}, `${side.lp}`)), removed(p, side)].filter(Boolean)));
     drawPhases();
     board.replaceChildren(
       deckPile(rival, b.deck), ...flip.map((i) => zone(b.spells[i], rival, Loc.SZONE, i)), pileButton(rival, Loc.EXTRA, [], b.extraCount),

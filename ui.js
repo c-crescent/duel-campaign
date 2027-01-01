@@ -5,6 +5,7 @@ import { holdBack } from "./back.js";
 import { campaign } from "./campaign-ui.js";
 import { playDuel } from "./duel-ui.js";
 import { createMenu } from "./menu-ui.js";
+import { playerPortrait, portraitControls } from "./player-portrait.js";
 import { createSounds } from "./sound.js";
 import { saveRecord } from "./engine.js";
 
@@ -25,7 +26,7 @@ const starters = data.starters.map((set) => {
   return { ...made(activeDeck(newSave(data, set))), set, tab: "starters", name, title: `${name} starter deck`, strength: data.strengths[set] };
 });
 const ERAS = ["Duel Monsters", "GX", "5D's"];
-const boss = (o, deck, name) => ({ ...made(deck), tab: "bosses", name, title: `${name}'s deck`, era: ERAS[o.era - 1] });
+const boss = (o, deck, name) => ({ ...made(deck), tab: "bosses", name, title: `${name}'s deck`, face: data.cards[o.face], portrait: o.portrait, era: ERAS[o.era - 1] });
 const bosses = data.opponents.filter((o) => o.bestOf).flatMap((o) => [boss(o, o.deck, o.name),
   ...(JSON.stringify(o.match.deck) === JSON.stringify(o.deck) ? [] : [boss(o, o.match.deck, `${o.name}, match`)])]);
 const decks = [...starters, ...bosses];
@@ -78,7 +79,7 @@ const choiceOptions = () => [option("askAlways", "Ask at every chance to respond
 const settingsPanel = () => ({ key: "settings", title: "Settings", close: () => home(),
   body: h("div.list.settings", { "data-list": "settings" },
     h("div", {}, group("Sound and speed", ...soundOptions(), buttonSounds(), speedOption()), group("Choices in a duel", ...choiceOptions())),
-    group("Campaign save", ...campaignMenu.saveControls(() => home(settingsPanel())))) });
+    h("div", {}, group("Your portrait", ...portraitControls(() => home(settingsPanel()))), group("Campaign save", ...campaignMenu.saveControls(() => home(settingsPanel()))))) });
 
 // Free duel: you and the computer each play a starter deck or a boss deck.
 const TABS = { starters: ["Starter Decks", "Choose your starter deck"], bosses: ["Boss Decks", "Choose a boss deck"] };
@@ -123,7 +124,7 @@ function menu({ log, surrender, match, record }) {
 async function play(you, cpu, { first, match } = {}) {
   let r;
   try {
-    r = await playDuel({ root, data, settings, openMenu: menu, you, cpu, first, match });
+    r = await playDuel({ root, data, settings, openMenu: menu, you: { ...you, portrait: playerPortrait() }, cpu, first, match });
   } catch (e) { console.error(e); r = { result: "error", detail: e.message }; }
   document.querySelector("dialog[open]")?.close();
   if (r.result === "quit") return r;
@@ -142,7 +143,7 @@ async function play(you, cpu, { first, match } = {}) {
 }
 
 async function duel(you = decks[settings.deck], cpu = decks[settings.rival]) {
-  const r = await play(you, { name: "CPU", deck: cpu.deck });
+  const r = await play(you, { name: "CPU", deck: cpu.deck, stars: cpu.stars, face: cpu.face, portrait: cpu.portrait });
   const again = () => free(you.tab);
   if (r.result === "quit") return again();
   const star = (r.result === "loss" ? cpu : you).stars[0];
