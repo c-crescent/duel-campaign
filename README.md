@@ -25,6 +25,7 @@ You win when the computer's life points reach 0 or it has to draw from an empty 
 
 Good to know:
 - **Sound effects** play in the menus, in duels and when a duel ends. Turn them off or set their **Volume** in the duel's menu or in **Settings**, which can also turn off **Button sounds** alone.
+- **Your portrait** shows by your life points in a duel. Choose an image for it in **Settings**: it is cut to a square and kept in this browser only, apart from your campaign save. Without one, your deck's strongest monster is shown.
 - **Fast duels** in the menu shortens the animations. They're off if your device asks for reduced motion.
 - Choose any card you can see to read it. On a phone its details drop from the top; tap anywhere else to close them. In Deck Construction, press **Read** or the card's picture. Choose a Graveyard to look through it.
 - **Menu** holds the duel log, faster duels, a setting to be asked at every chance to respond, one to take your choices without **Confirm** or a second button, and **Give up**.
@@ -93,6 +94,7 @@ Every pull request is tested by `.github/workflows/test.yml`. Each push to `main
 | campaign-ui.js | The campaign screens: opponents, shop, collection, deck editor and save files |
 | duel-ui.js | Duel screen: draws the player's view, turns clicks and drags into answers for the engine |
 | sound.js | Sound effects: where the files are and how loud each plays |
+| player-portrait.js | The player's own portrait: cuts the image they choose square, keeps it in the browser, and its part of Settings |
 | motion.js | Card animations: one recipe for each thing that can happen to a card |
 | icons.js | The icons for Summon, Set, Activate and so on |
 | card-ui.js | Draws cards and card facts. A drawn card shows when its picture can't load |
@@ -108,7 +110,7 @@ Every pull request is tested by `.github/workflows/test.yml`. Each push to `main
 | .github/workflows/ | test.yml tests pull requests; pages.yml builds and publishes the site, testing what no pull request tested; windows.yml builds, tests and publishes the Windows app |
 
 ## Portraits
-The portraits of opponents are not part of this repository. The game links to the Yu-Gi-Oh! Duel Links portraits on [Yugipedia](https://yugipedia.com/wiki/Category:Yu-Gi-Oh!_Duel_Links_character_portrait_images). The art belongs to Konami and its partners.
+The portraits of opponents are not part of this repository. The game links to the Yu-Gi-Oh! Duel Links portraits on [Yugipedia](https://yugipedia.com/wiki/Category:Yu-Gi-Oh!_Duel_Links_character_portrait_images). The art belongs to Konami and its partners. An image the player chooses as their own stays in their browser and is never sent anywhere.
 
 ## Card back
 The card back is not part of this repository either. The game links to [Yugipedia's picture of the English one](https://yugipedia.com/wiki/File:Back-EN.png), at 250 pixels wide, and draws its own when that doesn't load. The art belongs to Konami.

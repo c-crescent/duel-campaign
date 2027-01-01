@@ -84,7 +84,7 @@ export function cardFace(d) {
   faces.set(face, d);
   return face;
 }
-// An opponent's portrait: their own picture where there is one (`src`), else the art of one card, cut out of its
+// A duelist's portrait: their own picture where there is one (`src`), else the art of one card, cut out of its
 // picture. The drawn glyph is underneath for when neither can load.
 export function portrait(d, src) {
   const at = h("span.portrait", { class: kindOf(d), "aria-hidden": "true" }, glyph(d));
