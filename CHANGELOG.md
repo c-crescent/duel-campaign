@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- The badge on a card with counters shows how many it has. It showed the number of the counter's type, such as 4105 for one Venom Counter.
+- The computer no longer turns its Cloudians or Berserk Gorilla to Defense Position, where they destroy themselves, unless their effects are negated.
 - The computer remembers a monster it has seen after it is turned face-down, for example by Book of Moon, and attacks it when it can beat its DEF. It forgets when face-down cards are shuffled, as by Magical Hats.
 - Both duelists' portraits show by their life points in a duel. **Your portrait** in Settings takes an image of your own, which stays on your device; without one, your deck's strongest monster is shown.
 - The shop sorts each era's packs into groups: **Booster packs**, **Duelist Packs**, **Reprint sets**, **Premium Packs**, **Hidden Arsenal** and the **Special pack**. In each group, packs stand in the order they unlock.
@@ -30,6 +30,7 @@
 - Collection has a search for card names that forgives typing slips. It lists every set a card was printed in, with its rarity, and choosing one opens that set at the card.
 - The Collection's set list says how many of each set's cards you have. The line under the chosen card that said how many you own is gone; the number on the card says it.
 - Looking at the board during a long question no longer stretches the duel layout.
+- The badge on a card with counters shows how many it has. It showed the number of the counter's type, such as 4105 for one Venom Counter.
 
 ## 0.4 (31 December 2026)
 A longer campaign, a computer that plays better, and phones held upright: 90 opponents with a boss at each checkpoint, starter and structure decks, 32 more packs, ban lists, several decks and sound.

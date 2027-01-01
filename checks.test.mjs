@@ -278,6 +278,23 @@ test("the CPU doesn't flip a monster up to be run over", async () => {
   assert.equal(await flips(["Summoned Skull"]), false);
 });
 
+test("the CPU doesn't put a monster that would destroy itself there in defense", async () => {
+  const mon = (name, more = {}) => ({ code: id(name), position: Pos.FACEUP_ATTACK, atk: data.cards[id(name)].atk, def: data.cards[id(name)].def, ...more });
+  const view = (mine) => ({ turn: 1, player: 0, me: { lp: 8000, monsters: mine, spells: [], hand: [] }, opp: { lp: 8000, monsters: [mon("Blue-Eyes White Dragon")], spells: [], hand: [] } });
+  const bot = (m, mine = []) => makeBot(data, rng(1), { plan: false })(m, { view: view(mine), hint: "", retries: 0 });
+  const turns = async (name, more) => (await bot({ type: M.SELECT_IDLECMD, summons: [], monster_sets: [], special_summons: [], spell_sets: [], activates: [], to_bp: true, to_ep: true,
+    pos_changes: [{ code: id(name), controller: 0, location: Loc.MZONE, sequence: 0 }] }, [mon(name, more)])).action === Idle.SELECT_POS_CHANGE;
+  const arrives = async (name, positions) => (await bot({ type: M.SELECT_POSITION, code: id(name), positions })).position;
+  assert.equal(await turns("Battle Ox"), true, "others still defend");
+  assert.equal(await arrives("Battle Ox", Pos.FACEUP_ATTACK | Pos.FACEUP_DEFENSE), Pos.FACEUP_DEFENSE);
+  for (const name of ["Cloudian - Turbulence", "Cloudian - Cirrostratus", "Cloudian - Altus", "Cloudian - Nimbusman", "Berserk Gorilla"]) {
+    assert.equal(await turns(name), false, name);
+    assert.equal(await turns(name, { disabled: true }), true, `${name} is safe there while its effects are negated`);
+    assert.equal(await arrives(name, Pos.FACEUP_ATTACK | Pos.FACEUP_DEFENSE), Pos.FACEUP_ATTACK, name);
+    assert.equal(await arrives(name, Pos.FACEUP_DEFENSE | Pos.FACEDOWN_DEFENSE), Pos.FACEDOWN_DEFENSE, name);
+  }
+});
+
 test("Amazoness Spellcaster is aimed where the attack gets the most", async () => {
   const at = (sequence, name, atk) => ({ controller: 1, location: Loc.MZONE, sequence, position: Pos.FACEUP_ATTACK, code: id(name), atk, def: 0 });
   const paladin = { controller: 0, location: Loc.MZONE, sequence: 0, position: Pos.FACEUP_ATTACK, code: id("Amazoness Paladin"), atk: 2300, def: 0 };
