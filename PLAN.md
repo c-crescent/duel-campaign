@@ -30,7 +30,7 @@ All 4,515 cards are in data.json and can be duelled with: 1,628 from era 1, 1,21
 - Single-player only. Open source is fine. No plans to charge.
 - One won duel beats a boss and opens what comes next. Each boss also offers an optional best-of-three match that pays more (the owner, 31 December 2026). This replaces the best-of-three bosses of 30 December.
 - Duel Monsters has checkpoints, each ending in a mini-boss who can be played best-of-three and plays a tournament deck of that time (30 December 2026).
-- Bosses play their tournament decks as recorded, even over copy limits. Ban lists bind the player and every other opponent, not the bosses' recorded decks (30 December 2026).
+- Ban lists bind every deck: the player's, every opponent's and both of a boss's (the owner, 1 January 2027, after a player's report). This replaces the bosses' exemption of 30 December 2026, which was for recorded tournament decks; those all keep to their lists as they are.
 - The CPU's strength comes from the deck lists, not from how it plays. Every opponent is at least competent (30 December 2026).
 - 0.4 also rebuilds the other 17 Duel Monsters decks, makes the CPU smarter and fixes the engine crash. The reward target stays at about 300 wins to own every card (30 December 2026).
 - GX and 5D's get three checkpoints each, as Duel Monsters has, with the six boss decks of the 0.5 and 0.6 plan (30 December 2026).
@@ -377,7 +377,7 @@ The Night Printer first played Sean Coovert's Six Samurai deck, which won 18% an
 | 3 | October 2004 | May 2008 | March 2011 |
 
 - A duel uses the list of the opponent's checkpoint, for both sides. The opponent screen names it for each checkpoint and says which cards to take out. Deck construction checks the deck against the next duel's list, or any other reached. The Side Deck counts.
-- `npm run data` stops if a deck that isn't a boss's breaks its list. Bosses play their recorded decks.
+- `npm run data` stops if any opponent's deck breaks its list, a boss's match deck and Side Deck included. Seven bosses' own decks broke theirs until 1 January 2027 and had those cards swapped for legal ones. Measured before and after with the CPU on both sides and without its look ahead, 180 duels against the other nine of the checkpoint: Yugi (Pharaoh) 69% to 63%, Jaden 81% to 79%, 69% to 65% and 79% to 78%, Yusei 74% to 76%, 74% to 73% and 71% to 74%.
 - The lists are in banlists.mjs, each with its Yugipedia page.
 - Starter decks are legal at the start and lose cards later (Dark Hole, Change of Heart and Monster Reborn among them).
 - Free Duel applies no list (proposed).

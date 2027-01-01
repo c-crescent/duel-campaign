@@ -653,6 +653,8 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
       await page.locator("dialog ul.cards button").first().click();
       assert.ok(await page.locator("dialog .card-panel h3").innerText());
       assert.deepEqual(await overflowing(page), [], "a pack's cards");
+      // On a phone the card lies over the list's own Close button once it has slid in.
+      await page.getByRole("button", { name: "Close card" }).click();
       await page.locator("dialog").getByRole("button", { name: "Close", exact: true }).click();
     }
     await page.getByRole("button", { name: "Buy", exact: true }).first().click();

@@ -164,11 +164,11 @@ const outOpponents = opponents.map((o) => {
   if ((o.match || o.side || o.swap) && !o.bestOf) throw new Error(`${o.name}: only a boss plays a match`);
   if (o.match && (o.side || o.swap)) throw new Error(`${o.name}: the Side Deck belongs in the match`);
   const list = lists.find((l) => l.era === o.era && l.checkpoint === o.checkpoint);
-  // A boss's decks may break its checkpoint's ban list (a tournament deck is played as recorded). Everyone else follows it.
+  // Every deck keeps to its checkpoint's ban list, a boss's match deck with its Side Deck too.
   const check = (main, extra, side, size) => {
     const all = [...main, ...extra, ...side];
     for (const id of new Set(all)) {
-      const n = all.filter((x) => x === id).length, limit = o.bestOf ? 3 : list.limits[id] ?? 3;
+      const n = all.filter((x) => x === id).length, limit = list.limits[id] ?? 3;
       if (n > limit) broken.push(`${o.name}: ${n} of ${cards[id].name}, the ${list.name} list allows ${limit}`);
     }
     if (main.length < 40 || main.length > size) throw new Error(`${o.name}: ${main.length} cards, expected 40`);
