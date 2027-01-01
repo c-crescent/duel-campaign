@@ -188,14 +188,11 @@ export function campaign(shell) {
       h("div.checkpoint-head", {}, h("h2", {}, YEARS[era][key - 1]), listHeading(row)),
       h("ul", {}, row.map((o) => offerDuel(o, problems))))));
   }
-  // A checkpoint has one ban list, so its heading names it, with what the player's deck would have to lose for it,
-  // and says if the boss's own deck doesn't keep to it.
+  // A checkpoint has one ban list, so its heading names it, with what the player's deck would have to lose for it.
   function listHeading(row) {
-    const list = C.listOf(data, row[0]), breaks = C.listBreaks(data, list, C.activeDeck(save)), boss = row.find((o) => o.bestOf);
+    const list = C.listOf(data, row[0]), breaks = C.listBreaks(data, list, C.activeDeck(save));
     const open = row.some((o) => C.opponentOpen(data, save, o));
-    const outside = boss && [boss.deck, { ...boss.match.deck, side: boss.match.side }].some((d) => C.listBreaks(data, list, d).length);
-    return [h("p.quiet", {}, h("button.plain", { type: "button", title: "See the cards on this list", onclick: () => showBanList(data, list) }, `${list.name} ban list`),
-      open && outside ? " The boss's decks don't have to keep to it." : ""),
+    return [h("p.quiet", {}, h("button.plain", { type: "button", title: "See the cards on this list", onclick: () => showBanList(data, list) }, `${list.name} ban list`)),
       open && breaks.length ? h("p.warn", {}, `Take out ${breaks.map((b) => `${b.remove} ${data.cards[b.id].name}`).join(", ")} `,
         h("button.plain", { type: "button", "aria-label": `Fix your deck for the ${list.name} ban list`, onclick: () => editor(save.active, list) }, "Fix your deck")) : null];
   }
