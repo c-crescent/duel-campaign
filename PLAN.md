@@ -440,6 +440,7 @@ Each can be a separate chat in this project. Start it with: "Read PLAN.md and RE
 **E. Interface** (ui.js, menu-ui.js, duel-ui.js, motion.js, icons.js, card-ui.js, index.html, style.css)
 - Built: starter choice, duel, result. Still to build: opponent ladder, shop, pack opening, collection, deck editor.
 - Duel: `hostDuel` in duel-host.js runs `createDuel` and the CPU player in a Web Worker. The human's `ask` returns a promise that settles on a click. Use `context.view` for drawing; never query the engine for hidden cards.
+- A chosen card's buttons (`placeNear()` in duel-ui.js) sit above an opponent's card and below your own. Where the line over the computer's hand is in the way, as for the opponent's Spells and Traps, they go below the card instead.
 - Dragging gives the same answers as clicking. `dropsFor()` in duel-ui.js says where a card can go, and `planned()` answers the engine's follow-up questions (zone, Tribute, target) from where it was dropped.
 - In a computer window shorter than 500px the computer's hand is cut to a strip, so the board and your hand fit without scrolling. Below 900px wide, or that short, card details are a panel opened by a tap. The log is in the menu on windows narrower than 1180 pixels.
 - Where a viewer blocks workers, duel-host.js runs the engine on the page instead, without protection against a freeze. Where WebAssembly is blocked too, the result screen says to open the game in a browser.

@@ -257,12 +257,14 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     (near.querySelector("button") ?? screen.querySelector("button.card.answers"))?.focus({ preventScroll: true });
   }
   const cardAt = (key) => popup.querySelector(`.card[data-key="${key}"]`) ?? screen.querySelector(`.card[data-key="${key}"]`);
-  // Beside the card, on the side away from the middle of the board, so the other cards stay free to choose.
+  // Beside the card, on the side away from the middle of the board, so the other cards stay free to choose. Where the
+  // line over the computer's hand is in the way, as it is for the computer's Spells and Traps, on the other side.
   function placeNear() {
     const el = near.anchor && cardAt(near.anchor);
     if (!el) return;
     const q = (el.querySelector(".face, .back") ?? el).getBoundingClientRect(), tall = near.offsetHeight, wide = near.offsetWidth, [controller, location] = near.anchor.split("-").map(Number);
-    const over = popup.contains(el) || (location === Loc.HAND ? controller === me : controller !== me), top = over ? q.top - tall - 8 : q.bottom + 8;
+    const over = popup.contains(el) || (location === Loc.HAND ? controller === me : controller !== me), line = bar.getBoundingClientRect(); // all zeros while there is no line
+    const above = over && !(q.top - tall - 8 < line.bottom && q.top - 8 > line.top), top = above ? q.top - tall - 8 : Math.max(q.bottom, line.bottom) + 8;
     const side = phases.getBoundingClientRect(), y = Math.max(8, Math.min(top, innerHeight - tall - 8)), room = y < side.bottom && y + tall > side.top && q.x < side.left ? side.left + 2 : innerWidth; // never over the phases
     // Beside open card details, or under them where they span the window, never over them.
     const open = compact.matches && !info.classList.contains("empty") ? info.getBoundingClientRect() : null, across = open && open.width >= innerWidth - 1;

@@ -937,6 +937,50 @@ test("a saved campaign this version can't read is kept, not written over", { tim
   assert.deepEqual(errors, []);
 });
 
+test("the line for a choice never covers the buttons of an opponent's Spell or Trap", { timeout: 120000 }, async () => {
+  const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
+  const save = newSave(data, data.starters[0]), typhoon = 5318639, deck = activeDeck(save);
+  deck.main = [...Array(3).fill(typhoon), ...deck.main.filter((id) => id !== typhoon)].slice(0, 40); // Mystical Space Typhoon
+  save.owned[typhoon] = 3;
+  await page.evaluate((s) => localStorage.setItem("ygo-campaign-save", JSON.stringify(s)), save);
+  await press(page, "Campaign", "Duel");
+  await page.getByRole("button", { name: /^Duel / }).first().click();
+  const theirs = page.locator('.zone.theirs[data-zone*="-8-"] .card.can'), confirm = page.locator(".near").getByRole("button", { name: "Confirm", exact: true });
+  const close = page.getByRole("button", { name: "Close card details" });
+  const clear = async (viewport) => {
+    const [near, line] = [await page.locator(".near").boundingBox(), await page.locator(".prompt").boundingBox()], where = JSON.stringify({ viewport, near, line });
+    assert.ok(near.y >= line.y + line.height || near.y + near.height <= line.y, `the line and the buttons overlap: ${where}`);
+    // What a click in each corner of the button would meet.
+    assert.ok(await confirm.evaluate((b) => { const { left, right, top, bottom } = b.getBoundingClientRect();
+      return [left + 8, right - 8].every((x) => [top + 8, bottom - 8].every((y) => b.contains(document.elementFromPoint(x, y)))); }), `something covers Confirm: ${where}`);
+  };
+  for (let i = 1; !await theirs.count(); i++) {
+    assert.ok(i < 6000, "no Spell or Trap of the opponent's could be chosen");
+    if (await page.locator("main:is(.result, .over)").count()) await page.getByRole("button", { name: "Duel again" }).click();
+    // The Typhoon is used only once the opponent has a Spell or Trap, and then as soon as it can be.
+    else await page.evaluate(`(() => { const set = document.querySelector('.zone.theirs[data-zone*="-8-"] .card');
+      if (set?.matches(".can")) return;
+      const use = [...document.querySelectorAll(".near button")].find((b) => b.textContent === "Activate"), typhoon = document.querySelector('.card.can[aria-label^="Mystical Space Typhoon"]:not(.selected)');
+      if (set && use && document.querySelector('.card.selected[aria-label^="Mystical Space Typhoon"]')) use.click();
+      else if (set && typhoon && !document.querySelector(".near button")) typhoon.click();
+      else (${click})(${i * 7919}); })()`);
+    await page.waitForTimeout(5);
+  }
+  for (const viewport of [{ width: 1280, height: 800 }, { width: 1000, height: 560 }, { width: 844, height: 390 }, { width: 390, height: 750 }, { width: 360, height: 548 }]) {
+    await page.setViewportSize(viewport);
+    for (const card of await theirs.all()) {
+      if (await close.isVisible()) await close.click(); // in a small window the last card's details lie over the others
+      if (await card.getAttribute("aria-pressed") !== "true") await card.click();
+      await confirm.waitFor();
+      await clear(viewport);
+      if (await close.isVisible()) { await close.click(); await clear(viewport); } // the buttons move back beside the card
+    }
+  }
+  await confirm.click();
+  await confirm.waitFor({ state: "detached" });
+  assert.deepEqual(errors, []);
+});
+
 test("a phone on its side is asked to turn upright, and nothing else can be pressed", { timeout: 60000 }, async () => {
   const { page, errors } = await open({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
   const seen = () => page.evaluate(() => [getComputedStyle(document.querySelector("#app")).visibility, getComputedStyle(document.body, "::after").content]);
