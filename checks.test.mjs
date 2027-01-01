@@ -994,6 +994,22 @@ test("duel rewards: first win, repeat win, loss", () => {
   assert.deepEqual([s.wins[o.id], s.losses], [2, 1]);
 });
 
+test("infinite DP pays for anything and leaves the real DP alone", () => {
+  const s = { ...rich(), dp: 0, infinite: true }, r = rng(3), pack = data.packs[0];
+  assert.equal(C.packsAffordable(data, s, pack), C.INFINITE_PACKS);
+  assert.ok(C.buyPacks(data, s, pack, C.INFINITE_PACKS, r));
+  assert.equal(C.buyPacks(data, s, pack, C.INFINITE_PACKS + 1, r), null);
+  assert.ok(C.openSpecial(data, s, 1, r));
+  assert.ok(C.buyStructure(data, s, data.structures[0]));
+  assert.ok(C.buyStarter(data, s, data.starters[1]));
+  assert.ok(C.buyCard(data, s, C.activeDeck(s).main[0]));
+  assert.equal(s.dp, 0);
+  assert.equal(C.parseSave(data, JSON.stringify(s)).infinite, true);
+  delete s.infinite;
+  assert.equal(C.packsAffordable(data, s, pack), 0);
+  assert.equal(C.buyCard(data, s, C.activeDeck(s).main[0]), false);
+});
+
 test("a match against a boss pays more than one duel, and one duel is enough to move on", () => {
   const boss = data.opponents.find((o) => o.bestOf), next = data.opponents[data.opponents.indexOf(boss) + 1];
   const s = C.newSave(data, data.starters[0]), bonus = C.MATCH_BONUS * boss.repeat;

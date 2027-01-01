@@ -12,6 +12,11 @@ export const PACK_FORMATS = {
   premium: { size: 5, price: 500, fixed: { super: 3, secret: 2 } },
   gold: { size: 25, price: 400, fixed: { common: 22, ultra: 3 } },
 };
+// For debugging: a save with `infinite` set pays for anything and its DP stays as it is. INFINITE_PACKS is how many
+// packs it can buy at once, since its DP sets no limit.
+export const INFINITE_PACKS = 99;
+export const canPay = (s, price) => Boolean(s.infinite) || s.dp >= price;
+const pay = (s, price) => { if (!s.infinite) s.dp -= price; };
 export const formatOf = (pack) => PACK_FORMATS[pack.format ?? "booster"];
 // The boosters, then the other packs. A special pack is in neither.
 export const allPacks = (data) => [...data.packs, ...data.otherPacks];
@@ -130,7 +135,7 @@ function keep(data, s) {
 
 export function openPack(data, s, pack, rand) {
   const { size, price, fixed, slots } = formatOf(pack);
-  if (s.dp < price || !packOpen(data, s, pack)) return null;
+  if (!canPay(s, price) || !packOpen(data, s, pack)) return null;
   const byTier = {};
   for (const c of data.sets[pack.set]) (byTier[tierOf(c.rarity)] ??= []).push(c);
   const pulls = [];
@@ -157,7 +162,7 @@ export function openPack(data, s, pack, rand) {
     tier = order.slice(order.indexOf(tier)).find((t) => byTier[t]);
     pulls.push(byTier[tier][Math.floor(rand() * byTier[tier].length)]);
   }
-  s.dp -= price; s.packsOpened++;
+  pay(s, price); s.packsOpened++;
   return pulls.map((c) => {
     const isNew = !s.owned[c.id];
     s.owned[c.id] = (s.owned[c.id] ?? 0) + 1;
@@ -166,7 +171,7 @@ export function openPack(data, s, pack, rand) {
 }
 // How many of a pack the player can buy now. A special pack also runs out of cards.
 export function packsAffordable(data, s, pack) {
-  const n = Math.floor(s.dp / formatOf(pack).price);
+  const n = s.infinite ? INFINITE_PACKS : Math.floor(s.dp / formatOf(pack).price);
   if (pack.code) return packOpen(data, s, pack) ? n : 0;
   const left = data.extras[pack.era].special.filter((id) => !s.owned[id]).length;
   return specialOpen(data, s, pack.era) ? Math.min(n, Math.ceil(left / SPECIAL_SIZE)) : 0;
@@ -203,8 +208,8 @@ export const allExtras = (data) => Object.keys(data.extras).flatMap((era) => ext
 export const specialOpen = (data, s, era) => eraOpen(data, s, era) && reached(data, s) >= data.opponents.filter((o) => o.era < era).length + SPECIAL_AFTER;
 export function openSpecial(data, s, era, rand) {
   const list = data.extras[era].special;
-  if (s.dp < PACK_PRICE || !specialOpen(data, s, era) || list.every((id) => s.owned[id])) return null;
-  s.dp -= PACK_PRICE; s.packsOpened++;
+  if (!canPay(s, PACK_PRICE) || !specialOpen(data, s, era) || list.every((id) => s.owned[id])) return null;
+  pay(s, PACK_PRICE); s.packsOpened++;
   return grant(s, list, SPECIAL_SIZE, rand);
 }
 // Cards a won duel brings, on top of DP, from the opponent's era: one tournament card each time, promos for a first
@@ -227,8 +232,8 @@ export function winCards(data, s, opponent, first, rand) {
 }
 // A deck is bought once. `starters` holds the sets of the decks a save has, structure decks among them.
 function buyDeck(s, set, ids, price) {
-  if (s.dp < price || s.starters.includes(set)) return false;
-  s.dp -= price; s.starters.push(set);
+  if (!canPay(s, price) || s.starters.includes(set)) return false;
+  pay(s, price); s.starters.push(set);
   for (const id of ids) s.owned[id] = (s.owned[id] ?? 0) + 1;
   return true;
 }
@@ -251,8 +256,8 @@ const cheapest = (rarities) => Object.keys(TIERS).find((t) => rarities.some((r) 
 export const wonTier = (data, id) => cheapest(printsIn(data, Object.keys(data.sets), id).filter((r) => r !== "Promo")) ?? "secret";
 export function buyCard(data, s, id) {
   const tier = cardTier(data, s, id);
-  if (!tier || s.dp < TIERS[tier].buy) return false;
-  s.dp -= TIERS[tier].buy; s.owned[id] = (s.owned[id] ?? 0) + 1;
+  if (!tier || !canPay(s, TIERS[tier].buy)) return false;
+  pay(s, TIERS[tier].buy); s.owned[id] = (s.owned[id] ?? 0) + 1;
   return true;
 }
 // Copies of a card anywhere in a deck. The Side Deck sits out of duels, but its cards count towards the limit.

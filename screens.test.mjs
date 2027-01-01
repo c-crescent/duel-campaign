@@ -596,6 +596,34 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     assert.deepEqual(errors, []);
   });
 
+for (const [name, options] of [["computer", { viewport: { width: 1280, height: 800 } }], ["phone", { viewport: { width: 390, height: 750 }, hasTouch: true, isMobile: true }]])
+  test(`infinite DP on a ${name} needs the password, is kept, and can be turned off`, { timeout: 60000 }, async () => {
+    const { page, errors } = await open(options), dp = page.locator("#dp"), toggle = page.locator("#infinite-dp"), word = page.getByLabel("Password");
+    await press(page, "Settings");
+    assert.equal(await toggle.isDisabled(), true, "there is no campaign yet");
+    await press(page, "Close panel", "Campaign", "Choose Yugi", "Back", "Settings", "Infinite DP");
+    await word.fill("wrong"); await word.press("Enter");
+    assert.match(await page.locator("dialog [role=alert]").innerText(), /password is wrong/);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/debug-dialog-${name}.png` });
+    await word.fill("dz2077"); await word.press("Enter");
+    assert.equal(await toggle.innerText(), "Turn off infinite DP");
+    assert.deepEqual(await overflowing(page), [], "the settings");
+    if (process.env.SHOTS) { await toggle.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SHOTS}/debug-${name}.png` }); }
+    await page.reload();
+    await press(page, "Campaign", "Shop");
+    assert.equal(await dp.innerText(), "∞ DP");
+    await page.getByRole("button", { name: "Buy", exact: true }).first().click();
+    await page.getByLabel("How many packs?").fill("20");
+    await page.locator("dialog .act.main").click();
+    assert.ok(await page.locator(".pulls .cards li").count() > 0);
+    assert.equal(await dp.innerText(), "∞ DP");
+    await page.evaluate(() => document.querySelectorAll("dialog").forEach((d) => d.close())); // extra copies
+    if (!await page.locator(".menu").isVisible()) await press(page, "Close panel");
+    await press(page, "Back", "Settings", "Turn off infinite DP", "Close panel", "Campaign");
+    assert.match(await dp.innerText(), /^[\d,]+ DP$/);
+    assert.deepEqual(errors, []);
+  });
+
 test("the volume and the button sounds have settings of their own, which are kept", { timeout: 60000 }, async () => {
   const silence = Buffer.from("524946462600000057415645666d7420100000000100010040 1f0000803e00000200100064617461020000000000".replaceAll(" ", ""), "hex");
   const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
