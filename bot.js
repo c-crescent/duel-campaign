@@ -493,6 +493,19 @@ export function automatic(m) {
   }
 }
 
+// The place in the list of the effect that has to be used next, when that leaves the player nothing to decide, or null.
+// Set Spells and Traps, and those in the hand, are listed with it but never have to be used: unless one of them answers
+// what happened, or `askAlways`, they are passed over, as they are when nothing has to be used. Copies of one effect
+// go in the order they come. Responses to the effect are asked about after it, as to any other.
+export function dueEffect(m, data, askAlways = false) {
+  if (!m.forced) return null;
+  const spell = (c) => data.cards[c.code]?.type & (T.SPELL | T.TRAP) && (c.location & Loc.HAND || c.location & Loc.SZONE && isFaceDown(c.position));
+  const due = m.selects.filter((c) => askAlways || m.spe_count || !spell(c)), [first] = due;
+  const places = new Set(due.map((c) => `${c.controller}-${c.location}-${c.sequence}`));
+  const same = first && places.size === due.length && due.every((c) => c.code === first.code && c.description === first.description);
+  return same ? m.selects.indexOf(first) : null;
+}
+
 // If the engine turned an answer down, try random legal-looking ones.
 function fallback(m, rand) {
   const take = (n, k) => [...Array(n).keys()].sort(() => rand() - 0.5).slice(0, k).sort((a, b) => a - b);
