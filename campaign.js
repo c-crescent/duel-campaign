@@ -209,13 +209,19 @@ export function openSpecial(data, s, era, rand) {
 }
 // Cards a won duel brings, on top of DP, from the opponent's era: one tournament card each time, promos for a first
 // win over someone, and everything left of the promos and prize cards for first beating the era's last opponent.
-// The final reward is one of the last era's prizes.
+// The final reward is one of the last era's prizes. A first win always brings FIRST_WIN_CARDS: once the promos or
+// tournament cards run out, any card of the era the player lacks makes up the number, except the prizes.
+const FIRST_WIN_CARDS = 3, TOKEN = 0x4000;
 export function winCards(data, s, opponent, first, rand) {
   const from = data.extras[opponent.era], era = data.opponents.filter((o) => o.era === opponent.era);
   const out = grant(s, from.tournament, 1, rand);
   if (!first) return out;
   const boss = opponent === era.at(-1);
   out.push(...grant(s, from.promo, boss ? from.promo.length : Math.ceil(from.promo.length / era.length), rand));
+  if (out.length < FIRST_WIN_CARDS) {
+    const rest = Object.values(data.cards).filter((c) => c.era === opponent.era && !(c.type & TOKEN) && !from.prize.includes(c.id));
+    out.push(...grant(s, rest.map((c) => c.id), FIRST_WIN_CARDS - out.length, rand));
+  }
   if (boss) out.push(...grant(s, from.prize, from.prize.length, rand));
   return out;
 }

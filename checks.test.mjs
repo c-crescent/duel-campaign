@@ -872,6 +872,21 @@ test("every card can be had in the campaign, each era from its own opponents", (
   assert.equal(C.progress(data, s).total, 1620 + 1217 + 1678);
 });
 
+test("a first win brings 3 cards however few promos are left, and only the era's last opponent gives its prizes", () => {
+  const s = C.newSave(data, data.starters[0]), r = rng(2);
+  for (const o of data.opponents) {
+    const { tournament, promo, prize } = data.extras[o.era], last = o === data.opponents.filter((x) => x.era === o.era).at(-1);
+    // From the second era on, no promos or tournament cards are left at all.
+    if (o.era > 1) for (const id of [...tournament, ...promo]) s.owned[id] = 1;
+    const before = { ...s.owned }, won = C.winCards(data, s, o, true, r), rest = won.filter((id) => !prize.includes(id));
+    assert.equal(rest.length, 3, o.name);
+    assert.equal(won.length - rest.length, last ? prize.length : 0, o.name);
+    assert.equal(new Set(won).size, won.length, o.name);
+    for (const id of won) assert.ok(!before[id] && data.cards[id].era === o.era && !(data.cards[id].type & 0x4000), data.cards[id].name);
+  }
+  assert.deepEqual(C.winCards(data, s, data.opponents.at(-1), false, r), [], "a repeat win isn't topped up");
+});
+
 test("each era has three checkpoints of ten, nine opponents and then a boss who opens alone", () => {
   assert.equal(data.opponents.length, 90);
   data.opponents.forEach((o, i) => {
