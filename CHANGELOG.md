@@ -2,6 +2,9 @@
 
 ## 0.6 (not released yet)
 
+### Campaign
+- Winning a best-of-three now brings 10 more cards you don't own, from the boss's series, on top of the usual cards and DP.
+
 ### Opponents
 - Some 5D's opponents carried Synchro Monsters they could never summon, because the Tuner each one needs wasn't in the deck: Nitro, Turbo and Drill Warrior, and Junk Archer in one match deck. Those are gone from their decks.
 - The nine opponents before Yusei (Dark Signer) now open from weakest to strongest, starting with Luna. If you were partway through them, you may need to beat one of the earlier ones before a later one opens again.
