@@ -113,6 +113,8 @@ Every pull request is tested by `.github/workflows/test.yml`. Each push to `main
 The portraits of opponents are not part of this repository. The game links to the Yu-Gi-Oh! Duel Links portraits on [Yugipedia](https://yugipedia.com/wiki/Category:Yu-Gi-Oh!_Duel_Links_character_portrait_images). The art belongs to Konami and its partners. An image the player chooses as their own stays in their browser and is never sent anywhere.
 
 ## Card back
+Pictures of the 15 World Championship prize cards that YGOResources lacks are linked from Yugipedia too, and are not part of this repository. The art belongs to Konami.
+
 The card back is not part of this repository either. The game links to [Yugipedia's picture of the English one](https://yugipedia.com/wiki/File:Back-EN.png), at 250 pixels wide, and draws its own when that doesn't load. The art belongs to Konami.
 
 ## Sound effects

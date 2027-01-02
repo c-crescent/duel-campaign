@@ -116,6 +116,26 @@ export const reward = { passcode: 75326861, name: "Dark Highlander", era: 3, pri
 // new one, so nobody loses a card. These three moved to era 1, which plays the 2005 version.
 export const oldNumbers = { "Aqua Chorus": 95132338, "Metalmorph": 511006005, "Toon Gemini Elf": 42386471 };
 
+// YGOResources has no picture of the World Championship prize cards, so these are Yugipedia's files, linked like the
+// portraits and never stored here.
+export const cardPhotos = {
+  "Ulevo": "Ulevo-WCS-EN-UR-UE.png",
+  "Meteo the Matchless": "MeteotheMatchless-WCS-EN-UR-UE.png",
+  "King of Destruction - Xexex": "KingofDestructionXexex-WCS-EN-UR-UE.jpg",
+  "Queen of Fate - Eternia": "QueenofFateEternia-WCS-EN-UR-UE.png",
+  "Testament of the Arcane Lords": "TestamentoftheArcaneLords-WCPS-AE-SR-UE-RP.jpg",
+  "Armament of the Lethal Lords": "ArmamentoftheLethalLords-WCPS-EN-UR-UE.jpg",
+  "Chimaera, the Master of Beasts": "ChimaeratheMasterofBeasts-WCPS-AE-SR-UE-RP.jpg",
+  "Emperor of Lightning": "EmperorofLightning-WCPS-EN-UR-UE.png",
+  "Tyr, the Vanquishing Warlord": "TyrtheVanquishingWarlord-WCPS-AE-SR-UE-RP.png",
+  "Lorelei, the Symphonic Arsenal": "LoreleitheSymphonicArsenal-WCPS-EN-UR-UE.png",
+  "Aggiba, the Malevolent Sh'nn S'yo": "AggibatheMalevolentShnnSyo-2010-AE-SR-UE-RP.jpg",
+  "Skuna, the Leonine Rakan": "SkunatheLeonineRakan-WCPS-EN-UR-UE.png",
+  "Stardust Divinity": "StardustDivinity-2011-AE-SR-UE-RP.png",
+  "Get Your Game On!": "GetYourGameOn-WCPS-EN-C-UE.png",
+  "Grizzly, the Red Star Beast": "GrizzlytheRedStarBeast-2010-EN-UR-UE.jpg",
+};
+
 // `after`: how many different opponents must be beaten before the pack is sold.
 export const packs = [
   { set: "Legend of Blue Eyes White Dragon", code: "LOB", after: 0, era: 1 },

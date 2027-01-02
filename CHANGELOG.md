@@ -2,6 +2,9 @@
 
 ## 0.6 (not released yet)
 
+### Cards
+- The 15 World Championship prize cards that had no picture, such as Stardust Divinity, now have one.
+
 ### Campaign
 - Winning a best-of-three now brings 10 more cards you don't own, from the boss's series, on top of the usual cards and DP.
 

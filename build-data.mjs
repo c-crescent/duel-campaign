@@ -4,11 +4,17 @@ import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import initSqlJs from "sql.js";
-import { starters, laterStarters, openingStructures, strengths, packs, otherPacks, opponents, reward, productArt, photoCrops, photoOutlines, ownPhotos, oldNumbers } from "./campaign-data.mjs";
+import { starters, laterStarters, openingStructures, strengths, packs, otherPacks, opponents, reward, productArt, photoCrops, photoOutlines, ownPhotos, oldNumbers, cardPhotos } from "./campaign-data.mjs";
 import { structureDecks } from "./structure-decks.mjs";
 import { banLists } from "./banlists.mjs";
 import { makeCatalog } from "./catalog.mjs";
 import { byHand, fitsOf, roleOf } from "./card-roles.mjs";
+
+// Yugipedia files an image under the start of its name's MD5.
+function yugipedia(file) {
+  const hash = createHash("md5").update(file).digest("hex");
+  return `https://img.yugipedia.com/${hash[0]}/${hash.slice(0, 2)}/${encodeURIComponent(file)}`;
+}
 
 const SQL = await initSqlJs();
 const TOKEN = 0x4000;
@@ -197,8 +203,7 @@ const outOpponents = opponents.map((o) => {
   // Duel Links portraits are linked from Yugipedia, which files an image under the start of its name's MD5.
   let portrait;
   if (o.portrait) {
-    const file = `${o.portrait}-DULI-Portrait.png`, hash = createHash("md5").update(file).digest("hex");
-    portrait = `https://img.yugipedia.com/${hash[0]}/${hash.slice(0, 2)}/${encodeURIComponent(file)}`;
+    portrait = yugipedia(`${o.portrait}-DULI-Portrait.png`);
   }
   return { ...o, line: undefined, extra: undefined, side: undefined, swap: undefined, face, portrait, match, deck: { main, extra } };
 });
@@ -237,7 +242,7 @@ for (const [file, [from, to]] of Object.entries(PATCHES)) {
 // which for a period version is its alias.
 for (const c of Object.values(cards)) if (c.alias && scripts[`c${c.id}.lua`]) scripts[`c${c.alias}.lua`] ??= scripts[`c${c.id}.lua`];
 
-for (const c of Object.values(cards)) c.img = images[c.name];
+for (const c of Object.values(cards)) c.img = cardPhotos[c.name] ? yugipedia(cardPhotos[c.name]) : images[c.name];
 
 // What the CPU uses each card for. See card-roles.mjs.
 const constants = Object.fromEntries([...scripts["constant.lua"].matchAll(/^((?:RACE|ATTRIBUTE)_\w+)\s*=\s*(0x[\da-f]+)/gm)].map(([, name, n]) => [name, Number(n)]));

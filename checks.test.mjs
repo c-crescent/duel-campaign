@@ -1046,6 +1046,10 @@ test("a won match brings 10 more unowned cards of the boss's era than a won duel
   }
 });
 
+test("every card but a Token has a picture linked", () => {
+  assert.deepEqual(Object.values(data.cards).filter((c) => !(c.type & 0x4000) && !c.img).map((c) => c.name), []);
+});
+
 test("a save survives a round trip, and damaged ones are refused", () => {
   const s = rich();
   assert.deepEqual(C.parseSave(data, JSON.stringify(s)), s);
