@@ -10,6 +10,8 @@
 - A card whose copies are all in your deck stays in the storage, in grey, with a count of 0.
 
 ### Duels
+- A duel opens with a coin toss on screen. Heads, and you choose to go first or second; tails, and your opponent goes first.
+- Coins and dice that cards toss are now animated over the board.
 - Banished cards have their own zone beside the board, which shows the last one and how many there are. It no longer squeezes the portrait.
 - Card names in the duel log are coloured by the kind of card. Rest the mouse on one or tap it to read the card.
 - A card revived from the Graveyard no longer flies out looking like the card on top of it. The same goes for other cards leaving the Graveyard or using their effects there.

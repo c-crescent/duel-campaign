@@ -96,6 +96,7 @@ Every pull request is tested by `.github/workflows/test.yml`. Each push to `main
 | sound.js | Sound effects: where the files are and how loud each plays |
 | player-portrait.js | The player's own portrait: cuts the image they choose square, keeps it in the browser, and its part of Settings |
 | motion.js | Card animations: one recipe for each thing that can happen to a card |
+| toss.js | Coins and dice, and the coin toss before a duel |
 | icons.js | The icons for Summon, Set, Activate and so on |
 | card-ui.js | Draws cards and card facts. A drawn card shows when its picture can't load |
 | index.html, style.css | Page shell and styles |
