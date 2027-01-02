@@ -326,7 +326,9 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     await count.fill("3");
     assert.equal(await pay.innerText(), "Buy for 300 DP");
     await count.press("Enter");
-    assert.equal(await page.locator("#dp").innerText(), "100 DP");
+    // The packs are random: a fourth copy of a card comes back as DP, and the shop says how much.
+    const back = (await page.locator(".converted").allInnerTexts()).join().match(/turned into (\d+) DP/)?.[1] ?? 0;
+    assert.equal(await page.locator("#dp").innerText(), `${100 + Number(back)} DP`);
     assert.equal(await page.locator("dialog").count(), 0);
     const cards = page.locator(".pulls .cards li"), n = await cards.count();
     const copies = await page.locator(".pulls .copies").allInnerTexts();
