@@ -30,6 +30,18 @@ export function worthIt(data, code, v, used = {}) {
   switch (d?.role) {
     // These must pick a card, and would pick our own when they have too few.
     case "removal": case "pick": return theirs.length + back > 0;
+    case "storm": case "backrow": return back > 0;
+    // These change one of their monsters, and have only ours to point at when they have none.
+    case "hinder": case "toDefense": case "toAttack": return theirs.length > 0;
+    case "crossout": return theirs.some((c) => isFaceDown(c.position));
+    // Only their face-up monsters can be banished. BLS's second attack is another effect, asked for in battle.
+    case "banisher": return !mainPhase(v) || theirs.some((c) => !isFaceDown(c.position));
+    // Judgment Dragon stays; everything else goes.
+    case "wipeOthers": return size(theirs) + 1500 * back > size(mine.filter((c) => c.code !== code)) + 1500 * v.me.spells.filter(Boolean).length;
+    case "tribe": return tribeGain(data, v, bestRace(data, v)) > 0;
+    // Scapegoat and the like in our own turn only take up zones and, for some, the turn's Summons.
+    case "shield": return !(v.turnPlayer === v.player && mainPhase(v));
+    case "field": return fieldHelps(data, d, v);
     case "bounce": return theirs.length > 0;
     case "pair": return theirs.length + back >= 2;
     case "wipe": return size(theirs) + 1500 * back > size(mine) + 1500 * v.me.spells.filter(Boolean).length;
@@ -47,6 +59,72 @@ export function worthIt(data, code, v, used = {}) {
     case "waste": return false;
     default: return true;
   }
+}
+
+const mainPhase = (v) => v.phase === 4 || v.phase === 256;
+
+// Tribe-Infecting Virus: what destroying every face-up monster of a Type takes from them, less what it takes from us.
+function tribeGain(data, v, race) {
+  const lost = (side) => side.monsters.filter((c) => c && !c.hidden && !isFaceDown(c.position) && BigInt(data.cards[c.code].race) === race)
+    .reduce((a, c) => a + 500 + Math.max(c.atk, 0), 0);
+  return lost(v.opp) - lost(v.me);
+}
+const bestRace = (data, v) => v.opp.monsters.filter((c) => c && !c.hidden && !isFaceDown(c.position))
+  .map((c) => BigInt(data.cards[c.code].race)).sort((a, b) => tribeGain(data, v, b) - tribeGain(data, v, a))[0] ?? 0n;
+
+const RACES = { "Beast-Warrior": 0x8000, "Winged Beast": 0x200, "Sea Serpent": 0x40000, Warrior: 0x1, Spellcaster: 0x2, Fairy: 0x4, Fiend: 0x8, Zombie: 0x10, Machine: 0x20,
+  Aqua: 0x40, Pyro: 0x80, Rock: 0x100, Plant: 0x400, Insect: 0x800, Thunder: 0x1000, Dragon: 0x2000, Beast: 0x4000, Dinosaur: 0x10000, Fish: 0x20000, Reptile: 0x80000 };
+const ATTRIBUTES = { EARTH: 0x1, WATER: 0x2, FIRE: 0x4, WIND: 0x8, LIGHT: 0x10, DARK: 0x20 };
+const KINDS_NAMED = new RegExp(`\\b(${[...Object.keys(RACES), ...Object.keys(ATTRIBUTES)].join("|")})\\b`, "g");
+
+// A Field Spell that names Types or Attributes is only for a duel where it does more for us than for them.
+export function fieldHelps(data, d, v) {
+  let gain = 0, named = false;
+  for (const part of d.desc.split(/\.|\balso\b/)) {
+    const sign = /\b(gains?|increase)/i.test(part) ? 1 : /\b(loses?|decrease)/i.test(part) ? -1 : 0;
+    const kinds = sign ? [...part.matchAll(KINDS_NAMED)].map(([name]) => name) : [];
+    if (!kinds.length) continue;
+    named = true;
+    const fits = (c) => Boolean(c?.code) && Boolean(data.cards[c.code].type & T.MONSTER)
+      && kinds.some((k) => (RACES[k] ? BigInt(data.cards[c.code].race) === BigInt(RACES[k]) : data.cards[c.code].attribute === ATTRIBUTES[k]));
+    const ours = [...v.me.monsters, ...v.me.hand].filter(fits).length, theirs = v.opp.monsters.filter(fits).length;
+    gain += sign * (ours - theirs);
+  }
+  return !named || gain > 0;
+}
+
+// What a card adds to ATK and to DEF, going by its text. A card that doesn't say is taken to add 700 to either.
+function boosts(d) {
+  const amount = (stat) => Number(d.desc.match(new RegExp(`${stat}\\b[^.]*? by (\\d+)|(\\d+) ${stat}\\b`))?.slice(1).find(Boolean) ?? 0);
+  const atk = amount("ATK"), def = amount("DEF");
+  return atk || def ? { atk, def } : { atk: 700, def: 700 };
+}
+
+// The battle going on, as our monster against theirs. Null between attacks.
+function fighting(v) {
+  if (!v.battle) return null;
+  const { attacker, target } = v.battle, ours = attacker.controller === v.player;
+  const at = (c) => c && (c.controller === v.player ? v.me : v.opp).monsters[c.sequence];
+  const a = at(attacker), t = at(target);
+  return a ? { ours, mine: ours ? a : t, theirs: ours ? t : a, direct: !target } : null;
+}
+
+// True when a card that raises ATK or DEF would change how this battle ends.
+function turnsTheFight(d, f) {
+  if (!f || f.direct || !f.mine || !f.theirs || f.theirs.hidden) return false;
+  const up = boosts(d), inAttack = (c) => (c.position & Pos.ATTACK) !== 0;
+  const add = inAttack(f.mine) ? up.atk : up.def;
+  const own = inAttack(f.mine) ? f.mine.atk : f.mine.def;
+  const other = f.ours && !inAttack(f.theirs) ? f.theirs.def : f.theirs.atk;
+  if (!add) return false;
+  return f.ours ? own <= other && own + add > other : own <= other && own + add >= other;
+}
+
+// True when their attack going on would cost us something: life points, or the monster attacked.
+function costsUs(f) {
+  if (!f || f.ours) return false;
+  if (f.direct || !f.mine) return true;
+  return f.mine.position & Pos.ATTACK ? f.theirs.atk >= f.mine.atk : f.theirs.atk > f.mine.def;
 }
 
 // Cards that negate what others activate, by what they negate. The first kind works while face-up on the field.
@@ -136,6 +214,7 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
   }
 
   const faceUp = (list) => list.filter((c) => c && !isFaceDown(c.position));
+  const defensive = (d) => d.def >= d.atk + 500 && d.atk < 1500 && !/Normal Summon/i.test(d.type & T.EFFECT ? d.desc : "");
   const suits = (d, c) => !d.fits || Boolean(d.fits.race & card(c).race || d.fits.attribute & card(c).attribute);
   // Megamorph doubles a monster while its player is behind on life points, and halves it while ahead.
   const helps = (d, v) => d.role === "boost" || d.role === "megamorph" && v.me.lp < v.opp.lp;
@@ -155,6 +234,9 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
       case "sweep": return total(theirs) > total(mine) ? 80 : 0;
       case "soulExchange": return theirs.length && hand.some((x) => x.type & T.MONSTER && x.level >= 5) ? 78 : 0;
       case "removal": return theirs.length ? 75 : 0;
+      case "tribe": return 70;
+      case "banisher": return 75;
+      case "wipeOthers": return 78;
       case "bounce": case "pair": return 75;
       case "pick": return 70;
       case "burn": return 90;
@@ -219,6 +301,9 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
       const d = card(c), tributes = d.level >= 7 ? 2 : d.level >= 5 ? 1 : 0;
       if (c.location === Loc.MZONE) return add(Idle.SELECT_SUMMON, i, 20); // a Gemini Monster gaining its effect
       if (!tributes && setsUpSynchro(d, v)) return add(Idle.SELECT_SUMMON, i, 68);
+      // A wall, such as Giant Soldier of Stone, is Set rather than Summoned to be run over.
+      if (!tributes && defensive(d) && !beatable(d.atk) && m.monster_sets.some((x) => x.code === c.code)) return add(Idle.SELECT_SUMMON, i, 2);
+      if (!tributes && d.name === "Lord of D." && v.me.hand.some((x) => card(x)?.name === "The Flute of Summoning Dragon")) return add(Idle.SELECT_SUMMON, i, 69);
       if (tributes) {
         const cost = mine.map((x) => x.atk ?? 0).sort((a, b) => a - b).slice(0, tributes).reduce((a, b) => Math.max(a, b), 0);
         if (d.atk > cost + 200 && (d.atk > threat || cost < threat)) add(Idle.SELECT_SUMMON, i, 60 + d.atk / 100);
@@ -227,7 +312,7 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
     });
     m.monster_sets.forEach((c, i) => {
       const d = card(c);
-      if (d.level < 5) add(Idle.SELECT_MONSTER_SET, i, d.type & T.FLIP ? 52 : 25 + d.def / 100);
+      if (d.level < 5) add(Idle.SELECT_MONSTER_SET, i, d.type & T.FLIP ? 52 : defensive(d) ? 40 + d.def / 200 : 25 + d.def / 100);
     });
     m.special_summons.forEach((c, i) => {
       // A Synchro Summon trades monsters for one, so it must be stronger than what we have or than what we face.
@@ -268,7 +353,8 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
   function prize(me, t, ahead) {
     if (t.hidden) return me.atk >= 1400 ? 1000 - me.atk / 10 : 0; // the smallest that is likely to get through
     const guard = wall(t), spare = me.atk - guard;
-    if (spare > 0) return worth(t) + (inAttack(t) ? 500 : 0) - me.atk / 10; // the smallest monster that wins
+    // A token or other weak monster still blocks, so beating it is never worth nothing.
+    if (spare > 0) return Math.max(1, worth(t) + (inAttack(t) ? 500 : 0) - me.atk / 10); // the smallest monster that wins
     // Both are destroyed: worth it when theirs is the better monster, or when it leaves us with more of them.
     return spare === 0 && inAttack(t) ? worth(t) - worth(me) + (ahead ? 100 : 0) : 0;
   }
@@ -325,6 +411,8 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
       if (!d || m.forced) return true;
       if (negated(data, c, v) || !worthIt(data, c.code, v, used)) return false;
       if (ours && safeFromAttacks(data, v) && (d.role === "pump" || d.role === "boost")) return false;
+      // Never negate a link of our own, such as Stardust Dragon answering our Bottomless Trap Hole.
+      if (v.pending?.at(-1)?.player === v.player && (d.role === "negate" || /negate (the|that) (activation|effect|summon)|and negate/i.test(d.desc))) return false;
       // Kalut: not for an attack that already wins, or that would fail anyway.
       if (d.role === "pump" && ours && attacker !== null) {
         if (!target) return attacker < v.opp.lp && attacker + 1400 >= v.opp.lp;
@@ -332,12 +420,11 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
       }
       if (d.type & T.MONSTER) return d.role !== "finisher";             // our own trigger effects
       if (d.role === "never" || d.role === "finisher") return false;
-      // Our own attack is about to fail, and a stronger monster would carry it.
-      if (ours && battlePhase && d.role === "boost" && target && !target.hidden) return attacker <= wall(target) && attacker + 700 > wall(target) && (used[c.code] ?? 0) < 1;
+      // A card that raises ATK or DEF is kept for a battle it turns round.
+      if (d.role === "boost") return turnsTheFight(d, fighting(v)) && !(used[c.code] ?? 0);
       if (v.lastActor !== 1 - v.player) return false;                    // don't answer ourselves
       const fight = !ours && battlePhase;
-      if (d.role === "shield") return fight;
-      if (d.role === "boost") return fight && faceUp(v.me.monsters).length > 0;
+      if (d.role === "shield") return fight && costsUs(fighting(v));
       if (d.role === "backrow") return back.length > 0;
       if (d.role === "sweep") return total(theirs) > total(mine);
       return (used[c.code] ?? 0) < 2;
@@ -423,7 +510,7 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
         const sets = /^Set 1\b/.test(describe(data, m.description));
         return { type: R.SELECT_YESNO, yes: !sets || !setIsDoomed(data, v) && v.me.hand.some((c) => worthSetting(card(c))) };
       }
-      case M.SELECT_OPTION: return { type: R.SELECT_OPTION, index: roll(m.options.length) };
+      case M.SELECT_OPTION: return { type: R.SELECT_OPTION, index: card({ code: v.source })?.name === "Enemy Controller" ? 0 : roll(m.options.length) };
       case M.SELECT_POSITION: {
         const d = data.cards[m.code], threat = Math.max(0, ...alive(v.opp.monsters).map(wall));
         // Defend with one that would be run over, or that can't get through anyway and is harder to beat that way.
@@ -432,7 +519,8 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
         return { type: R.SELECT_POSITION, position: order.find((p) => m.positions & p) };
       }
       case M.ANNOUNCE_RACE: {
-        const options = bits(m.available), count = (r) => alive(v.opp.monsters).filter((c) => BigInt(card(c)?.race ?? 0) === r).length;
+        const tribe = card({ code: v.source })?.role === "tribe" ? bestRace(data, v) : 0n;
+        const options = bits(m.available), count = (r) => (r === tribe ? 100 : alive(v.opp.monsters).filter((c) => BigInt(card(c)?.race ?? 0) === r).length);
         return { type: R.ANNOUNCE_RACE, races: options.sort((a, b) => count(b) - count(a)).slice(0, m.count) };
       }
       case M.ANNOUNCE_CARD: return { type: R.ANNOUNCE_CARD, card: anyName(m) };
