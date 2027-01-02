@@ -1,7 +1,7 @@
 # YGO campaign: master plan
 
 Read this first in any chat that works on the game. Update the Status table when a workstream changes.
-Last updated: 1 January 2027.
+Last updated: 2 January 2027.
 
 ## The game
 Single-player, in the browser or as a Windows app, free and open source. No online play.
@@ -422,6 +422,20 @@ In the data, each opponent has `era` (1 to 3) and `checkpoint` (1 to 3).
 - Each was measured with the CPU against the six starters, and ordered among the four by the result. Real play has not tested them.
 - Pack counts doubled. A save of version 1 keeps what it had open (`keep` in campaign.js).
 - A beaten boss counts its checkpoint as passed. An added opponent in a checkpoint whose boss was already reached doesn't count as the next one.
+
+### 5D's measured again, 2 January 2027
+7,200 duels with today's CPU on both sides, 20 for each pair of opponents of a checkpoint and for each against the six starters, with no problems reported. "Field" is how often an opponent beats the other nine.
+
+| Checkpoint | Field, in ladder order | Boss (single, match deck) |
+|---|---|---|
+| 1 | Leo 21, Stephanie 41, Trudge 53, Jack 41, Akiza 53, Ran 39, Yanagi 51, Misaki 62, Sayer 68 | 72%, 67% |
+| 2 | Greiger 29, Carly 27, Kalin 46, Rex Goodwin 56, Crow 72, Misty 63, Roman 36, Luna 24, Martha 78 | 69%, 62% |
+| 3 | Andre 16, Mina 33, Lester 53, Halldor 43, Brodor 53, Primo 52, Sherry 67, Jean 49, Jakob 66 | 68%, 67% |
+
+- Checkpoint 2 is out of order: Luna and Roman are among the weakest but open last, and Crow is among the strongest. Reordering would change what a save in progress has open, so it waits for the owner.
+- Martha beats the field more often than Yusei (Dark Signer) does.
+- Jack never summoned Red Dragon Archfiend with the single-duel deck.
+- The Synchro Monsters that nothing could summon were removed from the Extra Decks on the same day, after the measurement. A test now checks for them.
 
 ## Status
 | # | Workstream | State | Next step |
