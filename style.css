@@ -448,12 +448,15 @@ dialog .log { max-height: 34dvh; }
 .stats b { color: var(--soft); } .stats .on { color: var(--ink); }
 .counters { position: absolute; top: -4px; right: -4px; min-width: 20px; text-align: center; background: var(--shadow); color: var(--go); box-shadow: 0 0 0 1.5px var(--go); border-radius: 10px; font-size: 13px; font-weight: 700; line-height: 20px; }
 .seat { display: flex; align-items: center; gap: 6px; } .seat.rival { grid-area: rival; } .seat.you { grid-area: you; }
-.seat .pile { height: auto; padding: 6px; }
+/* The Banished zone: framed and named, off the board, with its owner's colour along the top. */
+.seat .pile { flex: none; width: 62px; height: auto; min-height: 76px; padding: 5px 2px; gap: 4px; border-radius: 6px; background: var(--felt); box-shadow: inset 0 0 0 1px var(--line), inset 0 3px 0 var(--rival); }
+.seat.you .pile { box-shadow: inset 0 0 0 1px var(--line), inset 0 3px 0 var(--you); }
+.seat .pile.can { box-shadow: inset 0 0 0 2px var(--go); }
+.seat .pile :is(.back, .face) { --w: min(var(--z) * .5, 40px); } .seat .pile .count { white-space: normal; text-align: center; }
 .lp { display: flex; align-items: baseline; gap: 8px; padding: 4px 10px; position: relative; border-radius: 4px; background: var(--rival); color: #fff; }
 .seat.you .lp { background: var(--you); } .lp span { font-weight: 700; line-height: 1.1; }
 .lp strong { font: 700 22px/1 var(--display); }
-/* --face is the portrait's size. Where banished cards are beside it, it gives up width, never height, so the life points
-   stay where they are; its picture is placed from the middle. */
+/* --face is the portrait's size; its picture is placed from the middle. */
 .lp { --face: 44px; align-items: center; padding: 4px 10px 4px 4px; }
 .lp .portrait { width: var(--face); height: var(--face); aspect-ratio: auto; border-radius: 3px; }
 .lp .portrait img.person { inset: 0 auto auto 50%; width: var(--face); height: var(--face); translate: -50% 0; }
@@ -565,14 +568,15 @@ dialog .log { max-height: 34dvh; }
 @media (min-width: 900px) {
   /* The card preview on the left; from 1180px also the log on the right, equally wide, so the board is in the middle of the page. */
   .top { z-index: 1; }
-  .duel { --side: 220px; --sides: 1; --hand: calc(var(--z) * .94); --z: max(34px, min((100vw - var(--side) * var(--sides) - 306px) / 6.56, (100dvh - 190px) / 7.2)); grid-template: "info table" auto "info hand" 1fr / var(--side) 1fr; }
-  .arena { width: auto; grid-template: ". held ." auto "rival board phases" 1fr "you board phases" 1fr / 118px auto 118px; gap: 6px 12px; }
+  .duel { --side: 220px; --sides: 1; --hand: calc(var(--z) * .94); --z: max(34px, min((100vw - var(--side) * var(--sides) - 374px) / 6.56, (100dvh - 190px) / 7.2)); grid-template: "info table" auto "info hand" 1fr / var(--side) 1fr; }
+  .arena { width: auto; grid-template: ". held ." auto "rival board phases" 1fr "you board phases" 1fr / minmax(186px, 1fr) auto minmax(118px, 1fr); gap: 6px 12px; }
   /* The heading and the menu button use the empty corners beside the computer's hand. */
   .top { position: absolute; inset: 0 0 auto; align-items: flex-start; padding: 10px 12px; pointer-events: none; } .top h1 { max-width: 118px; } .top .plain { pointer-events: auto; margin-top: -8px; }
   .rival-hand { padding: 10px 0 2px; min-height: calc(var(--hand) * 1.45 + 12px); } .callout { grid-column: 2 / 3; padding: 4px 14px; font-size: 16px; } .overhead { grid-column: 2 / 3; }
-  .seat.you { align-self: end; } .seat.rival { align-self: start; }
-  /* The portrait takes the height that half the board leaves it over a name of two lines. Banished cards are at its side. */
-  .seat { display: grid; } .seat > * { grid-area: 1 / 1; } .seat .pile { z-index: 1; place-self: start end; margin: 4px; padding: 0 2px; } .seat .pile .count { color: #fff; } .seat:has(.pile) .portrait { width: calc(100% - 66px); }
+  /* The life points are at the outer end of each half and the Banished zone, between them and the board, at the inner. */
+  .seat { justify-self: end; align-items: flex-start; } .seat.you { align-items: flex-end; } .seat .lp { width: 118px; }
+  .seat .pile { align-self: flex-end; } .seat.you .pile { align-self: flex-start; } .phases { justify-self: start; width: 118px; }
+  /* The portrait takes the height that half the board leaves it over a name of two lines. */
   .lp { --face: clamp(36px, var(--z) * 2.16 - 64px, 110px); flex-direction: column; align-items: flex-start; gap: 3px; padding: 4px 4px 6px; } .lp :is(.who, strong) { margin-left: 4px; } .lp strong { font-size: 25px; } .lp .portrait { width: 100%; }
   .phases { gap: 5px; } .phases p, .phase { font-size: 17px; }
   .info { grid-area: info; --w: min(100%, 38dvh); display: flex; flex-direction: column; gap: 10px; height: 100dvh; position: sticky; top: 0; padding: 12px; border: 0; border-right: 2px solid var(--line); }
@@ -645,14 +649,14 @@ dialog .log { max-height: 34dvh; }
 }
 /* A short window: life points beside the board, the computer's hand cut to a strip, so the board and your hand both fit. */
 @media (max-height: 500px) {
-  .duel { --z: max(34px, min((100vw - 330px) / 6.56, (100dvh - 54px) / 6.5)); --hand: calc(var(--z) * .94); grid-template: "table" auto "hand" auto / minmax(0, 1fr); align-content: start; }
+  .duel { --z: max(34px, min((100vw - 396px) / 6.56, (100dvh - 54px) / 6.5)); --hand: calc(var(--z) * .94); grid-template: "table" auto "hand" auto / minmax(0, 1fr); align-content: start; }
   .table { grid-area: table; } .hand { grid-area: hand; padding-block: 4px; min-height: calc(var(--w) * 1.45 + 8px); }
-  .arena { width: auto; grid-template: ". held ." auto "rival board phases" 1fr "you board phases" 1fr / 100px auto 72px; gap: 3px 10px; }
+  .arena { width: auto; grid-template: ". held ." auto "rival board phases" 1fr "you board phases" 1fr / minmax(166px, 1fr) auto minmax(72px, 1fr); gap: 3px 10px; }
   .top { position: absolute; inset: 0 0 auto; z-index: 1; align-items: flex-start; padding: 6px 10px; pointer-events: none; } .top h1 { max-width: 110px; } .top .plain { pointer-events: auto; margin-top: -8px; }
   .rival-hand { min-height: calc(var(--hand) * .6); height: calc(var(--hand) * .6); padding: 0; overflow: hidden; align-items: flex-end; }
   .callout { grid-column: 2 / 3; margin-bottom: 0; } .overhead { grid-column: 2 / 3; }
   .seat.you { align-self: end; } .seat.rival { align-self: start; }
-  .seat { display: grid; } .seat > * { grid-area: 1 / 1; } .seat .pile { z-index: 1; place-self: start end; margin: 4px; padding: 0; } .seat .pile .count { color: #fff; } .seat:has(.pile) .portrait { width: calc(100% - 62px); }
+  .seat .lp { width: 100px; } .seat .pile { min-height: 62px; padding-block: 5px 3px; } .phases { width: 72px; } .seat .pile :is(.back, .face) { --w: 26px; }
   .lp { --face: clamp(24px, var(--z) * 2.16 - 60px, 92px); flex-direction: column; align-items: flex-start; gap: 2px; padding: 4px 4px 5px; } .lp :is(.who, strong) { margin-left: 3px; } .lp .who { font-size: 14px; } .lp strong { font-size: 22px; } .lp .portrait { width: 100%; }
   .phases { gap: 3px; } .phases p, .phase { font-size: 13px; } .phases p { padding: 0; }
   :is(.result, .over) .outcome { flex-wrap: nowrap; gap: 24px; } :is(.result, .over) .thumb { --w: 110px; }
@@ -752,7 +756,10 @@ dialog .log { max-height: 34dvh; }
   .lp { --face: 36px; display: grid; grid-template: "face who" auto "face lp" auto / auto auto; align-content: center; gap: 1px 7px; padding: 3px 9px 3px 3px; }
   .lp .portrait { grid-area: face; } .lp .who { grid-area: who; align-self: end; max-width: 34vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; } .lp strong { grid-area: lp; align-self: start; font-size: 21px; }
   .rival-hand { grid-area: held; --w: 22px; align-self: center; width: auto; min-width: 0; min-height: 0; height: 34px; gap: 2px; margin: 0 8px; padding: 0; justify-content: flex-start; align-items: center; overflow: hidden; }
-  .seat.rival .pile { grid-area: gone; justify-self: end; } .seat.you .pile { grid-area: gone; justify-self: start; } .seat .pile { padding-block: 2px; }
+  .seat.rival .pile { grid-area: gone; justify-self: end; } .seat.you .pile { grid-area: gone; justify-self: start; } 
+  /* One line each: whose it is, and how many. */
+  .seat .pile { display: flex; align-items: center; width: auto; min-height: 30px; margin: 0 6px; padding: 5px 10px 3px; } .seat .pile :is(.back, .face) { display: none; }
+  .seat .pile .count { white-space: nowrap; } .seat.rival .pile .count::before { content: "Opponent\2019s "; } .seat.you .pile .count::before { content: "Your "; }
   .board { grid-area: board; justify-self: center; align-self: stretch; width: calc(var(--z) * 5 + var(--gap) * 4 + 8px); container-type: size; gap: var(--gap); padding: 8px 4px;
     grid-template-columns: repeat(5, var(--z)); grid-template-rows: minmax(0, .62fr) repeat(2, minmax(0, 1fr)) 10px repeat(2, minmax(0, 1fr)) minmax(0, .62fr);
     --card: min(var(--z) * .9, (100cqh - 46px) / 7.6); }

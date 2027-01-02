@@ -10,6 +10,7 @@
 - The nine opponents before Yusei (Dark Signer) now open from weakest to strongest, starting with Luna. If you were partway through them, you may need to beat one of the earlier ones before a later one opens again.
 
 ### Duels
+- Banished cards have their own zone beside the board, which shows the last one and how many there are. It no longer squeezes the portrait.
 - Card names in the duel log are coloured by the kind of card. Rest the mouse on one or tap it to read the card.
 
 ## 0.5 (1 January 2027)
