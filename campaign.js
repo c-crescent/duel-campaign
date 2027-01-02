@@ -414,7 +414,7 @@ export function parseSave(data, text) {
   return s;
 }
 
-// ---- Storage: the owned copies that are not in a deck, filtered and sorted --------------------
+// ---- Storage: every card owned, with the copies that are not in the deck, filtered and sorted --
 const plainSpell = 0x10000 | 0x20000 | 0x40000 | 0x80000 | 0x80;
 const has = (bit) => (type) => (type & bit) !== 0, lacks = (bits) => (type) => (type & bits) === 0;
 // The kinds of each card type: monsters (1), Spells (2) and Traps (4).
@@ -426,11 +426,11 @@ export const KINDS = {
 export const SORTS = { type: "Card type", name: "Name", atk: "ATK", def: "DEF", level: "Level", copies: "Copies" };
 export const NO_FILTERS = { search: "", type: 0, kind: "", attribute: 0, race: "", level: 0, sort: "type", reverse: false };
 
-// Returns [id, copies] pairs. `kind` is "<type bit>:<name in KINDS>". Attribute, race and level only match monsters.
+// Returns [id, copies] pairs; a card with every copy in the deck stays, with 0. `kind` is "<type bit>:<name in KINDS>". Attribute, race and level only match monsters.
 export function storage(data, s, f = NO_FILTERS, deck = activeDeck(s)) {
   const [bit, kind] = f.kind.split(":"), words = f.search.trim().toLowerCase();
-  const out = Object.keys(s.owned).map(Number).map((id) => [data.cards[id], s.owned[id] - inDeck(s, id, deck)]).filter(([c, n]) => {
-    if (n <= 0 || (f.type && !(c.type & f.type)) || (kind && !(c.type & +bit && KINDS[bit][kind](c.type)))) return false;
+  const out = Object.keys(s.owned).map(Number).map((id) => [data.cards[id], Math.max(0, s.owned[id] - inDeck(s, id, deck))]).filter(([c, n]) => {
+    if (!s.owned[c.id] || (f.type && !(c.type & f.type)) || (kind && !(c.type & +bit && KINDS[bit][kind](c.type)))) return false;
     if ((f.attribute || f.race || f.level) && !(c.type & 1)) return false;
     return (!f.attribute || (c.attribute & f.attribute) !== 0) && (!f.race || String(c.race) === f.race)
       && (!f.level || (c.level & 0xff) === f.level) && (c.name.toLowerCase().includes(words) || (words.length > 2 && c.desc.toLowerCase().includes(words)));
