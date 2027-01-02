@@ -1070,12 +1070,14 @@ test("side decking moves cards to and from the Side Deck, and a boss's swap leav
 test("storage holds the copies outside the deck, filtered and sorted; the Side Deck counts towards the limit", () => {
   const { KINDS, NO_FILTERS, inDeck, newSave, parseSave, storage } = C;
   const s = newSave(data, data.starters[0]), deck = C.activeDeck(s), [id] = deck.main;
-  assert.deepEqual(storage(data, s), []);
+  const spare = () => storage(data, s).filter(([, n]) => n);
+  assert.equal(storage(data, s).length, Object.keys(s.owned).length, "a card stays in storage with every copy in the deck");
+  assert.deepEqual(spare(), []);
   deck.main.shift(); deck.side.push(id);
   assert.equal(inDeck(s, id), 1);
-  assert.deepEqual(storage(data, s), []);
+  assert.deepEqual(spare(), []);
   deck.side.pop();
-  assert.deepEqual(storage(data, s), [[id, 1]]);
+  assert.deepEqual(spare(), [[id, 1]]);
   s.owned = Object.fromEntries(data.sets[data.packs[0].set].map((c) => [c.id, 2]));
   Object.assign(deck, { main: [], extra: [], side: [] });
   const cards = (f) => storage(data, s, { ...NO_FILTERS, ...f }).map(([c]) => data.cards[c]);

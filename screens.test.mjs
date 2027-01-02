@@ -845,6 +845,10 @@ for (const [name, options] of [["computer", { viewport: { width: 1280, height: 8
     await page.getByRole("button", { name: "Take out" }).click();
     const stored = await page.locator("#spare li").count();
     assert.ok(stored > 0);
+    // A card with every copy in the deck stays in storage, in grey, with a count of 0.
+    const usedUp = page.locator("#spare li.used-up").first();
+    assert.equal(await usedUp.locator(".copies").innerText(), "0");
+    assert.match(await usedUp.locator(".face").evaluate((f) => getComputedStyle(f).filter), /grayscale/);
     const filters = page.getByRole("button", { name: "Filters", exact: true });
     if (await filters.isVisible()) await filters.click();
     await choose(page, "#filter-type", "Spells");

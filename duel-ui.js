@@ -104,11 +104,11 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
   function pileButton(controller, location, list, count) {
     const [id, label, short] = PILE[location], owner = controller === me ? "Your" : `${cpu.name}'s`;
     const active = list.some((c) => c && (prompt?.actions?.has(cardKey(c)) || prompt?.pick?.items.some((x) => x.key === cardKey(c))));
-    const top = location === Loc.GRAVE ? list.at(-1) : null, answers = list.some((c) => c && prompt?.lit?.has(cardKey(c)));
+    const top = location === Loc.GRAVE || location === Loc.REMOVED ? list.filter(Boolean).at(-1) : null, answers = list.some((c) => c && prompt?.lit?.has(cardKey(c)));
     return h("button.pile", { type: "button", onmouseenter: () => { if (top && !drag?.moving && !menu && !compact.matches) showInfo(top); }, "data-key": `${id}-${controller}`, "data-pile": `${controller}-${location}`, class: `${facing(controller)} ${active ? "can" : ""} ${answers ? "answers" : ""}`, disabled: !list.length,
       "aria-label": `${owner} ${label}, ${plural(count, "card")}${active ? ", available" : ""}`,
       onclick: () => { openPile = openPile?.key === `${controller}-${location}` ? null : { key: `${controller}-${location}`, controller, location }; draw(); } },
-    top ? cardPicture(data, top) : location === Loc.EXTRA && count ? h("span.back") : null, h("span.count", {}, `${short ?? label.split(" ")[0]} ${count}`));
+    top?.code ? cardPicture(data, top) : top || (location === Loc.EXTRA && count) ? h("span.back") : null, h("span.count", {}, `${short ?? label.split(" ")[0]} ${count}`));
   }
   // The computer's side of the board is marked, so its cards are drawn facing it.
   const facing = (controller) => (controller === me ? "" : "theirs");
@@ -129,9 +129,9 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     const focus = document.activeElement?.closest?.("[data-key]")?.dataset.key ?? null, inScreen = screen.contains(document.activeElement);
     const { me: a, opp: b } = view, rival = 1 - me, five = [0, 1, 2, 3, 4], flip = [4, 3, 2, 1, 0];
     screen.classList.toggle("your-turn", view.turnPlayer === me);
-    const removed = (p, side) => (side.banished.length ? pileButton(p, Loc.REMOVED, side.banished, side.banished.length) : null);
     [[rival, b, cpu.name, `${cpu.name} has`], [me, a, "You", "You have"]].forEach(([p, side, name, has], i) => seats[i].replaceChildren(
-      ...[h("div.lp", { "data-lp": p, role: "group", "aria-label": `${has} ${side.lp} life points` }, portraits[i], h("span.who", {}, name), h("strong", {}, `${side.lp}`)), removed(p, side)].filter(Boolean)));
+      h("div.lp", { "data-lp": p, role: "group", "aria-label": `${has} ${side.lp} life points` }, portraits[i], h("span.who", {}, name), h("strong", {}, `${side.lp}`)),
+      pileButton(p, Loc.REMOVED, side.banished, side.banished.length))); // its own zone, off the board, there even while empty
     drawPhases();
     board.replaceChildren(
       deckPile(rival, b.deck), ...flip.map((i) => zone(b.spells[i], rival, Loc.SZONE, i)), pileButton(rival, Loc.EXTRA, [], b.extraCount),
@@ -632,6 +632,13 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
   const still = matchMedia("(prefers-reduced-motion: reduce)"), sounds = createSounds(settings);
   sounds.preload();
   const spot = (c) => screen.querySelector(`[data-key="${cardKey(c)}"]`) ?? screen.querySelector(`[data-zone="${cardKey(c)}"]`) ?? screen.querySelector(`[data-pile="${c.controller}-${c.location}"]`);
+  // Where a card is. The Graveyard and the banished pile are drawn with their top card or none, so a card that
+  // leaves, reaches or acts in one of them brings its own face.
+  function placeCard(c, code) {
+    const el = spot(c), at = placeOf(el);
+    if (at && code && c.location & (Loc.GRAVE | Loc.REMOVED) && !isFaceDown(c.position) && el.matches(".pile")) at.pic = cardPicture(data, { code });
+    return at;
+  }
   // Every event passes through here, so motion.js can animate any of them.
   const cue = async (name, el, places = {}) => { const ms = stage.play(name, { el, ...places }); if (ms) await wait(ms); return ms; };
   // The coins or dice land over the board before the log and the strip say what they show.
@@ -684,7 +691,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
   async function onEvents(events, now) {
     if (quitting) return;
     if (shown && !events.every(beforeChoice)) await readShown(); // before the board moves on
-    const from = new Map(events.filter((m) => m.type === M.MOVE).map((m) => [m, placeOf(ghost?.key === cardKey(m.from) ? ghost.el.firstElementChild : spot(m.from))]));
+    const from = new Map(events.filter((m) => m.type === M.MOVE).map((m) => [m, ghost?.key === cardKey(m.from) ? placeOf(ghost.el.firstElementChild) : placeCard(m.from, m.card)]));
     const before = new Map(events.filter((m) => m.type === M.POS_CHANGE || m.type === M.FLIPSUMMONING).map((m) => [m, { from: placeOf(spot(m)) }]));
     if (from.size) dropGhost();
     view = now;
@@ -737,7 +744,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
           }
           arrival = fate === "move" && m.to.location === Loc.MZONE && m.from.location !== Loc.MZONE && from.get(m) ? { key: cardKey(m.to), from: from.get(m) } : null;
           if (arrival) stage.play(fate, { el: spot(m.to), from: arrival.from }); // not waited for: a summon takes over
-          else if (from.get(m)) ms = await cue(fate, spot(m.to), { from: from.get(m) });
+          else if (from.get(m)) ms = await cue(fate, spot(m.to), { from: from.get(m), to: placeCard(m.to, m.card) });
           if (struck) await wait(400); // time to read the number
           if (m.from.location === Loc.HAND && m.from.controller !== me) seen.clear();
           const card = data.cards[m.card]?.name, away = m.to.location === Loc.GRAVE || m.to.location === Loc.REMOVED;
@@ -756,7 +763,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
           arrival = null;
           await (theirs ? announce(lastEvent, m.code, 900) : null); break;
         }
-        case M.CHAINING: source = nameOf(m); sounds.play(m.chain_size > 1 ? "chain" : "activate"); say([`${verb(m.triggering_controller, "activate", "activates")} `, named(m)]); await cue(data.cards[m.code].type & SPELL ? "spell" : data.cards[m.code].type & TRAP ? "trap" : "effect", spot(m)); await announce(lastEvent, m.code, m.triggering_controller === me ? 650 : 1200); break;
+        case M.CHAINING: source = nameOf(m); sounds.play(m.chain_size > 1 ? "chain" : "activate"); say([`${verb(m.triggering_controller, "activate", "activates")} `, named(m)]); await cue(data.cards[m.code].type & SPELL ? "spell" : data.cards[m.code].type & TRAP ? "trap" : "effect", spot(m), { from: placeCard(m, m.code), to: placeCard(m, m.code) }); await announce(lastEvent, m.code, m.triggering_controller === me ? 650 : 1200); break;
         case M.CHAIN_NEGATED: case M.CHAIN_DISABLED: sounds.play("info"); say("The effect is negated"); await announce(lastEvent, 0, 700); break;
         // A direct attack goes for the hand.
         case M.ATTACK: sounds.play(m.target ? "attack" : "directattack"); say([named(lookup(m.card)), " attacks ", m.target ? named(lookup(m.target)) : m.card.controller === me ? `${cpu.name} directly` : "you directly"]); battle = null; await cue("attack", spot(m.card), { to: m.target ? placeOf(spot(m.target)) : middleOf(m.card.controller === me ? rivalHand : hand) }) || await wait(520); break;

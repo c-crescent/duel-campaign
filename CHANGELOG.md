@@ -6,8 +6,13 @@
 - Some 5D's opponents carried Synchro Monsters they could never summon, because the Tuner each one needs wasn't in the deck: Nitro, Turbo and Drill Warrior, and Junk Archer in one match deck. Those are gone from their decks.
 - The nine opponents before Yusei (Dark Signer) now open from weakest to strongest, starting with Luna. If you were partway through them, you may need to beat one of the earlier ones before a later one opens again.
 
+### Deck Construction
+- A card whose copies are all in your deck stays in the storage, in grey, with a count of 0.
+
 ### Duels
+- Banished cards have their own zone beside the board, which shows the last one and how many there are. It no longer squeezes the portrait.
 - Card names in the duel log are coloured by the kind of card. Rest the mouse on one or tap it to read the card.
+- A card revived from the Graveyard no longer flies out looking like the card on top of it. The same goes for other cards leaving the Graveyard or using their effects there.
 
 ## 0.5 (1 January 2027)
 Characters from the three series as your opponents, portraits in duels, a Windows app, and a computer that makes fewer mistakes.
