@@ -9,6 +9,7 @@
 - The 15 World Championship prize cards that had no picture, such as Stardust Divinity, now have one.
 
 ### Campaign
+- **Prestige:** once you have beaten every opponent, the Duel screen offers to start the campaign over. You keep your cards, decks and DP, and each prestige level adds 10% to the DP duels pay. Your level shows as a star and number beside your DP and your name in duels.
 - Winning a best-of-three now brings 10 more cards you don't own, from the boss's series, on top of the usual cards and DP.
 
 ### Opponents

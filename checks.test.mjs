@@ -1079,6 +1079,26 @@ test("duel rewards: first win, repeat win, loss", () => {
   assert.deepEqual([s.wins[o.id], s.losses], [2, 1]);
 });
 
+test("prestige starts the campaign over, keeps the cards and adds 10% a level to duel DP", () => {
+  const s = C.newSave(data, data.starters[0]), [o] = data.opponents;
+  s.wins = Object.fromEntries(data.opponents.slice(1).map((x) => [x.id, 1]));
+  assert.equal(C.prestige(data, s), false, "one opponent is still to be beaten");
+  s.wins[o.id] = 1;
+  s.decks[0].list = C.listKey(data.lists.at(-1));
+  const { owned, dp } = structuredClone(s);
+  assert.ok(C.prestige(data, s));
+  assert.deepEqual([s.prestige, s.wins, s.decks[0].list, s.dp], [1, {}, null, dp]);
+  assert.deepEqual(s.owned, owned);
+  assert.equal(C.nextOpponent(data, s), o);
+  assert.equal(C.opponentOpen(data, s, data.opponents.at(-1)), false);
+  assert.deepEqual(C.recordDuel(s, o, true), { first: true, dp: Math.round(o.first * 11 / 10) });
+  s.prestige = 3;
+  assert.equal(C.recordDuel(s, o, false).dp, C.LOSS_DP * 13 / 10);
+  assert.equal(C.recordDuel(s, o, true, true).dp, Math.round((1 + C.MATCH_BONUS) * o.repeat * 13 / 10));
+  assert.equal(C.parseSave(data, JSON.stringify(s)).prestige, 3);
+  assert.throws(() => C.parseSave(data, JSON.stringify({ ...s, prestige: "9" })));
+});
+
 test("infinite DP pays for anything and leaves the real DP alone", () => {
   const s = { ...rich(), dp: 0, infinite: true }, r = rng(3), pack = data.packs[0];
   assert.equal(C.packsAffordable(data, s, pack), C.INFINITE_PACKS);

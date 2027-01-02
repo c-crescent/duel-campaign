@@ -371,6 +371,27 @@ test("an old save has its extra copies turned into DP once, and so do new cards"
   assert.deepEqual(errors, []);
 });
 
+test("once everyone is beaten, prestige starts over and shows the level", { timeout: 60000 }, async () => {
+  const { page, errors } = await open({ viewport: { width: 390, height: 750 }, hasTouch: true, isMobile: true });
+  const save = newSave(data, data.starters[0]);
+  save.wins = Object.fromEntries(data.opponents.map((o) => [o.id, 1]));
+  await page.evaluate((s) => localStorage.setItem("ygo-campaign-save", JSON.stringify(s)), save);
+  await press(page, "Campaign");
+  await section(page, "Duel");
+  await press(page, "Prestige");
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/prestige-ask.png` });
+  await page.locator("dialog").getByRole("button", { name: "Prestige", exact: true }).click();
+  assert.equal(await page.locator(".purse .prestige").innerText(), "★1");
+  assert.ok(await page.locator(".purse .prestige").isVisible(), "the level shows on a phone too");
+  assert.match(await page.locator(".prestige-panel").innerText(), /Prestige 1\. Duels pay 10% more DP/);
+  assert.equal(await page.locator(".opponent.locked").count() > 0, true);
+  const after = await page.evaluate(() => JSON.parse(localStorage.getItem("ygo-campaign-save")));
+  assert.deepEqual([after.prestige, after.wins, after.owned], [1, {}, save.owned]);
+  assert.deepEqual(await overflowing(page), []);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/prestige.png` });
+  assert.deepEqual(errors, []);
+});
+
 test("a dropdown works by keyboard, and Escape closes only the list", { timeout: 60000 }, async () => {
   const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
   await freeDuel(page);
