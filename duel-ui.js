@@ -104,11 +104,11 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
   function pileButton(controller, location, list, count) {
     const [id, label, short] = PILE[location], owner = controller === me ? "Your" : `${cpu.name}'s`;
     const active = list.some((c) => c && (prompt?.actions?.has(cardKey(c)) || prompt?.pick?.items.some((x) => x.key === cardKey(c))));
-    const top = location === Loc.GRAVE ? list.at(-1) : null, answers = list.some((c) => c && prompt?.lit?.has(cardKey(c)));
+    const top = location === Loc.GRAVE || location === Loc.REMOVED ? list.filter(Boolean).at(-1) : null, answers = list.some((c) => c && prompt?.lit?.has(cardKey(c)));
     return h("button.pile", { type: "button", onmouseenter: () => { if (top && !drag?.moving && !menu && !compact.matches) showInfo(top); }, "data-key": `${id}-${controller}`, "data-pile": `${controller}-${location}`, class: `${facing(controller)} ${active ? "can" : ""} ${answers ? "answers" : ""}`, disabled: !list.length,
       "aria-label": `${owner} ${label}, ${plural(count, "card")}${active ? ", available" : ""}`,
       onclick: () => { openPile = openPile?.key === `${controller}-${location}` ? null : { key: `${controller}-${location}`, controller, location }; draw(); } },
-    top ? cardPicture(data, top) : location === Loc.EXTRA && count ? h("span.back") : null, h("span.count", {}, `${short ?? label.split(" ")[0]} ${count}`));
+    top?.code ? cardPicture(data, top) : top || (location === Loc.EXTRA && count) ? h("span.back") : null, h("span.count", {}, `${short ?? label.split(" ")[0]} ${count}`));
   }
   // The computer's side of the board is marked, so its cards are drawn facing it.
   const facing = (controller) => (controller === me ? "" : "theirs");
@@ -129,9 +129,9 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     const focus = document.activeElement?.closest?.("[data-key]")?.dataset.key ?? null, inScreen = screen.contains(document.activeElement);
     const { me: a, opp: b } = view, rival = 1 - me, five = [0, 1, 2, 3, 4], flip = [4, 3, 2, 1, 0];
     screen.classList.toggle("your-turn", view.turnPlayer === me);
-    const removed = (p, side) => (side.banished.length ? pileButton(p, Loc.REMOVED, side.banished, side.banished.length) : null);
     [[rival, b, cpu.name, `${cpu.name} has`], [me, a, "You", "You have"]].forEach(([p, side, name, has], i) => seats[i].replaceChildren(
-      ...[h("div.lp", { "data-lp": p, role: "group", "aria-label": `${has} ${side.lp} life points` }, portraits[i], h("span.who", {}, name), h("strong", {}, `${side.lp}`)), removed(p, side)].filter(Boolean)));
+      h("div.lp", { "data-lp": p, role: "group", "aria-label": `${has} ${side.lp} life points` }, portraits[i], h("span.who", {}, name), h("strong", {}, `${side.lp}`)),
+      pileButton(p, Loc.REMOVED, side.banished, side.banished.length))); // its own zone, off the board, there even while empty
     drawPhases();
     board.replaceChildren(
       deckPile(rival, b.deck), ...flip.map((i) => zone(b.spells[i], rival, Loc.SZONE, i)), pileButton(rival, Loc.EXTRA, [], b.extraCount),
