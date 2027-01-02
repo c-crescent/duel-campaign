@@ -1035,6 +1035,17 @@ test("a match against a boss pays more than one duel, and one duel is enough to 
   assert.deepEqual(C.recordDuel(s, boss, false, true), { first: false, dp: C.LOSS_DP });
 });
 
+test("a won match brings 10 more unowned cards of the boss's era than a won duel", () => {
+  for (const boss of data.opponents.filter((o) => o.bestOf)) for (const first of [true, false]) {
+    const s = C.newSave(data, data.starters[0]), before = { ...s.owned };
+    const duel = C.winCards(data, structuredClone(s), boss, first, rng(3));
+    const won = C.winCards(data, s, boss, first, rng(3), true);
+    assert.equal(won.length, duel.length + 10, boss.name);
+    assert.equal(new Set(won).size, won.length, boss.name);
+    for (const id of won) assert.ok(!before[id] && data.cards[id].era === boss.era && !(data.cards[id].type & 0x4000), data.cards[id].name);
+  }
+});
+
 test("a save survives a round trip, and damaged ones are refused", () => {
   const s = rich();
   assert.deepEqual(C.parseSave(data, JSON.stringify(s)), s);
