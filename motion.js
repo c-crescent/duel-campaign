@@ -6,6 +6,7 @@
 // A card that was just put on a monster zone is still on its way there when summon or special is cued, so those two take it from where it started.
 import { Loc, isFaceDown } from "./engine.js";
 import { cardBack, h } from "./card-ui.js";
+import { tossed } from "./toss.js";
 
 const DESTROYED = 0x1, TRIBUTED = 0x2, DISCARDED = 0x4000; // the engine's reasons for a move
 export function moveCue({ reason, from, to }) {
@@ -198,5 +199,12 @@ export function createStage({ settings }) {
     el.animate([{ opacity: 0, scale: 1.8 }, { opacity: 1, scale: 1, offset: 0.15 }, { opacity: 1, translate: "-50% -60%", offset: 0.7 }, { opacity: 0, translate: "-50% -110%" }], { duration: ms, fill: "both" })
       .finished.catch(() => {}).then(() => el.remove());
   }
-  return { layer, play, hit, isAway: (key) => away.has(key) };
+  // Coins or dice thrown over `place`. Returns how long until they lie still, and how to clear them away.
+  function toss(kind, results, place) {
+    const { row, ms } = tossed(kind, results, { speed: settings.fast ? 0.35 : 1, still: still.matches });
+    Object.assign(row.style, { left: `${place.x}px`, top: `${place.y}px` });
+    layer.append(row);
+    return { ms, clear: () => row.remove() };
+  }
+  return { layer, play, hit, toss, isAway: (key) => away.has(key) };
 }
