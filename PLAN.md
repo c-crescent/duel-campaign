@@ -433,7 +433,7 @@ In the data, each opponent has `era` (1 to 3) and `checkpoint` (1 to 3).
 | 2 | Greiger 29, Carly 27, Kalin 46, Rex Goodwin 56, Crow 72, Misty 63, Roman 36, Luna 24, Martha 78 | 69%, 62% |
 | 3 | Andre 16, Mina 33, Lester 53, Halldor 43, Brodor 53, Primo 52, Sherry 67, Jean 49, Jakob 66 | 68%, 67% |
 
-- Checkpoint 2 is out of order: Luna and Roman are among the weakest but open last, and Crow is among the strongest. Reordering would change what a save in progress has open, so it waits for the owner.
+- Checkpoint 2 was out of order (Luna and Roman were among the weakest but opened last). The owner had it reordered by this measurement, 2 January 2027: Luna, Carly, Greiger, Roman, Kalin, Rex Goodwin, Misty, Crow, Martha. A save partway through that checkpoint may find an opponent locked again until the ones now before them are beaten; the owner accepted that.
 - Martha beats the field more often than Yusei (Dark Signer) does.
 - Jack never summoned Red Dragon Archfiend with the single-duel deck.
 - The Synchro Monsters that nothing could summon were removed from the Extra Decks on the same day, after the measurement. A test now checks for them.

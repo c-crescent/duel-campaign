@@ -584,17 +584,26 @@ export const opponents = [
       side: `2 D.D. Crow|1 Deck Devastation Virus|2 Threatening Roar|2 Mirror of Oaths|2 Delta Crow - Anti Reverse|2 Light-Imprisoning Mirror|2 Rivalry of Warlords|2 Royal Oppression`,
       swap: { out: `1 Mind Control|2 Compulsory Evacuation Device`, in: `2 Delta Crow - Anti Reverse|1 D.D. Crow` } } },
   // 5D's, checkpoint 2
-  { id: "kade", name: "Greiger", place: "The mountain pass", face: "Koa'ki Meiru Maximus", added: true, era: 3, checkpoint: 2, tier: 29, first: 1300, repeat: 1300,
-    deck: `3 Koa'ki Meiru Guardian|2 Koa'ki Meiru Maximus|2 Iron Core of Koa'ki Meiru|1 Heavy Storm|1 Sangan|2 Smashing Ground|1 Mystical Space Typhoon|1 Mirror Force
-      |1 Bottomless Trap Hole|1 Book of Moon|1 Torrential Tribute|1 Sakuretsu Armor|1 Compulsory Evacuation Device|2 Koa'ki Meiru Powerhand|2 Koa'ki Meiru Urnight
-      |2 Koa'ki Meiru Bergzak|2 Koa'ki Meiru Drago|2 Koa'ki Meiru Crusader|2 Koa'ki Meiru Beetle|2 Koa'ki Meiru Gravirose|2 Koa'ki Meiru Sandman|1 Core Reinforcement
-      |1 Koa'ki Meiru Shield|1 Core Compression|2 Gene-Warped Warwolf|1 Luster Dragon` },
+  { id: "brand", name: "Luna", place: "The spirit world gate", face: "Ancient Fairy Dragon", portrait: "Luna", era: 3, checkpoint: 2, tier: 29, first: 1300, repeat: 1300,
+    deck: `3 Sunlight Unicorn|3 Kuribon|3 Regulus|3 Fairy Archer|3 Dancing Fairy|2 Fairy Dragon|3 Junk Synchron|2 Rose Fairy|1 Heavy Storm|1 Sangan|2 Smashing Ground
+      |1 Mystical Space Typhoon|1 Sakuretsu Armor|1 Mirror Force|1 Book of Moon|1 Call of the Haunted|1 Torrential Tribute|2 Bottomless Trap Hole|2 Gemini Elf
+      |2 Archfiend Soldier|2 Luster Dragon`,
+    extra: `2 Ancient Fairy Dragon|2 Armory Arm` },
   { id: "rosa", name: "Carly", place: "The newspaper office", face: "Fortune Lady Light", portrait: "CarlyCarmine", added: true, era: 3, checkpoint: 2, tier: 29, first: 1300, repeat: 1300,
     deck: `3 Fortune Lady Light|3 Fortune Lady Fire|3 Fortune Lady Water|1 Heavy Storm|1 Sangan|2 Smashing Ground|1 Mystical Space Typhoon|1 Mirror Force
       |1 Bottomless Trap Hole|1 Book of Moon|1 Torrential Tribute|1 Sakuretsu Armor|1 Compulsory Evacuation Device|2 Fortune Lady Wind|1 D - Fortune
       |1 Inherited Fortune|1 Ominous Fortunetelling|1 Fortune's Future|1 Slip of Fortune|1 Accumulated Fortune|2 Gene-Warped Warwolf|2 Luster Dragon|2 Insect Knight
       |2 Sabersaurus|2 Archfiend Soldier|2 Gemini Elf` },
-  { id: "jinx", name: "Kalin", place: "The crashed prison", face: "Infernity Necromancer", portrait: "KalinKessler", added: true, era: 3, checkpoint: 2, tier: 29, first: 1300, repeat: 1300,
+  { id: "kade", name: "Greiger", place: "The mountain pass", face: "Koa'ki Meiru Maximus", added: true, era: 3, checkpoint: 2, tier: 29, first: 1300, repeat: 1300,
+    deck: `3 Koa'ki Meiru Guardian|2 Koa'ki Meiru Maximus|2 Iron Core of Koa'ki Meiru|1 Heavy Storm|1 Sangan|2 Smashing Ground|1 Mystical Space Typhoon|1 Mirror Force
+      |1 Bottomless Trap Hole|1 Book of Moon|1 Torrential Tribute|1 Sakuretsu Armor|1 Compulsory Evacuation Device|2 Koa'ki Meiru Powerhand|2 Koa'ki Meiru Urnight
+      |2 Koa'ki Meiru Bergzak|2 Koa'ki Meiru Drago|2 Koa'ki Meiru Crusader|2 Koa'ki Meiru Beetle|2 Koa'ki Meiru Gravirose|2 Koa'ki Meiru Sandman|1 Core Reinforcement
+      |1 Koa'ki Meiru Shield|1 Core Compression|2 Gene-Warped Warwolf|1 Luster Dragon` },
+  { id: "gearhart", name: "Roman", place: "The spider's den", face: "Earthbound Immortal Uru", added: true, era: 3, checkpoint: 2, tier: 30, first: 1300, repeat: 1300,
+    deck: `3 Mother Spider|3 Ground Spider|3 Informer Spider|3 Naturia Spiderfang|2 Earthbound Immortal Uru|2 Spiders' Lair|1 Heavy Storm|1 Sangan|2 Smashing Ground
+      |1 Mystical Space Typhoon|1 Sakuretsu Armor|1 Mirror Force|1 Book of Moon|1 Call of the Haunted|1 Torrential Tribute|2 Bottomless Trap Hole|2 Gemini Elf
+      |2 Archfiend Soldier|2 Luster Dragon|2 Great Angus|2 Insect Knight|2 Dark Blade` },
+  { id: "jinx", name: "Kalin", place: "The crashed prison", face: "Infernity Necromancer", portrait: "KalinKessler", added: true, era: 3, checkpoint: 2, tier: 30, first: 1300, repeat: 1300,
     deck: `3 Infernity Necromancer|3 Infernity Beetle|1 Heavy Storm|1 Sangan|2 Smashing Ground|1 Mystical Space Typhoon|1 Mirror Force|1 Bottomless Trap Hole
       |1 Book of Moon|1 Torrential Tribute|1 Sakuretsu Armor|2 Infernity Beast|2 Infernity Randomizer|2 Infernity Avenger|2 Infernity Mirage|1 Infernity Barrier
       |1 Infernity Inferno|1 Infernity Reflector|1 Infernity Force|1 Infernity Break|1 Infernity Launcher|2 Gene-Warped Warwolf|2 Luster Dragon|2 Insect Knight
@@ -604,26 +613,17 @@ export const opponents = [
     deck: `2 Earthbound Immortal Ccapac Apu|2 Earthbound Immortal Aslla piscu|2 Cyber Dragon|3 Mystic Tomato|2 Treeborn Frog|2 Terraforming|3 Closed Forest
       |2 Caius the Shadow Monarch|1 Heavy Storm|1 Sangan|2 Smashing Ground|1 Mystical Space Typhoon|1 Sakuretsu Armor|1 Mirror Force|1 Book of Moon|1 Call of the Haunted
       |1 Torrential Tribute|2 Bottomless Trap Hole|2 Gemini Elf|2 Archfiend Soldier|2 Luster Dragon|2 Great Angus|2 Insect Knight` },
-  { id: "petra", name: "Crow", place: "The Satellite rooftops", face: "Blackwing Armor Master", portrait: "CrowHogan", era: 3, checkpoint: 2, tier: 30, first: 1300, repeat: 1300,
-    deck: `3 Blackwing - Bora the Spear|1 Blackwing - Gale the Whirlwind|3 Blackwing - Sirocco the Dawn|3 Blackwing - Shura the Blue Flame|3 Blackwing - Blizzard the Far North
-      |2 Blackwing - Kalut the Moon Shadow|3 Blackwing - Elphin the Raven|1 Sangan|2 Black Whirlwind|1 Allure of Darkness|1 Heavy Storm|1 Mystical Space Typhoon|3 Icarus Attack
-      |2 Delta Crow - Anti Reverse|1 Mirror Force|2 Sakuretsu Armor|1 Torrential Tribute|2 Dust Tornado|1 Bottomless Trap Hole|2 Gemini Elf|2 Fissure`,
-    extra: `3 Blackwing Armor Master|3 Blackwing - Silverwind the Ascendant|2 Blackwing Armed Wing|1 Stardust Dragon` },
-  { id: "silas", name: "Misty", place: "The photo studio", face: "Reptilianne Scylla", added: true, era: 3, checkpoint: 2, tier: 30, first: 1300, repeat: 1300,
+  { id: "silas", name: "Misty", place: "The photo studio", face: "Reptilianne Scylla", added: true, era: 3, checkpoint: 2, tier: 31, first: 1300, repeat: 1300,
     deck: `3 Reptilianne Gorgon|3 Reptilianne Naga|3 Reptilianne Viper|1 Heavy Storm|1 Sangan|2 Smashing Ground|1 Mystical Space Typhoon|1 Mirror Force
       |1 Bottomless Trap Hole|1 Book of Moon|1 Torrential Tribute|1 Sakuretsu Armor|1 Compulsory Evacuation Device|2 Reptilianne Scylla|2 Reptilianne Gardna
       |2 Reptilianne Servant|1 Reptilianne Spawn|1 Reptilianne Poison|1 Reptilianne Rage|2 Gene-Warped Warwolf|2 Luster Dragon|2 Insect Knight|2 Sabersaurus
       |2 Archfiend Soldier|1 Gemini Elf`,
     extra: `1 Stardust Dragon|1 Black Rose Dragon|1 Goyo Guardian|1 Iron Chain Dragon|1 Magical Android` },
-  { id: "gearhart", name: "Roman", place: "The spider's den", face: "Earthbound Immortal Uru", added: true, era: 3, checkpoint: 2, tier: 31, first: 1300, repeat: 1300,
-    deck: `3 Mother Spider|3 Ground Spider|3 Informer Spider|3 Naturia Spiderfang|2 Earthbound Immortal Uru|2 Spiders' Lair|1 Heavy Storm|1 Sangan|2 Smashing Ground
-      |1 Mystical Space Typhoon|1 Sakuretsu Armor|1 Mirror Force|1 Book of Moon|1 Call of the Haunted|1 Torrential Tribute|2 Bottomless Trap Hole|2 Gemini Elf
-      |2 Archfiend Soldier|2 Luster Dragon|2 Great Angus|2 Insect Knight|2 Dark Blade` },
-  { id: "brand", name: "Luna", place: "The spirit world gate", face: "Ancient Fairy Dragon", portrait: "Luna", era: 3, checkpoint: 2, tier: 31, first: 1300, repeat: 1300,
-    deck: `3 Sunlight Unicorn|3 Kuribon|3 Regulus|3 Fairy Archer|3 Dancing Fairy|2 Fairy Dragon|3 Junk Synchron|2 Rose Fairy|1 Heavy Storm|1 Sangan|2 Smashing Ground
-      |1 Mystical Space Typhoon|1 Sakuretsu Armor|1 Mirror Force|1 Book of Moon|1 Call of the Haunted|1 Torrential Tribute|2 Bottomless Trap Hole|2 Gemini Elf
-      |2 Archfiend Soldier|2 Luster Dragon`,
-    extra: `2 Ancient Fairy Dragon|2 Armory Arm` },
+  { id: "petra", name: "Crow", place: "The Satellite rooftops", face: "Blackwing Armor Master", portrait: "CrowHogan", era: 3, checkpoint: 2, tier: 31, first: 1300, repeat: 1300,
+    deck: `3 Blackwing - Bora the Spear|1 Blackwing - Gale the Whirlwind|3 Blackwing - Sirocco the Dawn|3 Blackwing - Shura the Blue Flame|3 Blackwing - Blizzard the Far North
+      |2 Blackwing - Kalut the Moon Shadow|3 Blackwing - Elphin the Raven|1 Sangan|2 Black Whirlwind|1 Allure of Darkness|1 Heavy Storm|1 Mystical Space Typhoon|3 Icarus Attack
+      |2 Delta Crow - Anti Reverse|1 Mirror Force|2 Sakuretsu Armor|1 Torrential Tribute|2 Dust Tornado|1 Bottomless Trap Hole|2 Gemini Elf|2 Fissure`,
+    extra: `3 Blackwing Armor Master|3 Blackwing - Silverwind the Ascendant|2 Blackwing Armed Wing|1 Stardust Dragon` },
   { id: "ode", name: "Martha", place: "The orphanage", face: "Junk Synchron", era: 3, checkpoint: 2, tier: 31, first: 1300, repeat: 1300,
     deck: `3 Junk Synchron|2 Cyber Dragon|1 Plaguespreader Zombie|1 Necro Gardna|3 Garoth, Lightsworn Warrior|3 Lyla, Lightsworn Sorceress|1 Lumina, Lightsworn Summoner
       |2 Caius the Shadow Monarch|3 Mystic Tomato|1 Judgment Dragon|1 Gorz the Emissary of Darkness|1 Sangan|3 Solar Recharge|1 Heavy Storm|1 Mystical Space Typhoon
