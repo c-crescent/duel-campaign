@@ -2,6 +2,9 @@
 
 ## 0.6 (not released yet)
 
+### Results
+- The cards you win are grouped by why you got them: the duel, the best-of-three bonus, or the prize for finishing a series.
+
 ### Cards
 - The 15 World Championship prize cards that had no picture, such as Stardust Divinity, now have one.
 

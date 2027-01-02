@@ -220,24 +220,27 @@ export function openSpecial(data, s, era, rand) {
 // tournament cards run out, any card of the era the player lacks makes up the number, except the prizes. A won match
 // adds MATCH_CARDS of those.
 const FIRST_WIN_CARDS = 3, TOKEN = 0x4000;
-export function winCards(data, s, opponent, first, rand, match = false) {
+// The same cards by what brings them, so the result can say why: `win` for the duel, `match` for winning a match, and
+// `chapter` for first beating the era's last opponent.
+export function wonCards(data, s, opponent, first, rand, match = false) {
   const from = data.extras[opponent.era], era = data.opponents.filter((o) => o.era === opponent.era);
-  const out = grant(s, from.tournament, 1, rand);
-  const more = (n) => {
+  const win = grant(s, from.tournament, 1, rand), out = { win, match: [], chapter: [] };
+  const other = (n) => {
     const rest = Object.values(data.cards).filter((c) => c.era === opponent.era && !(c.type & TOKEN) && !from.prize.includes(c.id));
-    out.push(...grant(s, rest.map((c) => c.id), n, rand));
+    return grant(s, rest.map((c) => c.id), n, rand);
   };
-  if (!first) {
-    if (match) more(MATCH_CARDS);
-    return out;
+  const boss = first && opponent === era.at(-1);
+  if (first) {
+    const promos = grant(s, from.promo, boss ? from.promo.length : Math.ceil(from.promo.length / era.length), rand);
+    (boss ? out.chapter : win).push(...promos);
+    const short = FIRST_WIN_CARDS - win.length - out.chapter.length;
+    if (short > 0) win.push(...other(short));
   }
-  const boss = opponent === era.at(-1);
-  out.push(...grant(s, from.promo, boss ? from.promo.length : Math.ceil(from.promo.length / era.length), rand));
-  if (out.length < FIRST_WIN_CARDS) more(FIRST_WIN_CARDS - out.length);
-  if (match) more(MATCH_CARDS);
-  if (boss) out.push(...grant(s, from.prize, from.prize.length, rand));
+  if (match) out.match = other(MATCH_CARDS);
+  if (boss) out.chapter.push(...grant(s, from.prize, from.prize.length, rand));
   return out;
 }
+export const winCards = (...args) => Object.values(wonCards(...args)).flat();
 // A deck is bought once. `starters` holds the sets of the decks a save has, structure decks among them.
 function buyDeck(s, set, ids, price) {
   if (!canPay(s, price) || s.starters.includes(set)) return false;
