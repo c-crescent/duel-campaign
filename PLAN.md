@@ -331,6 +331,14 @@ The owner reported that the CPU still makes nonsensical moves and underplays its
 - Still seen, not done: it plans one turn only, answers at the first chance it gets (Call of the Haunted), and some combo cards are rarely used (the Egyptian God and Sacred Beast monsters, Polymerization).
 - Tried and dropped: trying out other cards at each choice while looking ahead (targets, materials, what to fetch; 40 more trial duels a decision). `node versus.mjs 20` gave 50.4% of 2,100 duels against the CPU without it, which is no difference. Earlier, more lines and other margins made none either, so a stronger CPU likely needs to plan past the turn or have a plan for each deck.
 
+### Boss decks' key cards, 2 January 2027
+Following the owner's report that the CPU underplays its decks. Each change was measured per boss deck: 400 duels, the deck played by the new CPU and by the one before, same opponents and shuffles.
+
+- Terra Firma gives up a HERO only to get past a monster or to finish the duel: Jaden (Graduating) went from 74.8% to 77.8% (13 duels turned to wins, 1 to losses).
+- Slifer can be Summoned (its "?" ATK counted as nothing). It rarely gets 3 Tributes, so no duel changed.
+- A Field Spell isn't replaced by another copy of itself.
+- Tried and dropped: keeping Solemn Judgment, Solemn Warning and other negating cards for strong targets. Over the six match decks with them it turned 55 duels to wins and 58 to losses.
+
 ### Combo cards that could not work, 31 December 2026
 All 60 GX and 5D's decks played 30 duels each to see which cards the CPU draws and never uses. The clearest cases were decks without the pieces for their own combos:
 

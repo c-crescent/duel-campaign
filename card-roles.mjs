@@ -24,6 +24,7 @@ export const byHand = {
   tribe: "Tribe-Infecting Virus",
   banisher: "Black Luster Soldier - Envoy of the Beginning|Chaos Sorcerer",
   wipeOthers: "Judgment Dragon",
+  tributePump: "Elemental HERO Terra Firma",
   swap: "Amazoness Spellcaster",
   boost: "Fairy Meteor Crush",
   soulExchange: "Soul Exchange",
