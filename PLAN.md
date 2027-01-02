@@ -329,6 +329,7 @@ The owner reported that the CPU still makes nonsensical moves and underplays its
 - Counted before and after: effects that cost only their own side 30 to 10, turns with a winning attack not made 24 to 10.
 - `node versus.mjs 20`: the new CPU won 52.1% of 2,100 duels against the one before (55% with the starters).
 - Still seen, not done: it plans one turn only, answers at the first chance it gets (Call of the Haunted), and some combo cards are rarely used (the Egyptian God and Sacred Beast monsters, Polymerization).
+- Tried and dropped: trying out other cards at each choice while looking ahead (targets, materials, what to fetch; 40 more trial duels a decision). `node versus.mjs 20` gave 50.4% of 2,100 duels against the CPU without it, which is no difference. Earlier, more lines and other margins made none either, so a stronger CPU likely needs to plan past the turn or have a plan for each deck.
 
 ### Combo cards that could not work, 31 December 2026
 All 60 GX and 5D's decks played 30 duels each to see which cards the CPU draws and never uses. The clearest cases were decks without the pieces for their own combos:
