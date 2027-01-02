@@ -321,10 +321,27 @@ export function deckProblems(data, s, deck = activeDeck(s)) {
   }
   return out;
 }
+// ---- Prestige: once every opponent is beaten, the campaign can be started over for more DP ------
+// Each level adds this share to the DP duels pay. Extra copies pay no more, or packs could turn a profit.
+export const PRESTIGE_PERCENT = 10;
+export const prestigeOf = (s) => s.prestige ?? 0;
+// What a duel that pays `dp` pays this save.
+export const duelDp = (s, dp) => Math.round(dp * (100 + PRESTIGE_PERCENT * prestigeOf(s)) / 100);
+export const canPrestige = (data, s) => beaten(data, s) === data.opponents.length;
+// Clears the wins, so opponents and the shop lock again. Cards, decks, DP and what was bought stay. Decks go back to
+// following the next opponent's ban list.
+export function prestige(data, s) {
+  if (!canPrestige(data, s)) return false;
+  s.prestige = prestigeOf(s) + 1;
+  s.wins = {};
+  delete s.kept;
+  for (const deck of s.decks) deck.list = null;
+  return true;
+}
 // `match` says the result is that of a match, not of one duel.
 export function recordDuel(s, opponent, won, match = false) {
   const first = won && !s.wins[opponent.id];
-  const dp = won ? (first ? opponent.first : opponent.repeat) + (match ? MATCH_BONUS * opponent.repeat : 0) : LOSS_DP;
+  const dp = duelDp(s, won ? (first ? opponent.first : opponent.repeat) + (match ? MATCH_BONUS * opponent.repeat : 0) : LOSS_DP);
   if (won) s.wins[opponent.id] = (s.wins[opponent.id] ?? 0) + 1; else s.losses++;
   s.dp += dp;
   return { first, dp };
@@ -419,7 +436,7 @@ export function parseSave(data, text) {
   const sound = (d) => typeof d?.name === "string" && (d.list === null || typeof d.list === "string")
     && [d.main, d.extra, d.side].every((pile) => Array.isArray(pile) && pile.every((id) => data.cards[id]));
   const ok = (s?.version === 1 || s?.version === 2) && Number.isFinite(s.dp) && s.owned && Array.isArray(s.decks) && s.decks.every(sound) && s.decks[s.active]
-    && s.wins && Array.isArray(s.starters) && Object.keys(s.owned).every((id) => data.cards[id]);
+    && s.wins && (s.prestige === undefined || (Number.isInteger(s.prestige) && s.prestige >= 0)) && Array.isArray(s.starters) && Object.keys(s.owned).every((id) => data.cards[id]);
   if (!ok) throw new Error("That file isn't a save from this game.");
   if (s.version === 1) { keep(data, s); s.version = 2; }
   return s;

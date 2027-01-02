@@ -3,7 +3,7 @@ import { OcgHintType, OcgResponseType as R, SelectBattleCMDAction as Battle, Sel
 import { Loc, M, Pos, TAKE_BACK, cardKey, declarable, describe, isFaceDown, sumIsValid } from "./engine.js";
 import { automatic, bits, dueEffect } from "./bot.js";
 import { hostDuel } from "./duel-host.js";
-import { attributeName, cardBack, cardNumbers, cardPicture, cardTags, cardText, h, isMonster, logLine, portrait, positionText, raceName, rightClick, stance, stat } from "./card-ui.js";
+import { attributeName, cardBack, cardNumbers, cardPicture, cardTags, cardText, h, isMonster, logLine, portrait, positionText, raceName, rightClick, stance, stat, prestigeBadge } from "./card-ui.js";
 import { icon } from "./icons.js";
 import { createStage, moveCue, middleOf, placeOf, IMPACT } from "./motion.js";
 import { createSounds } from "./sound.js";
@@ -131,7 +131,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     const { me: a, opp: b } = view, rival = 1 - me, five = [0, 1, 2, 3, 4], flip = [4, 3, 2, 1, 0];
     screen.classList.toggle("your-turn", view.turnPlayer === me);
     [[rival, b, cpu.name, `${cpu.name} has`], [me, a, "You", "You have"]].forEach(([p, side, name, has], i) => seats[i].replaceChildren(
-      h("div.lp", { "data-lp": p, role: "group", "aria-label": `${has} ${side.lp} life points` }, portraits[i], h("span.who", {}, name), h("strong", {}, `${side.lp}`)),
+      h("div.lp", { "data-lp": p, role: "group", "aria-label": `${has} ${side.lp} life points` }, portraits[i], h("span.who", {}, name, p === me ? prestigeBadge(you.prestige) : null), h("strong", {}, `${side.lp}`)),
       pileButton(p, Loc.REMOVED, side.banished, side.banished.length))); // its own zone, off the board, there even while empty
     drawPhases();
     board.replaceChildren(

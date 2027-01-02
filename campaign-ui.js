@@ -1,7 +1,7 @@
 // The campaign's screens: opponents, shop, collection and deck editor. Their rules are in campaign.js.
 import * as C from "./campaign.js";
 import { deckChoice, deckEditor, deckShelf } from "./deck-ui.js";
-import { NAME, button, cardFace, portrait, cardList, cardNumbers, cardTags, cardText, confirmDialog, deckFacts, deckName, dialog, dropdown, h, isMonster, lookButton, productArt, rightClick, showBanList, tabBar } from "./card-ui.js";
+import { NAME, button, cardFace, portrait, cardList, cardNumbers, cardTags, cardText, confirmDialog, deckFacts, deckName, dialog, dropdown, h, isMonster, lookButton, prestigeBadge, productArt, rightClick, showBanList, tabBar } from "./card-ui.js";
 
 const SAVE_KEY = "ygo-campaign-save", LOST_KEY = "ygo-campaign-save-unreadable";
 // Turns on infinite DP in the settings, for debugging. Anyone can read it here, so it only prevents accidents.
@@ -51,7 +51,7 @@ export function campaign(shell) {
   // The campaign's menu, with `panel` slid in beside it. Before a deck is chosen, only the way out works.
   function menu(panel = null) {
     shell.show({ mode: "Campaign", back: shell.leave, panel,
-      status: save ? h("p.purse", {}, h("b", { id: "dp" }, purse()), h("span", {}, `${C.beaten(data, save)} of ${data.opponents.length} beaten`)) : null,
+      status: save ? h("p.purse", {}, prestigeBadge(C.prestigeOf(save)), h("b", { id: "dp" }, purse()), h("span", {}, `${C.beaten(data, save)} of ${data.opponents.length} beaten`)) : null,
       items: TABS.map(([key, label, go]) => [key, label, go, !save]) });
   }
   const warning = () => (stored ? null : h("p.warn", { role: "alert" }, "This browser won't keep your progress. Download your save from Settings before you leave."));
@@ -164,13 +164,34 @@ export function campaign(shell) {
         save.active = i; remember(); opponents(); document.getElementById("duel-deck").focus({ preventScroll: true });
       })) : null,
       problems.length ? h("p.warn", { role: "alert" }, "Your deck can't duel yet. ", h("button.plain", { type: "button", onclick: () => editor() }, "Fix it in the deck editor")) : null,
-      save.wins[last().id] ? h("p.lead", {}, `You beat ${last().name} and finished the campaign. Packs and rematches stay open.`) : null,
+      prestigeSection(),
       eraTabs("duel", tab, opponents),
       C.eraOpen(data, save, era) ? null : h("p.quiet", {}, `Beat ${before(era).at(-1).name} to duel these ${list.length} opponents.`),
       ladder(era, list, problems));
     // A list too tall for the window opens at the checkpoint of the next opponent to beat.
     const shown = document.querySelector(".ladder"), next = shown?.querySelector(".next");
     if (next && !shown.scrollTop) shown.scrollTop = next.offsetTop - shown.firstChild.offsetTop;
+  }
+  // The player's prestige level, and the way to the next one once everyone is beaten.
+  function prestigeSection() {
+    const level = C.prestigeOf(save), ready = C.canPrestige(data, save), finished = save.wins[last().id];
+    if (!level && !finished && !ready) return null;
+    const bonus = (n) => `${n * C.PRESTIGE_PERCENT}% more DP`;
+    return h("section.prestige-panel", { "aria-label": "Prestige" },
+      level ? h("p", {}, prestigeBadge(level), ` Prestige ${level}. Duels pay ${bonus(level)}.`) : null,
+      ready ? [h("p.why", {}, `You have beaten all ${data.opponents.length} opponents. Prestige to start over with your cards, and duels will pay ${bonus(level + 1)}.`),
+        h("button.act.main", { type: "button", onclick: askPrestige }, "Prestige")]
+        : finished ? h("p", {}, `You beat ${last().name} and finished the campaign. Packs and rematches stay open. Beat all ${data.opponents.length} opponents to prestige.`) : null);
+  }
+  function askPrestige() {
+    const next = C.prestigeOf(save) + 1;
+    confirmDialog({ title: `Prestige to level ${next}?`, yes: "Prestige", no: "Not yet", cls: "danger",
+      text: `Your wins are cleared, so opponents, packs and decks lock again. You keep your cards, decks and DP, and duels pay ${next * C.PRESTIGE_PERCENT}% more DP than at the start. This can't be undone.`,
+      act: () => {
+        if (!C.prestige(data, save)) return;
+        picked.duel = picked.shop = null;
+        remember(); opponents();
+      } });
   }
   // The years of each era's checkpoints.
   const YEARS = { 1: ["2002", "2003", "2004–05"], 2: ["2005–06", "2006–07", "2007–08"], 3: ["2008–09", "2009–10", "2010–11"] };
@@ -215,9 +236,9 @@ export function campaign(shell) {
     return h("li.opponent", { class: [!open && "locked", wins && "won", o.bestOf && "boss"].filter(Boolean).join(" "), "data-opponent": o.id },
       // The glass floats beside the name, so a long name wraps round it.
       h("div.who", {}, open ? lookButton(`${o.name}'s deck`, () => showOpponent(o)) : null, h("h3", {}, o.name)),
-      o.bestOf ? h("p.match", {}, open ? `Boss. Best of ${o.bestOf}: +${dpText(C.MATCH_BONUS * o.repeat)}, ${C.MATCH_CARDS} cards` : "Boss") : null,
+      o.bestOf ? h("p.match", {}, open ? `Boss. Best of ${o.bestOf}: +${dpText(C.duelDp(save, C.MATCH_BONUS * o.repeat))}, ${C.MATCH_CARDS} cards` : "Boss") : null,
       portrait(data.cards[o.face], o.portrait), h("p.place", {}, o.place),
-      open ? [h("p.pay", {}, wins ? `✓ Beaten. ${dpText(o.repeat)}` : `First win ${dpText(o.first)}`),
+      open ? [h("p.pay", {}, wins ? `✓ Beaten. ${dpText(C.duelDp(save, o.repeat))}` : `First win ${dpText(C.duelDp(save, o.first))}`),
         h("div.duels", {},
           h("button.act.main", { type: "button", disabled: problems.length > 0 || banned, "aria-label": `Duel ${o.name}`, onclick: () => fight(o) }, "Duel"),
           o.bestOf ? h("button.act", { type: "button", disabled: problems.length > 0 || banned, "aria-label": `Best of ${o.bestOf} against ${o.name}`, onclick: () => fight(o, true) }, `Best of ${o.bestOf}`) : null)]
@@ -229,7 +250,7 @@ export function campaign(shell) {
     const { main, extra, side } = C.activeDeck(save);
     return { main, extra, side };
   };
-  const playGame = (o, deck, options) => shell.duel({ name: "You", deck: { main: deck.main, extra: deck.extra }, stars: stars(deck) },
+  const playGame = (o, deck, options) => shell.duel({ name: "You", deck: { main: deck.main, extra: deck.extra }, stars: stars(deck), prestige: C.prestigeOf(save) },
     { name: o.name, deck: o.cpuDeck ?? o.deck, stars: stars(o.deck), face: data.cards[o.face], portrait: o.portrait }, options);
 
   // One duel beats anyone. A boss can be played as a match instead, which pays more.
@@ -268,19 +289,20 @@ export function campaign(shell) {
   // The result of a duel, or of a whole match: its rewards are paid here, once.
   function finish(o, r, match = false) {
     // A duel that broke off, or that the engine abandoned, counts for neither side.
-    const counts = ["win", "loss", "draw"].includes(r.result), before = { packs: openPacks(), opponents: openOpponents() };
+    const counts = ["win", "loss", "draw"].includes(r.result), before = { packs: openPacks(), opponents: openOpponents(), ready: C.canPrestige(data, save) };
     const reward = counts ? C.recordDuel(save, o, r.result === "win", match) : null;
     const won = r.result === "win" ? C.wonCards(data, save, o, reward.first, Math.random, match) : { win: [], match: [], chapter: [] };
     if (counts) remember();
     const news = [...openPacks().filter((p) => !before.packs.includes(p)).map((p) => `${p} packs are now in the shop.`),
-      ...openOpponents().filter((n) => !before.opponents.includes(n)).map((n) => `${n} will duel you now.`)];
+      ...openOpponents().filter((n) => !before.opponents.includes(n)).map((n) => `${n} will duel you now.`),
+      ...(!before.ready && C.canPrestige(data, save) ? ["You have beaten every opponent. You can now prestige from the Duel screen."] : [])];
     document.title = NAME;
     const next = button("Continue", () => opponents(), "main big");
     next.dataset.back = "";
     const star = stars(r.result === "loss" ? o.deck : yourDeck())[0];
     root.replaceChildren(h("main.camp.over", {},
       h("div.outcome", {}, h("div.thumb", { "aria-hidden": "true" }, cardFace(star)), h("div", {}, h("h1", {}, r.title), h("p.lead", {}, r.how),
-      reward ? h("p.reward", {}, `You earn ${dpText(reward.dp)}${reward.first ? " for your first win" : ""}. You have ${purse()}.`) : null,
+      reward ? h("p.reward", {}, `You earn ${dpText(reward.dp)}${reward.first ? " for your first win" : ""}${C.prestigeOf(save) ? `, with your ${C.prestigeOf(save) * C.PRESTIGE_PERCENT}% prestige bonus` : ""}. You have ${purse()}.`) : null,
       reward?.first && o.end ? h("p.lead", {}, `“${o.end}”${o === last() ? " You have finished the campaign." : ""}`) : null,
       news.map((n) => h("p", {}, n)),
       wonSection(o, won),
@@ -512,7 +534,7 @@ export function campaign(shell) {
     if (!save) open();
     const erase = () => { save = null; try { localStorage.removeItem(SAVE_KEY); } catch { /* nothing to remove */ } redraw(); };
     const keep = button("Download", () => download(JSON.stringify(save))), over = button("Start over", () =>
-      confirmDialog({ title: "Erase this campaign?", text: "Your cards, DP and wins are deleted for good.", yes: "Erase", no: "Keep it", cls: "danger", act: erase }));
+      confirmDialog({ title: "Erase this campaign?", text: "Your cards, DP, wins and prestige are deleted for good.", yes: "Erase", no: "Keep it", cls: "danger", act: erase }));
     keep.disabled = over.disabled = !save;
     over.classList.add("warns");
     return [h("p.quiet", {}, save ? "Your progress is kept here. Download it to keep a copy or to move it to another device." : "No campaign is saved here."),

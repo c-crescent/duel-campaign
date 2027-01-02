@@ -16,6 +16,9 @@ export function h(tag, props = {}, ...children) {
   return el;
 }
 
+// A prestige level as a star and a number, or nothing before the first.
+export const prestigeBadge = (level) => (level ? h("span.prestige", { role: "img", "aria-label": `Prestige ${level}`, title: `Prestige ${level}` }, `★${level}`) : null);
+
 // The game's name, as the player sees it.
 export const NAME = "Last Draw";
 

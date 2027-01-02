@@ -81,6 +81,10 @@ button { cursor: pointer; touch-action: manipulation; }
 .leave { min-height: 44px; padding: 6px 22px; border: 1px solid var(--line); background: none; color: var(--soft); font: 600 15px/1 var(--display); text-transform: uppercase; letter-spacing: .1em; }
 .leave:hover, .leave:focus-visible { color: var(--ink); border-color: var(--pale); }
 .purse { white-space: nowrap; display: flex; gap: 14px; align-items: center; } .purse b { font: 700 20px/1 var(--display); color: var(--go); } .purse span { color: var(--soft); }
+.purse .prestige, .prestige { font: 700 16px/1 var(--display); color: #ffd257; white-space: nowrap; }
+.who .prestige { margin-left: 6px; font-size: 14px; }
+.prestige-panel { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.prestige-panel p { margin: 0; }
 .brand { grid-area: slot; align-self: end; display: grid; gap: 22px; padding: 24px max(3vw, 16px) 14px; }
 .brand footer { color: var(--soft); font-size: 14px; max-width: 64ch; }
 .menu { grid-area: menu; position: relative; z-index: 2; display: flex; align-items: center; padding: 16px max(2.5vw, 12px) 16px 0; min-height: 0; }
@@ -640,6 +644,8 @@ dialog .log { max-height: 34dvh; }
   .menu { padding-block: 6px; } .menu ul { gap: 6px; } .item { font-size: 14px; } .number { display: none; } .menu li { display: block; }
   .leave { min-height: 34px; padding-block: 2px; } .ribbon h1 { font-size: 20px; } .ribbon h1::after { height: 3px; }
   .lead { font-size: 14px; line-height: 1.2; }
+  /* The Prestige button's confirmation says what it does, so the opponents keep the room. */
+  .prestige-panel { font-size: 13px; line-height: 1.2; } .prestige-panel .why { display: none; } .prestige-panel .act { min-height: 30px; padding-block: 1px; font-size: 14px; }
   .panel h1 { font-size: 17px; } .panel h2 { font-size: 13px; }
   .filters { gap: 6px 10px; } .filters :is(.dropdown, input, .act) { min-height: 34px; padding-block: 2px; font-size: 14px; }
   .panel-body:has(> .browse) > .filters { flex-wrap: nowrap; }
@@ -718,7 +724,7 @@ dialog .log { max-height: 34dvh; }
   .shell:has(.panel) .panel { grid-row: 2 / 4; }
   .panel, .shell.full .panel { margin: 6px; padding: 10px; gap: 8px; border-right-width: 1px; }
   .panel h1 { font-size: 18px; }
-  .purse span { display: none; }
+  .purse span:not(.prestige) { display: none; }
   .panel-body > .tabs { flex-wrap: wrap; } .panel-body > .tabs button { flex: 1 0 30%; max-width: none; padding-inline: 2px; }
   .pulls { grid-template: "title" auto "read" auto "cards" minmax(0, 1fr) "buttons" auto / minmax(0, 1fr); gap: 8px; }
   .ladder ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } .opponent.boss { grid-column: 1 / -1; }
