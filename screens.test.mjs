@@ -1048,6 +1048,30 @@ test("on a phone the turn control is under the hand, and a tap opens a card's de
   }
 });
 
+test("a card named in the log can be read like one on the board", { timeout: 90000 }, async () => {
+  const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
+  await freeDuel(page);
+  await page.getByRole("button", { name: "Start the duel" }).click();
+  await page.locator(".hand .card").first().waitFor();
+  const names = page.locator(".story .log .cardname");
+  for (let seed = 1; !await names.count(); seed++) { assert.ok(seed < 2000, "no card was named"); await page.evaluate(click, seed); await page.waitForTimeout(10); }
+  const name = names.first(), card = await name.textContent();
+  await name.hover();
+  assert.equal(await page.locator(".info h2").textContent(), card);
+  // Under the Menu the card details are out of reach: resting on a name previews it, and choosing it opens it.
+  await page.locator("#menu").click();
+  await page.locator("dialog summary").click();
+  const listed = page.locator("dialog .log .cardname").first(), panel = page.locator("dialog .card-panel");
+  await listed.hover();
+  assert.equal(await page.locator(".peek h3").textContent(), card);
+  await listed.click();
+  assert.equal(await panel.locator("h3").textContent(), card);
+  await page.keyboard.press("Escape");
+  assert.equal(await panel.isVisible(), false);
+  assert.equal(await page.locator("dialog[open]").count(), 1);
+  assert.deepEqual(errors, []);
+});
+
 test("Back closes what is open instead of leaving the game", { timeout: 60000 }, async () => {
   const { page, errors } = await open({ viewport: { width: 1280, height: 800 } });
   const focused = () => page.evaluate(() => document.activeElement.dataset.panel ?? document.activeElement.dataset.item);

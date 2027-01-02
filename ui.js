@@ -1,6 +1,6 @@
 // Entry point: the main menu, free duels and settings. The duel itself is in duel-ui.js.
 import { activeDeck, newSave } from "./campaign.js";
-import { NAME, button, cardFace, cardList, confirmDialog, deckFacts, deckName, dialog, dropdown, h, hoverCards, isMonster } from "./card-ui.js";
+import { NAME, button, cardFace, cardList, cardPreview, confirmDialog, deckFacts, deckName, dialog, dropdown, h, hoverCards, isMonster, logLine } from "./card-ui.js";
 import { holdBack } from "./back.js";
 import { campaign } from "./campaign-ui.js";
 import { playDuel } from "./duel-ui.js";
@@ -111,13 +111,15 @@ function downloadRecord(record) {
 const recordButton = (record) => (record ? button("Save duel record", () => downloadRecord(record)) : null);
 
 function menu({ log, surrender, match, record }) {
+  const preview = cardPreview(data), read = (card, from) => preview.show(card, from);
   const d = dialog(surrender ? "Menu" : "Settings",
     // The settings and the log scroll, so the buttons under them are always on screen.
     h("div.menu-body", {}, h("div.options", {}, ...soundOptions(), speedOption(), ...choiceOptions()),
-      log?.length ? h("details", {}, h("summary", {}, "Duel log"), h("ol.log", { tabindex: 0 }, log.map((l) => h("li", {}, l)))) : null),
+      log?.length ? h("details", {}, h("summary", {}, "Duel log"), h("ol.log", { tabindex: 0 }, log.map((l) => logLine(data, l, { read })))) : null),
     h("div.buttons", {}, button(surrender ? "Back to the duel" : "Close", () => d.close(), "main"), recordButton(record), surrender ? button("Give up", () =>
       confirmDialog({ title: match ? "Give up this match?" : "Give up this duel?", text: match ? "The match ends here, with no result, and its score is lost." : "It ends here, with no result.", yes: "Give up", no: "Keep duelling", cls: "danger", act: () => { d.close(); surrender(); } })) : null));
   d.classList.add("duel-menu");
+  preview.attach(d);
 }
 
 // Plays one duel and says how it ended, in words.

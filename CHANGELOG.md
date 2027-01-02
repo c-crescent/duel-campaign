@@ -5,6 +5,9 @@
 ### Opponents
 - Some 5D's opponents carried Synchro Monsters they could never summon, because the Tuner each one needs wasn't in the deck: Nitro, Turbo and Drill Warrior, and Junk Archer in one match deck. Those are gone from their decks.
 
+### Duels
+- Card names in the duel log are coloured by the kind of card. Rest the mouse on one or tap it to read the card.
+
 ## 0.5 (1 January 2027)
 Characters from the three series as your opponents, portraits in duels, a Windows app, and a computer that makes fewer mistakes.
 
