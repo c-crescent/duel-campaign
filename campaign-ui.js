@@ -215,7 +215,7 @@ export function campaign(shell) {
     return h("li.opponent", { class: [!open && "locked", wins && "won", o.bestOf && "boss"].filter(Boolean).join(" "), "data-opponent": o.id },
       // The glass floats beside the name, so a long name wraps round it.
       h("div.who", {}, open ? lookButton(`${o.name}'s deck`, () => showOpponent(o)) : null, h("h3", {}, o.name)),
-      o.bestOf ? h("p.match", {}, open ? `Boss. Best of ${o.bestOf}: +${dpText(C.MATCH_BONUS * o.repeat)}` : "Boss") : null,
+      o.bestOf ? h("p.match", {}, open ? `Boss. Best of ${o.bestOf}: +${dpText(C.MATCH_BONUS * o.repeat)}, ${C.MATCH_CARDS} cards` : "Boss") : null,
       portrait(data.cards[o.face], o.portrait), h("p.place", {}, o.place),
       open ? [h("p.pay", {}, wins ? `✓ Beaten. ${dpText(o.repeat)}` : `First win ${dpText(o.first)}`),
         h("div.duels", {},
@@ -255,7 +255,7 @@ export function campaign(shell) {
     // A duel that broke off, or that the engine abandoned, counts for neither side.
     const counts = ["win", "loss", "draw"].includes(r.result), before = { packs: openPacks(), opponents: openOpponents() };
     const reward = counts ? C.recordDuel(save, o, r.result === "win", match) : null;
-    const cards = r.result === "win" ? C.winCards(data, save, o, reward.first, Math.random) : [];
+    const cards = r.result === "win" ? C.winCards(data, save, o, reward.first, Math.random, match) : [];
     if (counts) remember();
     const news = [...openPacks().filter((p) => !before.packs.includes(p)).map((p) => `${p} packs are now in the shop.`),
       ...openOpponents().filter((n) => !before.opponents.includes(n)).map((n) => `${n} will duel you now.`)];
@@ -271,7 +271,8 @@ export function campaign(shell) {
       cards.length ? h("section", { "aria-label": "Cards you won" }, h("p", {}, cards.length === 1 ? "You also win 1 random unowned card:" : `You also win ${cards.length} random unowned cards:`),
         h("ul.cards.won.list", {}, cards.map((id) => prize(id)))) : null,
       h("div.buttons", {}, next, button(match ? "Play the match again" : "Duel again", () => fight(o, match)), button("Go to the shop", () => shop()), r.recordButton)))));
-    root.querySelector(".act").focus();
+    // Focus leaves the result at its top, where a long list of cards would otherwise scroll it away.
+    root.querySelector(".act").focus({ preventScroll: true });
   }
 
   // ---- Between the games of a match ------------------------------------------------------------

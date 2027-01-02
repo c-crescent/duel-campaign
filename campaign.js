@@ -27,6 +27,8 @@ export const packGroups = (data, era) => PACK_GROUPS.map(([label, formats]) => [
   .filter((p) => p.era === era && formats.includes(p.format ?? "booster")).sort((a, b) => a.after - b.after)]).filter(([, packs]) => packs.length);
 // A boss beaten over a match pays this many of its repeat rewards on top of what one won duel pays.
 export const MATCH_BONUS = 2;
+// A won match also brings this many cards, on top of what a won duel brings.
+export const MATCH_CARDS = 10;
 export const DECK_MIN = 40, DECK_MAX = 60, EXTRA_MAX = 15, SIDE_MAX = 15;
 export const DECKS_MAX = 20, NAME_MAX = 24;
 
@@ -215,18 +217,24 @@ export function openSpecial(data, s, era, rand) {
 // Cards a won duel brings, on top of DP, from the opponent's era: one tournament card each time, promos for a first
 // win over someone, and everything left of the promos and prize cards for first beating the era's last opponent.
 // The final reward is one of the last era's prizes. A first win always brings FIRST_WIN_CARDS: once the promos or
-// tournament cards run out, any card of the era the player lacks makes up the number, except the prizes.
+// tournament cards run out, any card of the era the player lacks makes up the number, except the prizes. A won match
+// adds MATCH_CARDS of those.
 const FIRST_WIN_CARDS = 3, TOKEN = 0x4000;
-export function winCards(data, s, opponent, first, rand) {
+export function winCards(data, s, opponent, first, rand, match = false) {
   const from = data.extras[opponent.era], era = data.opponents.filter((o) => o.era === opponent.era);
   const out = grant(s, from.tournament, 1, rand);
-  if (!first) return out;
+  const more = (n) => {
+    const rest = Object.values(data.cards).filter((c) => c.era === opponent.era && !(c.type & TOKEN) && !from.prize.includes(c.id));
+    out.push(...grant(s, rest.map((c) => c.id), n, rand));
+  };
+  if (!first) {
+    if (match) more(MATCH_CARDS);
+    return out;
+  }
   const boss = opponent === era.at(-1);
   out.push(...grant(s, from.promo, boss ? from.promo.length : Math.ceil(from.promo.length / era.length), rand));
-  if (out.length < FIRST_WIN_CARDS) {
-    const rest = Object.values(data.cards).filter((c) => c.era === opponent.era && !(c.type & TOKEN) && !from.prize.includes(c.id));
-    out.push(...grant(s, rest.map((c) => c.id), FIRST_WIN_CARDS - out.length, rand));
-  }
+  if (out.length < FIRST_WIN_CARDS) more(FIRST_WIN_CARDS - out.length);
+  if (match) more(MATCH_CARDS);
   if (boss) out.push(...grant(s, from.prize, from.prize.length, rand));
   return out;
 }
