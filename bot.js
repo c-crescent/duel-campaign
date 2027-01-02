@@ -41,7 +41,14 @@ export function worthIt(data, code, v, used = {}) {
     case "tribe": return tribeGain(data, v, bestRace(data, v)) > 0;
     // Scapegoat and the like in our own turn only take up zones and, for some, the turn's Summons.
     case "shield": return !(v.turnPlayer === v.player && mainPhase(v));
-    case "field": return fieldHelps(data, d, v);
+    case "field": return v.me.spells[5]?.code !== code && fieldHelps(data, d, v);
+    // Terra Firma gives up a HERO for ATK until the End Phase: only to get past a monster, or to finish the duel.
+    case "tributePump": {
+      const me = mine.find((c) => c.code === code), give = Math.max(0, ...up.filter((c) => c !== me && /^Elemental HERO/.test(data.cards[c.code].name)).map((c) => c.atk));
+      if (!me || !give) return false;
+      const walls = theirs.map((c) => (c.hidden ? 1400 : c.position & Pos.ATTACK ? c.atk : c.def));
+      return walls.some((w) => me.atk <= w && me.atk + give > w) || !theirs.length && me.atk < v.opp.lp && me.atk + give >= v.opp.lp;
+    }
     case "bounce": return theirs.length > 0;
     case "pair": return theirs.length + back >= 2;
     case "wipe": return size(theirs) + 1500 * back > size(mine) + 1500 * v.me.spells.filter(Boolean).length;
@@ -298,7 +305,9 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
     const add = (action, index, score) => { if (score > 0) options.push({ action, index, score }); };
 
     m.summons.forEach((c, i) => {
-      const d = card(c), tributes = d.level >= 7 ? 2 : d.level >= 5 ? 1 : 0;
+      const d = card(c), tributes = d.level >= 10 && d.atk < 0 ? 3 : d.level >= 7 ? 2 : d.level >= 5 ? 1 : 0;
+      // Slifer's ATK is "?": 1000 for each card left in the hand.
+      const atk = d.atk < 0 && /for each card in your hand/i.test(d.desc) ? 1000 * (v.me.hand.length - 1) : d.atk;
       if (c.location === Loc.MZONE) return add(Idle.SELECT_SUMMON, i, 20); // a Gemini Monster gaining its effect
       if (!tributes && setsUpSynchro(d, v)) return add(Idle.SELECT_SUMMON, i, 68);
       // A wall, such as Giant Soldier of Stone, is Set rather than Summoned to be run over.
@@ -306,7 +315,7 @@ export function makeBot(data, rand, { plan = true, onPlanError = (e) => console.
       if (!tributes && d.name === "Lord of D." && v.me.hand.some((x) => card(x)?.name === "The Flute of Summoning Dragon")) return add(Idle.SELECT_SUMMON, i, 69);
       if (tributes) {
         const cost = mine.map((x) => x.atk ?? 0).sort((a, b) => a - b).slice(0, tributes).reduce((a, b) => Math.max(a, b), 0);
-        if (d.atk > cost + 200 && (d.atk > threat || cost < threat)) add(Idle.SELECT_SUMMON, i, 60 + d.atk / 100);
+        if (atk > cost + 200 && (atk > threat || cost < threat)) add(Idle.SELECT_SUMMON, i, 60 + atk / 100);
       } else if (!(d.type & T.FLIP) && d.atk >= 1000 && (d.atk >= threat || !theirs.length)) add(Idle.SELECT_SUMMON, i, 45 + d.atk / 100);
       else if (!(d.type & T.FLIP)) add(Idle.SELECT_SUMMON, i, 3);
     });

@@ -489,6 +489,20 @@ test("the CPU keeps effects that would only hurt its own side", () => {
   assert.equal(worth("Yami", { hand: ["Summoned Skull"] }), true);
 });
 
+test("the CPU uses Terra Firma's Tribute only to get past a monster", () => {
+  const worth = (theirs) => worthIt(data, id("Elemental HERO Terra Firma"),
+    table({ mine: [standing("Elemental HERO Terra Firma"), standing("Elemental HERO Woodsman")], theirs }));
+  assert.equal(worth([standing("Battle Ox")]), false, "Terra Firma beats it as it is");
+  assert.equal(worth([standing("Blue-Eyes White Dragon")]), true);
+});
+
+test("the CPU Tribute Summons Slifer, whose ATK is the cards in its hand", async () => {
+  const token = standing("Sheep Token", { position: Pos.FACEUP_DEFENSE });
+  const question = { type: M.SELECT_IDLECMD, summons: [{ code: id("Slifer the Sky Dragon") }], monster_sets: [], special_summons: [], pos_changes: [], spell_sets: [], activates: [], to_bp: false, to_ep: true };
+  const view = table({ mine: [token, token, token], hand: ["Slifer the Sky Dragon", "Battle Ox", "Battle Ox"] });
+  assert.equal((await makeBot(data, rng(1), { plan: false })(question, { view, hint: "", retries: 0 })).action, Idle.SELECT_SUMMON);
+});
+
 test("the CPU doesn't negate its own card", async () => {
   const question = { type: M.SELECT_CHAIN, forced: false, selects: [{ code: id("Stardust Dragon"), controller: 0, location: Loc.MZONE, sequence: 0 }] };
   const answers = async (player) => (await makeBot(data, rng(1), { plan: false })(question,
