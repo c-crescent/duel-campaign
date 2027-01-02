@@ -8,6 +8,7 @@
 
 ### Duels
 - Card names in the duel log are coloured by the kind of card. Rest the mouse on one or tap it to read the card.
+- A card revived from the Graveyard no longer flies out looking like the card on top of it. The same goes for other cards leaving the Graveyard or using their effects there.
 
 ## 0.5 (1 January 2027)
 Characters from the three series as your opponents, portraits in duels, a Windows app, and a computer that makes fewer mistakes.
