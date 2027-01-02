@@ -3,7 +3,7 @@ import { OcgHintType, OcgResponseType as R, SelectBattleCMDAction as Battle, Sel
 import { Loc, M, Pos, TAKE_BACK, cardKey, declarable, describe, isFaceDown, sumIsValid } from "./engine.js";
 import { automatic, bits, dueEffect } from "./bot.js";
 import { hostDuel } from "./duel-host.js";
-import { attributeName, cardBack, cardNumbers, cardPicture, cardTags, cardText, h, isMonster, portrait, positionText, raceName, rightClick, stance, stat } from "./card-ui.js";
+import { attributeName, cardBack, cardNumbers, cardPicture, cardTags, cardText, h, isMonster, logLine, portrait, positionText, raceName, rightClick, stance, stat } from "./card-ui.js";
 import { icon } from "./icons.js";
 import { createStage, moveCue, middleOf, placeOf, IMPACT } from "./motion.js";
 import { createSounds } from "./sound.js";
@@ -29,6 +29,7 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 export async function playDuel({ root, data, you, cpu, settings, openMenu, first, match }) {
   const me = (first ?? Math.random() < 0.5) ? 0 : 1; // the engine always lets player 0 go first
   const nameOf = (c) => (c?.code ? data.cards[c.code]?.name ?? "a card" : "a face-down card");
+  const named = (c) => (data.cards[c?.code] ? { code: c.code } : nameOf(c)); // in a log line, a card that can be read
   const who = (p) => (p === me ? "You" : cpu.name);
   const verb = (p, you_, they) => (p === me ? `You ${you_}` : `${cpu.name} ${they}`);
   // Prompt texts sometimes leave gaps for a card and its place.
@@ -597,7 +598,17 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
 
   // ---- Events --------------------------------------------------------------------------------
   let lastEvent = "", source = ""; // `source`: the card whose effect is being used
-  const say = (line, cls = "") => { log.push(line); lastEvent = line; history.append(h("li", { class: cls }, line)); history.scrollTop = history.scrollHeight; };
+  // A name in the log reads like a card on the board: resting on it or choosing it shows the card.
+  const logged = {
+    look: (d) => { if (!drag?.moving && !menu && !compact.matches) showInfo({ code: d.id }); },
+    read: (d) => { showInfo({ code: d.id }); placeNear(); },
+  };
+  // `line` is a string, or an array of strings and `named` cards.
+  const say = (line, cls = "") => {
+    const parts = [line].flat(), entry = { parts, cls };
+    log.push(entry); lastEvent = parts.map((p) => (typeof p === "string" ? p : data.cards[p.code].name)).join("");
+    history.append(logLine(data, entry, logged)); history.scrollTop = history.scrollHeight;
+  };
   const wait = (ms) => new Promise((done) => {
     const t = setTimeout(done, hurry ? Math.min(ms, 80) : ms * (settings.fast ? 0.35 : 1));
     skipWait = () => { clearTimeout(t); done(); };
@@ -723,23 +734,23 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
           const card = data.cards[m.card]?.name, away = m.to.location === Loc.GRAVE || m.to.location === Loc.REMOVED;
           if (card && away) {
             const how = FATES[fate];
-            if (how) { say(`${card} ${how}`); if (!ms) await wait(260); }
+            if (how) { say([named({ code: m.card }), ` ${how}`]); if (!ms) await wait(260); }
           }
           break;
         }
-        case M.SET: sounds.play("set"); say(`${verb(m.controller, "set", "sets")} ${theirs ? "a card" : nameOf(m)}`); await wait(theirs ? 300 : 0); break;
+        case M.SET: sounds.play("set"); say([`${verb(m.controller, "set", "sets")} `, theirs ? "a card" : named(m)]); await wait(theirs ? 300 : 0); break;
         case M.SUMMONING: case M.SPSUMMONING: case M.FLIPSUMMONING: {
           const how = m.type === M.SUMMONING ? "Summon" : m.type === M.SPSUMMONING ? "Special Summon" : "Flip Summon";
-          say(`${verb(m.controller, how, `${how}s`)} ${nameOf(m)}`);
+          say([`${verb(m.controller, how, `${how}s`)} `, named(m)]);
           sounds.play(m.type === M.FLIPSUMMONING ? "flip" : data.cards[m.code]?.type & TOKEN ? "token" : m.type === M.SUMMONING ? "summon" : "specialsummon");
           await cue(m.type === M.SUMMONING ? "summon" : m.type === M.SPSUMMONING ? "special" : "flip", spot(m), arrival?.key === cardKey(m) ? { from: arrival.from } : before.get(m));
           arrival = null;
           await (theirs ? announce(lastEvent, m.code, 900) : null); break;
         }
-        case M.CHAINING: source = nameOf(m); sounds.play(m.chain_size > 1 ? "chain" : "activate"); say(`${verb(m.triggering_controller, "activate", "activates")} ${nameOf(m)}`); await cue(data.cards[m.code].type & SPELL ? "spell" : data.cards[m.code].type & TRAP ? "trap" : "effect", spot(m)); await announce(lastEvent, m.code, m.triggering_controller === me ? 650 : 1200); break;
+        case M.CHAINING: source = nameOf(m); sounds.play(m.chain_size > 1 ? "chain" : "activate"); say([`${verb(m.triggering_controller, "activate", "activates")} `, named(m)]); await cue(data.cards[m.code].type & SPELL ? "spell" : data.cards[m.code].type & TRAP ? "trap" : "effect", spot(m)); await announce(lastEvent, m.code, m.triggering_controller === me ? 650 : 1200); break;
         case M.CHAIN_NEGATED: case M.CHAIN_DISABLED: sounds.play("info"); say("The effect is negated"); await announce(lastEvent, 0, 700); break;
         // A direct attack goes for the hand.
-        case M.ATTACK: sounds.play(m.target ? "attack" : "directattack"); say(`${nameOf(lookup(m.card))} attacks ${m.target ? nameOf(lookup(m.target)) : m.card.controller === me ? `${cpu.name} directly` : "you directly"}`); battle = null; await cue("attack", spot(m.card), { to: m.target ? placeOf(spot(m.target)) : middleOf(m.card.controller === me ? rivalHand : hand) }) || await wait(520); break;
+        case M.ATTACK: sounds.play(m.target ? "attack" : "directattack"); say([named(lookup(m.card)), " attacks ", m.target ? named(lookup(m.target)) : m.card.controller === me ? `${cpu.name} directly` : "you directly"]); battle = null; await cue("attack", spot(m.card), { to: m.target ? placeOf(spot(m.target)) : middleOf(m.card.controller === me ? rivalHand : hand) }) || await wait(520); break;
         case M.DAMAGE: case M.PAY_LPCOST: {
           say(m.type === M.DAMAGE ? `${verb(m.player, "take", "takes")} ${m.amount} damage` : `${verb(m.player, "pay", "pays")} ${m.amount} life points`, "damage");
           if (counted.has(m)) break;

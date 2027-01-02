@@ -150,7 +150,7 @@ export function dialog(title, ...body) {
 }
 const details = (data, c) => [h("div.picture", {}, cardFace(c)),
   h("div.words", {}, h("h3", {}, c.name), cardTags(data, c), cardNumbers(c), cardText(c))];
-// A mouse resting on a card, anywhere in the game, shows all of it beside the card. Only faces that are drawn can
+// A mouse resting on a card or on its name in the log, anywhere in the game, shows all of it beside the card. Only faces that are drawn can
 // be read, so a card the player may not see stays hidden. Left alone: places that already show the card's text, the
 // pictures of packs and deck boxes, and the duel where it has its own column of card details.
 const READ_ALREADY = ".peek, .card-panel, .read-card, .info, .product";
@@ -171,7 +171,7 @@ export function hoverCards(data) {
     peek.style.top = `${Math.max(8, Math.min(at.top, innerHeight - t - 8))}px`;
   };
   addEventListener("pointerover", (e) => {
-    const face = e.pointerType === "mouse" && !e.buttons ? e.target.closest?.(".face") : null;
+    const face = e.pointerType === "mouse" && !e.buttons ? e.target.closest?.(".face, .cardname") : null;
     if (!face || !faces.has(face) || face.closest(READ_ALREADY) || (column.matches && face.closest("main.duel"))) return hide();
     if (face !== on) show(face);
   });
@@ -188,11 +188,29 @@ export function cardPreview(data) {
   const close = () => { panel.hidden = true; chosen?.focus({ preventScroll: true }); };
   // `copies`, if given, is how many of the card the player has: it goes on the card as a badge.
   const card = (c, copies) => h("button.card", { type: "button", "aria-label": copies ? `${c.name}, you have ${copies}` : copies === 0 ? `${c.name}, missing` : c.name,
-    onclick: (e) => {
-      chosen = e.currentTarget;
-      panel.replaceChildren(button("Close card", close), ...details(data, c)); panel.hidden = false;
-    } }, cardFace(c), copies ? h("span.copies", { "aria-hidden": "true" }, `${copies}`) : null);
-  return { card, panel, close };
+    onclick: (e) => show(c, e.currentTarget) }, cardFace(c), copies ? h("span.copies", { "aria-hidden": "true" }, `${copies}`) : null);
+  const show = (c, from) => {
+    chosen = from;
+    panel.replaceChildren(button("Close card", close), ...details(data, c)); panel.hidden = false;
+  };
+  // Puts the panel in a dialog, where Escape puts the card away first, and only then the dialog.
+  const attach = (d) => {
+    d.append(panel);
+    d.addEventListener("cancel", (e) => { if (!panel.hidden) { e.preventDefault(); close(); } });
+  };
+  return { card, show, attach, close };
+}
+// A line of the duel log. `parts` holds its words, with { code } where it names a card: that name is a button in the
+// colour of the card's frame. Choosing it calls `read`, and `look` when the mouse or the keyboard only rests on it.
+export function logLine(data, { parts, cls }, { read, look }) {
+  return h("li", { class: cls }, parts.map((part) => {
+    if (typeof part === "string") return part;
+    const d = data.cards[part.code];
+    const name = h("button.cardname", { type: "button", class: kindOf(d), onclick: () => read(d, name),
+      onmouseenter: () => look?.(d), onfocus: () => { if (name.matches(":focus-visible")) look?.(d); } }, d.name);
+    faces.set(name, d); // so that hoverCards shows it, as it does a card's face
+    return name;
+  }));
 }
 // A window of cards under headings, to read through. `groups` holds [heading, cards] pairs. With `owned`, a card's id to
 // how many of it the player has, each card shows that number, and the ones the player lacks are dimmed. `note` goes on top.
@@ -206,9 +224,7 @@ export function cardList(data, title, groups, buttons = (close) => [button("Clos
     ? h("ul.cards", {}, [...cards].sort((a, b) => b.atk - a.atk || a.name.localeCompare(b.name)).map(item))
     : h("p.quiet", {}, "None")])), h("div.buttons", {}, buttons(() => d.close())));
   d.classList.add("wide");
-  d.append(preview.panel);
-  // Escape puts the card away first, and only then the list.
-  d.addEventListener("cancel", (e) => { if (!preview.panel.hidden) { e.preventDefault(); preview.close(); } });
+  preview.attach(d);
 }
 // The cards a ban list restricts.
 export function showBanList(data, list) {
