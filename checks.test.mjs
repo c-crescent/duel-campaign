@@ -953,6 +953,18 @@ test("a deck before a boss uses no card from a later checkpoint", () => {
   }
 });
 
+test("no opponent holds a Synchro Monster whose named Tuner isn't in the deck", () => {
+  const dead = [];
+  for (const o of data.opponents) for (const deck of [o.deck, o.match?.deck].filter(Boolean)) {
+    const names = new Set(deck.main.map((id) => data.cards[id].name));
+    for (const id of deck.extra) {
+      const tuner = data.cards[id].desc.match(/^"([^"]+)" \+ /)?.[1];
+      if (data.cards[id].type & 0x2000 && tuner && !names.has(tuner)) dead.push(`${o.name}: ${data.cards[id].name} needs ${tuner}`);
+    }
+  }
+  assert.deepEqual([...new Set(dead)], []);
+});
+
 test("a save from a smaller campaign keeps what it had open", () => {
   // Version 1 is from when a checkpoint had four opponents before its boss.
   const read = (...ids) => C.parseSave(data, JSON.stringify({ ...C.newSave(data, data.starters[0]), version: 1, wins: Object.fromEntries(ids.map((id) => [id, 1])) }));
