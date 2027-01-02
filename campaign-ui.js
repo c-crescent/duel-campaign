@@ -250,12 +250,27 @@ export function campaign(shell) {
       how: `${match.wins[0]} to ${match.wins[1]} in games. ${typeof r.how === "string" ? r.how : ""}` }, true);
     between(o, match, deck, r);
   }
+  // The cards a win brought. Beyond the duel's own, each group says what it is for.
+  function wonSection(o, { win, match, chapter }) {
+    const total = win.length + match.length + chapter.length, era = C.ERAS[o.era];
+    if (!total) return null;
+    // The prize goes first: it is the one a player doesn't expect.
+    const groups = [[`Prize for finishing ${era}`, chapter, `For beating the last boss of ${era} the first time: the promo and prize cards you were still missing. It is paid once.`],
+      ["Best-of-three bonus", match], ["For winning", win]]
+      .filter(([, ids]) => ids.length);
+    const labelled = match.length > 0 || chapter.length > 0;
+    return h("section", { "aria-label": "Cards you won" },
+      h("p", {}, total === 1 ? "You also win 1 random unowned card:" : `You also win ${total} random unowned cards:`),
+      h("div.won-groups", {}, groups.flatMap(([label, ids, why]) => [
+        labelled ? h("h2", {}, `${label}: ${ids.length}`) : null, why ? h("p.why", {}, why) : null,
+        h("ul.cards.won.list", { "aria-label": label }, ids.map((id) => prize(id)))])));
+  }
   // The result of a duel, or of a whole match: its rewards are paid here, once.
   function finish(o, r, match = false) {
     // A duel that broke off, or that the engine abandoned, counts for neither side.
     const counts = ["win", "loss", "draw"].includes(r.result), before = { packs: openPacks(), opponents: openOpponents() };
     const reward = counts ? C.recordDuel(save, o, r.result === "win", match) : null;
-    const cards = r.result === "win" ? C.winCards(data, save, o, reward.first, Math.random, match) : [];
+    const won = r.result === "win" ? C.wonCards(data, save, o, reward.first, Math.random, match) : { win: [], match: [], chapter: [] };
     if (counts) remember();
     const news = [...openPacks().filter((p) => !before.packs.includes(p)).map((p) => `${p} packs are now in the shop.`),
       ...openOpponents().filter((n) => !before.opponents.includes(n)).map((n) => `${n} will duel you now.`)];
@@ -268,8 +283,7 @@ export function campaign(shell) {
       reward ? h("p.reward", {}, `You earn ${dpText(reward.dp)}${reward.first ? " for your first win" : ""}. You have ${purse()}.`) : null,
       reward?.first && o.end ? h("p.lead", {}, `“${o.end}”${o === last() ? " You have finished the campaign." : ""}`) : null,
       news.map((n) => h("p", {}, n)),
-      cards.length ? h("section", { "aria-label": "Cards you won" }, h("p", {}, cards.length === 1 ? "You also win 1 random unowned card:" : `You also win ${cards.length} random unowned cards:`),
-        h("ul.cards.won.list", {}, cards.map((id) => prize(id)))) : null,
+      wonSection(o, won),
       h("div.buttons", {}, next, button(match ? "Play the match again" : "Duel again", () => fight(o, match)), button("Go to the shop", () => shop()), r.recordButton)))));
     // Focus leaves the result at its top, where a long list of cards would otherwise scroll it away.
     root.querySelector(".act").focus({ preventScroll: true });

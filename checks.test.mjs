@@ -1050,6 +1050,17 @@ test("every card but a Token has a picture linked", () => {
   assert.deepEqual(Object.values(data.cards).filter((c) => !(c.type & 0x4000) && !c.img).map((c) => c.name), []);
 });
 
+test("won cards are told apart: the duel's, the match's and the era's prize", () => {
+  const boss = data.opponents.filter((o) => o.era === 3).at(-1), { tournament, promo, prize } = data.extras[3];
+  const s = C.newSave(data, data.starters[0]);
+  for (const id of [...tournament, ...promo]) s.owned[id] = 1;
+  const won = C.wonCards(data, s, boss, true, rng(4), true);
+  assert.deepEqual([won.win.length, won.match.length], [3, 10]);
+  assert.deepEqual([...won.chapter].sort((a, b) => a - b), [...prize].sort((a, b) => a - b));
+  const again = C.wonCards(data, s, boss, false, rng(4));
+  assert.deepEqual([again.match, again.chapter], [[], []]);
+});
+
 test("a save survives a round trip, and damaged ones are refused", () => {
   const s = rich();
   assert.deepEqual(C.parseSave(data, JSON.stringify(s)), s);
