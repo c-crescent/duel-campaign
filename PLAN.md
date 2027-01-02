@@ -318,6 +318,17 @@ The owner reported that the CPU turned its own Cloudians to Defense Position, wh
 - Adrian Gecko's deck against the other 29 opponents of its era, one duel each: 25 such changes before, none after. Without looking ahead it won 80 of 232 duels before and 85 after, which is no clear difference.
 - Left alone: the CPU may still Set a weak Cloudian face-down, where it is destroyed only once it is attacked or turned face-up in defense.
 
+### Nonsensical moves, 2 January 2027
+The owner reported that the CPU still makes nonsensical moves and underplays its decks. No duel record came with it, so the moves were found by reading CPU duels and counting, over 4 duels with every opponent and match deck.
+
+- Attacks: a monster worth nothing by its ATK, such as a Sheep Token, was never attacked, so a few Tokens held off any army.
+- Own side: Tribe-Infecting Virus destroyed only itself, Book of Moon turned down the CPU's own monster, Stardust Dragon negated its own Trap Hole, and Scapegoat was used in its own turn, which blocked its Tribute Summons.
+- Battle: Reinforcements and Castle Walls were used where they changed nothing. The view now has `battle` (attacker and target), and a card that raises ATK or DEF waits for a battle it turns round. Waboku and the like wait for an attack that would cost something.
+- Also: walls such as Giant Soldier of Stone are Set, a Field Spell that helps the other side more is kept, Enemy Controller no longer pays a monster at random, and Lord of D. is Summoned for the Flute.
+- Counted before and after: effects that cost only their own side 30 to 10, turns with a winning attack not made 24 to 10.
+- `node versus.mjs 20`: the new CPU won 52.1% of 2,100 duels against the one before (55% with the starters).
+- Still seen, not done: it plans one turn only, answers at the first chance it gets (Call of the Haunted), and some combo cards are rarely used (the Egyptian God and Sacred Beast monsters, Polymerization).
+
 ### Combo cards that could not work, 31 December 2026
 All 60 GX and 5D's decks played 30 duels each to see which cards the CPU draws and never uses. The clearest cases were decks without the pieces for their own combos:
 

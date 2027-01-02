@@ -294,7 +294,7 @@ export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = 
   // `source` is the card whose effect is being used, if any. `resolved` lists the effects that have gone through this
   // turn, as { code, player }, for those that last although the card has left the field. The view adds `pending`: those
   // in the chain that are still to happen, in the same form.
-  const state = { rules, lp: [...(board?.lp ?? [8000, 8000])], turn: 0, turnPlayer: 0, phase: 0, lastActor: -1, source: 0, resolved: [] }, chain = [];
+  const state = { rules, lp: [...(board?.lp ?? [8000, 8000])], turn: 0, turnPlayer: 0, phase: 0, lastActor: -1, source: 0, resolved: [], battle: null }, chain = [];
   // Monsters that are face-down but not a secret, because they were seen before they were turned or Set: by place, a
   // bit for each player who knows them.
   const known = new Map(board?.known);
@@ -371,8 +371,8 @@ export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = 
     follow(m);
     const lp = (p, v) => { state.lp[p] = Math.max(0, v); };
     switch (m.type) {
-      case M.NEW_TURN: state.turn++; state.turnPlayer = m.player; state.lastActor = -1; state.resolved = []; break;
-      case M.NEW_PHASE: state.phase = m.phase; state.lastActor = -1; break;
+      case M.NEW_TURN: state.turn++; state.turnPlayer = m.player; state.lastActor = -1; state.resolved = []; state.battle = null; break;
+      case M.NEW_PHASE: state.phase = m.phase; state.lastActor = -1; state.battle = null; break;
       case M.DAMAGE: case M.PAY_LPCOST: lp(m.player, state.lp[m.player] - m.amount); break;
       case M.RECOVER: lp(m.player, state.lp[m.player] + m.amount); break;
       case M.LPUPDATE: lp(m.player, m.lp); break;
@@ -382,7 +382,9 @@ export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = 
       case M.CHAIN_NEGATED: case M.CHAIN_DISABLED: if (chain[m.chain_size - 1]) chain[m.chain_size - 1].negated = true; break;
       case M.CHAIN_SOLVED: { const c = chain[m.chain_size - 1]; if (c && !c.negated) state.resolved = [...state.resolved, { code: c.code, player: c.player }]; break; }
       case M.CHAIN_END: chain.length = 0; solving = 0; state.source = 0; break;
-      case M.ATTACK: state.lastActor = m.card.controller; break;
+      // The attack going on: where the attacker is, and its target, null for a direct attack.
+      case M.ATTACK: state.lastActor = m.card.controller; state.battle = { attacker: m.card, target: m.target ?? null }; break;
+      case M.DAMAGE_STEP_END: case M.ATTACK_DISABLED: state.battle = null; break;
     }
   }
 

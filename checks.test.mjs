@@ -460,6 +460,79 @@ test("the CPU keeps back effects that would cost it more than they bring", () =>
   assert.equal(worth("Black Rose Dragon", { mine: ["Black Rose Dragon"], theirs: ["Battle Ox"] }), false);
 });
 
+// A view of our own Main Phase, or with `more` of anything else, and monsters as they stand on the table.
+const standing = (name, more = {}) => ({ code: id(name), position: Pos.FACEUP_ATTACK, atk: data.cards[id(name)].atk, def: data.cards[id(name)].def, ...more });
+const table = ({ mine = [], theirs = [], hand = [], back = 0 } = {}, more = {}) => ({ turn: 2, turnPlayer: 0, phase: 4, player: 0, lastActor: -1, pending: [],
+  me: { lp: 8000, monsters: mine, spells: [], hand: hand.map((n) => ({ code: id(n) })) }, opp: { lp: 8000, monsters: theirs, spells: Array(back).fill({ hidden: true }), hand: [] }, ...more });
+
+test("the CPU attacks a weak monster rather than leave it standing", async () => {
+  const token = standing("Sheep Token", { position: Pos.FACEUP_DEFENSE });
+  const question = { type: M.SELECT_BATTLECMD, chains: [], attacks: [{ code: id("Blue-Eyes White Dragon"), sequence: 0, can_direct: false }], to_m2: true, to_ep: true };
+  const answer = await makeBot(data, rng(1), { plan: false })(question, { view: table({ mine: [standing("Blue-Eyes White Dragon")], theirs: [token] }, { phase: 8 }), hint: "", retries: 0 });
+  assert.equal(answer.action, Battle.SELECT_BATTLE);
+});
+
+test("the CPU keeps effects that would only hurt its own side", () => {
+  const worth = (name, board, more) => worthIt(data, id(name), table(board, more));
+  const ox = standing("Battle Ox"), elf = standing("Mystical Elf");
+  assert.equal(worth("Book of Moon", { mine: [ox] }), false, "there is only its own monster to turn down");
+  assert.equal(worth("Book of Moon", { mine: [ox], theirs: [elf] }), true);
+  assert.equal(worth("Mystical Space Typhoon", { theirs: [elf] }), false);
+  assert.equal(worth("Chaos Sorcerer", { mine: [ox] }), false);
+  // Tribe-Infecting Virus is Aqua itself, and Mystical Elf is a Spellcaster.
+  assert.equal(worth("Tribe-Infecting Virus", { mine: [standing("Tribe-Infecting Virus")] }), false);
+  assert.equal(worth("Tribe-Infecting Virus", { mine: [standing("Tribe-Infecting Virus")], theirs: [elf] }), true);
+  assert.equal(worth("Scapegoat", {}), false, "not in its own Main Phase");
+  assert.equal(worth("Scapegoat", {}, { turnPlayer: 1, phase: 8 }), true);
+  // Yami raises Fiends and Spellcasters, whoever has them.
+  assert.equal(worth("Yami", { hand: ["Battle Ox"], theirs: [elf] }), false);
+  assert.equal(worth("Yami", { hand: ["Summoned Skull"] }), true);
+});
+
+test("the CPU doesn't negate its own card", async () => {
+  const question = { type: M.SELECT_CHAIN, forced: false, selects: [{ code: id("Stardust Dragon"), controller: 0, location: Loc.MZONE, sequence: 0 }] };
+  const answers = async (player) => (await makeBot(data, rng(1), { plan: false })(question,
+    { view: table({ mine: [standing("Stardust Dragon")] }, { pending: [{ code: id("Bottomless Trap Hole"), player }] }), hint: "", retries: 0 })).index;
+  assert.equal(await answers(0), null);
+  assert.equal(await answers(1), 0);
+});
+
+test("the CPU Sets a wall instead of Summoning it into attack", async () => {
+  const card = { code: id("Giant Soldier of Stone") };
+  const question = { type: M.SELECT_IDLECMD, summons: [card], monster_sets: [card], special_summons: [], pos_changes: [], spell_sets: [], activates: [], to_bp: false, to_ep: true };
+  const answer = await makeBot(data, rng(1), { plan: false })(question, { view: table({ hand: ["Giant Soldier of Stone"] }), hint: "", retries: 0 });
+  assert.equal(answer.action, Idle.SELECT_MONSTER_SET);
+});
+
+test("the CPU uses Castle Walls only when it turns the battle", async () => {
+  const uses = async (defender) => {
+    const cards = [{ code: id("Battle Ox"), controller: 0, location: Loc.MZONE, sequence: 0, position: Pos.FACEUP_ATTACK },
+      { code: id(defender), controller: 1, location: Loc.MZONE, sequence: 0, position: Pos.FACEUP_DEFENSE },
+      { code: id("Castle Walls"), controller: 1, location: Loc.SZONE, sequence: 0, position: Pos.FACEDOWN_DEFENSE }];
+    const sim = simulation(await createSimulator(data), { rules: "MODE_GOAT", lp: [8000, 8000], cards });
+    const bot = makeBot(data, rng(1), { plan: false });
+    let attacked = false, used = false;
+    const duel = await sim([async (m) => {
+      if (m.type === M.SELECT_IDLECMD) return { type: 1, action: attacked ? Idle.TO_EP : Idle.TO_BP, index: null };
+      if (m.type === M.SELECT_BATTLECMD) {
+        if (attacked) { duel.stop(); return { type: 0, action: Battle.TO_EP, index: null }; }
+        attacked = true;
+        return { type: 0, action: Battle.SELECT_BATTLE, index: 0 };
+      }
+      return m.type === M.SELECT_CHAIN ? { type: 8, index: null } : bot(m, { view: duel.view(0), hint: "", retries: 0 });
+    }, async (m, ctx) => {
+      const a = await bot(m, ctx);
+      if (m.type === M.SELECT_CHAIN && a.index !== null) used = true;
+      return a;
+    }]);
+    await duel.run();
+    assert.ok(attacked);
+    return used;
+  };
+  assert.equal(await uses("Feral Imp"), true, "1400 DEF becomes 1900, over Battle Ox's 1700");
+  assert.equal(await uses("Giant Soldier of Stone"), false, "2000 DEF already holds");
+});
+
 test("the CPU uses Megamorph, Toon World and Rituals only when they help", async () => {
   const mon = (name, more = {}) => ({ code: id(name), position: 1, atk: data.cards[id(name)].atk, def: data.cards[id(name)].def, ...more });
   const plays = async (name, { hand = [], mine = [], theirs = [], lp = [8000, 8000] }) => {
