@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { SelectBattleCMDAction as Battle, SelectIdleCMDAction as Idle } from "ocgcore-wasm";
-import { Loc, M, Pos, createDuel, createSimulator, declarable, isFaceDown, loadRecord, replayDuel, rng, rulesFor, runDuel, saveRecord, simulation, TAKE_BACK } from "./engine.js";
+import { Loc, M, Pos, createDuel, createSimulator, declarable, isFaceDown, loadRecord, replayDuel, rng, rulesFor, runDuel, saveRecord, simulation, TAKE_BACK, TURN_COUNTS } from "./engine.js";
 import { dueEffect, findSum, makeBot, negated, safeFromAttacks, setIsDoomed, worthIt } from "./bot.js";
 import * as C from "./campaign.js";
 const data = JSON.parse(readFileSync("data.json", "utf8"));
@@ -1190,4 +1190,45 @@ test("Fiend's Hand Mirror is only offered when the Spell has another target once
     assert.ok(played, `${spell} was never used`);
     assert.equal(offered, usable, `${spell}, ${others}`);
   }
+});
+
+test("every card that counts turns is listed with its count", () => {
+  // Spell Gear and Planet Pollutant Virus only ever report 0.
+  const silent = ["Spell Gear", "Planet Pollutant Virus"];
+  const counting = Object.entries(data.scripts).filter(([, s]) => s.includes("SetTurnCounter")).map(([file]) => Number(file.replace(/\D/g, "")))
+    .filter((code) => data.cards[code] && !silent.includes(data.cards[code].name));
+  assert.deepEqual(counting.filter((code) => !(code in TURN_COUNTS)).map((code) => data.cards[code].name), []);
+});
+
+// Player 0 activates the card in their hand, and both then only end their turns. `seen` gets the view at each of theirs.
+async function counting(name, turns, mine = []) {
+  const seen = new Map();
+  let activated = false;
+  const setup = [{ team: 0, code: id(name), location: Loc.HAND, sequence: 0, position: Pos.FACEDOWN_DEFENSE }, ...mine];
+  const ask = async (m, ctx) => {
+    if (m.type === M.SELECT_IDLECMD) {
+      seen.set(ctx.view.turn, ctx.view);
+      const i = activated ? -1 : m.activates.findIndex((c) => c.code === id(name));
+      if (i >= 0) { activated = true; return { type: 1, action: Idle.SELECT_ACTIVATE, index: i }; }
+      return { type: 1, action: Idle.TO_EP, index: null };
+    }
+    if (m.type === M.SELECT_CHAIN) return { type: 8, index: m.forced ? 0 : null };
+    return bots(1)[m.player](m, ctx);
+  };
+  const r = await (await createDuel({ data, decks: [forty("Mystical Elf"), forty("Mystical Elf")], setup, ask: [ask, ask], seed: 1, limits: { turns, stepsPerTurn: 500 } })).run();
+  assert.deepEqual(r.problems, []);
+  return seen;
+}
+
+test("Swords of Revealing Light shows the opponent's turns it has lasted, until it goes", async () => {
+  const seen = await counting("Swords of Revealing Light", 8);
+  const swords = (turn) => { const v = seen.get(turn), side = v.turnPlayer === 0 ? v.me : v.opp; return side.spells.find((c) => c?.code === id("Swords of Revealing Light"))?.turns; };
+  assert.deepEqual([2, 3, 4, 5, 6].map(swords), [0, 1, 1, 2, 2].map((count) => ({ count, total: 3 })));
+  assert.equal(swords(7), undefined);
+});
+
+test("an effect that goes on after its card has left the field still counts", async () => {
+  const seen = await counting("Final Countdown", 6);
+  const countdown = (turn) => { const v = seen.get(turn), side = v.turnPlayer === 0 ? v.me : v.opp; return side.grave.find((c) => c.code === id("Final Countdown"))?.turns; };
+  assert.deepEqual([2, 3, 6].map(countdown), [1, 2, 5].map((count) => ({ count, total: 20 })));
 });
