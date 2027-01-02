@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Card names in the duel log are coloured by the kind of card. Rest the mouse on one or tap it to read the card.
+
 ## 0.5 (1 January 2027)
 Characters from the three series as your opponents, portraits in duels, a Windows app, and a computer that makes fewer mistakes.
 
