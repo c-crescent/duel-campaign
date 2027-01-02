@@ -4,6 +4,7 @@ import { NAME, button, cardFace, cardList, cardPreview, confirmDialog, deckFacts
 import { holdBack } from "./back.js";
 import { campaign } from "./campaign-ui.js";
 import { playDuel } from "./duel-ui.js";
+import { openingToss } from "./toss.js";
 import { createMenu } from "./menu-ui.js";
 import { playerPortrait, portraitControls } from "./player-portrait.js";
 import { createSounds } from "./sound.js";
@@ -125,6 +126,11 @@ function menu({ log, surrender, match, record }) {
 // Plays one duel and says how it ended, in words.
 async function play(you, cpu, { first, match } = {}) {
   let r;
+  // Chance decides who goes first unless the last game of a match did.
+  if (first === undefined) {
+    first = await openingToss({ root, rival: cpu.name === "CPU" ? "The CPU" : cpu.name, settings, sounds });
+    if (first === null) return { result: "quit" };
+  }
   try {
     r = await playDuel({ root, data, settings, openMenu: menu, you: { ...you, portrait: playerPortrait() }, cpu, first, match });
   } catch (e) { console.error(e); r = { result: "error", detail: e.message }; }

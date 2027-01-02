@@ -634,6 +634,15 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
   const spot = (c) => screen.querySelector(`[data-key="${cardKey(c)}"]`) ?? screen.querySelector(`[data-zone="${cardKey(c)}"]`) ?? screen.querySelector(`[data-pile="${c.controller}-${c.location}"]`);
   // Every event passes through here, so motion.js can animate any of them.
   const cue = async (name, el, places = {}) => { const ms = stage.play(name, { el, ...places }); if (ms) await wait(ms); return ms; };
+  // The coins or dice land over the board before the log and the strip say what they show.
+  async function toss(kind, results, line) {
+    sounds.play(kind === "coin" ? "coinflip" : "diceroll");
+    const thrown = stage.toss(kind, results, middleOf(board));
+    await wait(thrown.ms);
+    say(line);
+    await announce(lastEvent, 0, 900);
+    thrown.clear();
+  }
   function gain(p, amount) {
     const el = screen.querySelector(`[data-lp="${p}"]`);
     sounds.play("gainlp");
@@ -772,8 +781,8 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
         case M.CHAIN_SOLVED: solving = false; break;
         // Nothing was destroyed after all.
         case M.DAMAGE_STEP_END: battle = null; if (strike()) await wait(600); break;
-        case M.TOSS_COIN: sounds.play("coinflip"); say(`Coin toss: ${m.results.map((x) => (x ? "heads" : "tails")).join(", ")}`); await announce(lastEvent, 0, 900); break;
-        case M.TOSS_DICE: sounds.play("diceroll"); say(`Dice roll: ${m.results.join(", ")}`); await announce(lastEvent, 0, 900); break;
+        case M.TOSS_COIN: await toss("coin", m.results, `Coin toss: ${m.results.map((x) => (x ? "heads" : "tails")).join(", ")}`); break;
+        case M.TOSS_DICE: await toss("die", m.results, `Dice roll: ${m.results.join(", ")}`); break;
         case M.CHAIN_END: source = ""; break;
         case M.EQUIP: sounds.play("equip"); break;
         case M.SHUFFLE_DECK: sounds.play("shuffle"); break;

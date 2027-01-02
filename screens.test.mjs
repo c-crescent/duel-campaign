@@ -42,13 +42,15 @@ function click(seed) {
   return false;
 }
 
-async function open(options, file = "out/index.html", hurry = true) {
+// `choose` picks "Go first" whenever the player wins the coin toss, so that a test gets on to its duel.
+async function open(options, file = "out/index.html", hurry = true, choose = true) {
   const page = await (await browser.newContext(options)).newPage(), errors = [];
   await page.route(/^https?:/, (r) => r.abort()); // card pictures may be blocked; the game must work without them
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (["error", "warning"].includes(m.type()) && !/ERR_FAILED/.test(m.text())) errors.push(m.text()); });
   if (hurry) await page.addInitScript(() => { const wait = window.setTimeout; window.setTimeout = (f, ms, ...a) => wait(f, Math.min(ms ?? 0, 5), ...a); }); // skip the pauses
   await page.addInitScript(() => { const animate = Element.prototype.animate; window.animated = 0; Element.prototype.animate = function (...a) { if (this.closest(".stage")) window.animated++; return animate.apply(this, a); }; });
+  if (choose) await page.addInitScript(() => new MutationObserver(() => document.querySelector(".opening-toss .act.main")?.click()).observe(document, { childList: true, subtree: true }));
   // A log line or a life point change with a hole in it is a fault, wherever it happens.
   await page.addInitScript(() => new MutationObserver((changes) => { for (const c of changes) for (const n of c.addedNodes)
     if (n.matches?.(".log li, .lp em, .hit") && /undefined|NaN/.test(n.textContent)) setTimeout(() => { throw new Error(`the duel screen says "${n.textContent}"`); }); }).observe(document, { childList: true, subtree: true }));
@@ -207,6 +209,62 @@ test("an attacking card keeps its own size and face, whatever it goes for", { ti
     return [actor.style.getPropertyValue("--w"), [...actor.children].map((c) => c.className).join()];
   })));
   assert.deepEqual(actors, Array(4).fill(["60px", "face"]));
+});
+
+for (const [name, options] of [["computer", { viewport: { width: 1280, height: 800 } }], ["phone, with less motion", { viewport: { width: 390, height: 750 }, reducedMotion: "reduce", hasTouch: true, isMobile: true }]])
+  test(`a coin toss opens a duel on a ${name}: heads chooses, tails goes second`, { timeout: 60000 }, async () => {
+    const { page, errors } = await open(options, undefined, false, false), screen = page.locator(".opening-toss");
+    const start = async (random) => {
+      await freeDuel(page);
+      await page.evaluate((r) => { window.random ??= Math.random; Math.random = () => r; }, random);
+      await page.getByRole("button", { name: "Start the duel" }).click();
+      await page.evaluate(() => { Math.random = window.random; });
+    };
+    const leave = async () => { await page.locator("#menu").click(); await press(page, "Give up"); await page.locator("dialog[open]").last().getByRole("button", { name: "Give up" }).click(); await page.getByRole("button", { name: "Start the duel" }).waitFor(); await page.goto(page.url()); };
+    await start(0.2);
+    await screen.getByText("Heads. You choose who goes first.").waitFor();
+    assert.equal(await screen.locator(".toss-token strong").innerText(), "HEADS");
+    assert.equal(await page.locator("main.duel").count(), 0, "the duel waits for the choice");
+    await press(page, "Go second");
+    await page.locator(".story .log li", { hasText: "Turn 1: CPU's turn" }).waitFor({ state: "attached" });
+    await leave();
+    await start(0.2);
+    await press(page, "Go first");
+    await page.locator(".story .log li", { hasText: "Turn 1: your turn" }).waitFor({ state: "attached" });
+    await leave();
+    await start(0.8);
+    await screen.getByText("Tails. The CPU goes first.").waitFor();
+    assert.equal(await screen.locator(".buttons button").count(), 0);
+    await page.locator(".story .log li", { hasText: "Turn 1: CPU's turn" }).waitFor({ state: "attached" });
+    await leave();
+    await start(0.2);
+    await press(page, "Back");
+    await page.getByRole("button", { name: "Start the duel" }).waitFor();
+    assert.deepEqual(errors, []);
+  });
+
+test("tossed coins and dice land showing their results", { timeout: 60000 }, async () => {
+  const code = (await build({ entryPoints: ["toss.js"], bundle: true, format: "iife", globalName: "toss", write: false, external: ["fs", "path", "url", "module", "crypto"] })).outputFiles[0].text;
+  const page = await (await browser.newContext()).newPage();
+  await page.setContent(`<style>${readFileSync("style.css", "utf8").replace(/@font-face[^}]*}/g, "")}</style><div class="stage"></div>`);
+  await page.addScriptTag({ content: code });
+  // The face turned to the viewer is the one whose normal points out of the screen most.
+  const shown = await page.evaluate(async () => {
+    const stage = document.querySelector(".stage"), front = (body) => {
+      const turn = new DOMMatrix(getComputedStyle(body).transform);
+      return [...body.children].map((side) => { const own = getComputedStyle(side).transform; return [turn.multiply(new DOMMatrix(own === "none" ? undefined : own)).m33, side.className]; })
+        .sort((a, b) => b[0] - a[0])[0][1];
+    };
+    const out = [];
+    for (const [kind, results] of [["die", [1, 2, 3, 4, 5, 6]], ["coin", [true, false]]]) {
+      const { row } = toss.tossed(kind, results);
+      stage.append(row);
+      await Promise.all(row.getAnimations({ subtree: true }).map((a) => a.finished));
+      out.push([...row.querySelectorAll(".toss-die, .toss-coin")].map(front), [...row.querySelectorAll("strong")].map((s) => s.textContent));
+    }
+    return out;
+  });
+  assert.deepEqual(shown, [["toss-face n1", "toss-face n2", "toss-face n3", "toss-face n4", "toss-face n5", "toss-face n6"], ["1", "2", "3", "4", "5", "6"], ["toss-face heads", "toss-face tails"], ["Heads", "Tails"]]);
 });
 
 for (const [era, boss, rival] of [["Duel Monsters", "Yugi (Duelist Kingdom)", "Yugi (Pharaoh)"], ["GX", "Jaden (Freshman)", "Jaden (Neo-Spacian)"], ["5D's", "Yusei (Fortune Cup)", "Yusei (Grand Prix)"]].map(([, ...names], i) => [i, ...names]))
