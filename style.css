@@ -290,6 +290,7 @@ ul.decks { display: flex; flex-direction: column; gap: 8px; container-type: inli
 .cards li { display: grid; justify-items: center; align-content: start; gap: 3px; }
 .note { font-size: 13px; line-height: 1.1; text-align: center; color: var(--soft); }
 .cards li.missing .face { filter: grayscale(1) brightness(.5); }
+.cards li.used-up .face { filter: grayscale(1); } .builder li.used-up .card { cursor: pointer; }
 .copies { position: absolute; left: 3px; bottom: 3px; min-width: 20px; padding: 0 5px; border: 1px solid var(--pale); border-radius: 10px; background: var(--shadow); color: var(--ink); font: 700 13px/18px var(--display); text-align: center; pointer-events: none; }
 /* Rarity, bottom right: a stamp that gets brighter the rarer the card. */
 .banned { position: absolute; left: 3px; top: 3px; min-width: 20px; border: 2px solid var(--warn); border-radius: 10px; background: var(--shadow); color: var(--warn); font: 700 12px/16px var(--display); text-align: center; pointer-events: none; }

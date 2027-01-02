@@ -6,6 +6,9 @@
 - Some 5D's opponents carried Synchro Monsters they could never summon, because the Tuner each one needs wasn't in the deck: Nitro, Turbo and Drill Warrior, and Junk Archer in one match deck. Those are gone from their decks.
 - The nine opponents before Yusei (Dark Signer) now open from weakest to strongest, starting with Luna. If you were partway through them, you may need to beat one of the earlier ones before a later one opens again.
 
+### Deck Construction
+- A card whose copies are all in your deck stays in the storage, in grey, with a count of 0.
+
 ### Duels
 - Card names in the duel log are coloured by the kind of card. Rest the mouse on one or tap it to read the card.
 

@@ -69,13 +69,13 @@ export function campaign(shell) {
   // A number as the note is how many copies there are: it goes on the card as a badge, to save the line under it.
   // `limit` marks a card that the ban list on show forbids or limits.
   const tile = (id, note, onclick, cls = "", limit = 3, right = null) => {
-    const copies = typeof note === "number" ? note : null, said = copies ? `${copies} ${copies === 1 ? "copy" : "copies"}` : note;
+    const copies = typeof note === "number" ? note : null, said = copies !== null ? `${copies} ${copies === 1 ? "copy" : "copies"}` : note;
     const listed = limit < 3 ? (limit ? `limited to ${limit}` : "forbidden") : null;
     return h("li", { class: cls },
       h("button.card", { type: "button", "data-card": id, "aria-label": [data.cards[id].name, said || (cls === "missing" && "missing"), listed].filter(Boolean).join(", "), onclick, oncontextmenu: right && rightClick(right) },
-        cardFace(data.cards[id]), copies ? h("span.copies", {}, `${copies}`) : null,
+        cardFace(data.cards[id]), copies !== null ? h("span.copies", {}, `${copies}`) : null,
         listed ? h("span.banned", { title: listed[0].toUpperCase() + listed.slice(1), "aria-hidden": "true" }, limit ? `${limit}` : "✕") : null),
-      copies ? null : note ? h("span.note", {}, note) : null);
+      copies !== null ? null : note ? h("span.note", {}, note) : null);
   };
   // A card out of a pack says everything on the card itself: copies bottom left, rarity bottom right,
   // and a sparkle if the player didn't have it before.

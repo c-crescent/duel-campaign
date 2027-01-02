@@ -170,7 +170,7 @@ export function deckEditor(ui) {
     const fill = () => {
       const cards = C.storage(data, save, filters, deck);
       found.textContent = `${cards.length} card${cards.length === 1 ? "" : "s"}`;
-      spare.replaceChildren(...cards.map(([id, n]) => ui.tile(id, n, () => pick(id), "", C.limitOn(data, list, id), () => quickAdd(id))));
+      spare.replaceChildren(...cards.map(([id, n]) => ui.tile(id, n, () => pick(id), n ? "" : "used-up", C.limitOn(data, list, id), () => quickAdd(id))));
     };
     const set = (key, value) => { filters[key] = value; spare.scrollTop = 0; fill(); };
     const select = (key, label, options, value = String) => dropdown({ id: `filter-${key}`, label, options, value: filters[key], onpick: (v) => set(key, value(v)) });
