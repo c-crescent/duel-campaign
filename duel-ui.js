@@ -92,14 +92,15 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     const key = cardKey(c), acts = prompt?.actions?.get(key), pickable = prompt?.pick?.items.some((x) => x.key === key), picked = prompt?.pick?.chosen.has(key);
     const d = c.code ? data.cards[c.code] : null, monster = showStats && d && isMonster(d);
     const drags = acts?.some((a) => canDrag(a, c));
-    const label = [nameOf(c), monster ? `${stat(c.atk)} attack, ${stat(c.def)} defense` : "", place(c), acts || pickable ? (picked ? "chosen" : "available") : ""].filter(Boolean).join(", ");
+    const label = [nameOf(c), monster ? `${stat(c.atk)} attack, ${stat(c.def)} defense` : "", c.turns ? turnText(c.turns) : "", place(c), acts || pickable ? (picked ? "chosen" : "available") : ""].filter(Boolean).join(", ");
     const counters = Object.values(c.counters ?? {}).reduce((a, x) => a + (typeof x === "number" ? x : x?.count ?? 0), 0);
     return h("button.card", {
       type: "button", "data-key": key, "aria-label": label, "aria-pressed": pickable ? String(!!picked) : undefined,
       class: `${acts || pickable ? "can" : ""} ${prompt?.lit?.has(key) ? "answers" : ""} ${drags ? "drags" : ""} ${ghost?.key === key ? "lifted" : ""} ${stage.isAway(key) ? "away" : ""} ${picked ? "picked" : ""} ${offered && !pickable ? "out" : ""} ${selected === key ? "selected" : ""} ${c.location === Loc.MZONE && c.position & Pos.DEFENSE ? "defense" : ""}`,
       onclick: () => tapCard(key), onmouseenter: () => { if (!drag?.moving && !menu && !compact.matches) showInfo(c); }, onfocus: (e) => { if (!compact.matches && e.target.matches(":focus-visible")) showInfo(c); },
     }, cardPicture(data, c), monster && !isFaceDown(c.position) ? h("span.stats", {}, h("b", { class: c.position & Pos.ATTACK ? "on" : "" }, `${stat(c.atk)}`), h("b", { class: c.position & Pos.DEFENSE ? "on" : "" }, `${stat(c.def)}`)) : null,
-    counters ? h("span.counters", {}, `${counters}`) : null);
+    counters ? h("span.counters", {}, `${counters}`) : null,
+    c.turns ? h("span.turns", {}, turnBadge(c.turns)) : null);
   }
   function pileButton(controller, location, list, count) {
     const [id, label, short] = PILE[location], owner = controller === me ? "Your" : `${cpu.name}'s`;
@@ -147,12 +148,24 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     if (inScreen && !screen.contains(document.activeElement)) (near.querySelector("button") ?? popup.querySelector("button.act, input") ?? bar.querySelector("button") ?? screen.querySelector(".can") ?? phases.querySelector("button:enabled"))?.focus({ preventScroll: true });
   }
 
+  const turnBadge = ({ count, total }) => (total ? `${count}/${total}` : `${count}`);
+  const turnText = ({ count, total }) => (total ? `turn ${count} of ${total}` : plural(count, "turn"));
+  // An effect can go on counting after its card has left the field. Those are listed under the phases.
+  function lingering() {
+    const cards = [view.me, view.opp].flatMap((s) => [...s.grave, ...s.banished]).filter((c) => c?.turns);
+    return cards.length ? h("ul.lingering", { "aria-label": "Effects still counting turns" }, ...cards.map((c) => h("li", {},
+      h("button", { type: "button", class: c.controller === me ? "" : "theirs", "data-key": `turns-${cardKey(c)}`, "aria-label": `${nameOf(c)}, ${turnText(c.turns)}, ${place(c)}`,
+        onclick: () => showInfo(c), onmouseenter: () => { if (!drag?.moving && !menu && !compact.matches) showInfo(c); } },
+      h("span", {}, nameOf(c)), h("b", {}, turnBadge(c.turns)))))) : null;
+  }
+
   // Every phase of the turn, top to bottom. The ones the player can move to now are buttons that work.
   function drawPhases() {
     const now = phaseStep(view.phase), yours = view.turnPlayer === me;
     phases.classList.toggle("rival", !yours);
     phases.replaceChildren(h("p", {}, h("b", {}, !view.turn ? "Dealing" : yours ? "Your turn" : `${cpu.name}'s turn`), view.turn ? h("span", {}, `Turn ${view.turn}`) : null),
-      ...PHASES.map(([p, name]) => h("button.phase", { type: "button", "data-key": `phase-${p}`, disabled: !prompt?.phases?.[p], "aria-current": p === now ? "step" : undefined, onclick: () => prompt?.phases?.[p]?.() }, name)));
+      ...PHASES.map(([p, name]) => h("button.phase", { type: "button", "data-key": `phase-${p}`, disabled: !prompt?.phases?.[p], "aria-current": p === now ? "step" : undefined, onclick: () => prompt?.phases?.[p]?.() }, name)),
+      ...[lingering()].filter(Boolean));
   }
 
   function showInfo(c) {
@@ -162,6 +175,7 @@ export async function playDuel({ root, data, you, cpu, settings, openMenu, first
     const d = data.cards[c.code], live = c.location === Loc.MZONE;
     info.replaceChildren(h("div.picture", {}, cardPicture(data, { code: c.code })), h("div.words", {}, h("div.title", {}, h("h2", {}, d.name), cardTags(data, d)),
       cardNumbers(d, live ? c : d),
+      c.turns ? h("p.counting", {}, `Turn counter: ${c.turns.total ? `${c.turns.count} of ${c.turns.total}` : c.turns.count}`) : null,
       cardText(d, { tabindex: 0 })),
       close);
   }

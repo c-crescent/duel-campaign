@@ -16,6 +16,7 @@
 - A card whose copies are all in your deck stays in the storage, in grey, with a count of 0.
 
 ### Duels
+- Effects that last a number of turns, such as Swords of Revealing Light, show a turn counter on the card, as in **1/3**. One that goes on after its card has left the field, such as Final Countdown, is listed by the phases.
 - A duel opens with a coin toss on screen. Heads, and you choose to go first or second; tails, and your opponent goes first.
 - Coins and dice that cards toss are now animated over the board.
 - Banished cards have their own zone beside the board, which shows the last one and how many there are. It no longer squeezes the portrait.

@@ -2,7 +2,7 @@
 // player for decisions through `ask[p](question, context)`.
 import createCore, {
   cardMatchesOpcode,
-  OcgDuelMode, OcgHintType, OcgLocation as Loc, OcgMessageType as M, OcgPosition as Pos,
+  OcgCardHintType, OcgDuelMode, OcgHintType, OcgLocation as Loc, OcgMessageType as M, OcgPosition as Pos,
   OcgProcessResult as Status, OcgQueryFlags as Q,
 } from "ocgcore-wasm";
 
@@ -52,6 +52,41 @@ export function sumIsValid(m, picked) {
   if (m.select_max === 0) return picked.length >= m.min && picked.length <= m.max && totals.some((t) => t.sum === m.amount);
   return totals.some((t) => t.sum >= m.amount && t.sum - t.min < m.amount);
 }
+
+// Cards that count the turns their effect has run, by code: the count it ends at, or 0 where there is no end. Their
+// scripts report the count, and a view gives it as `turns` on the card. Spell Gear and Planet Pollutant Virus are left
+// out, because their scripts only ever report 0.
+export const TURN_COUNTS = {
+  1149109: 2, // Deck Lockdown
+  8279188: 3, // Depth Amulet
+  11961740: 2, // Different Dimension Capsule
+  12923641: 2, 504700018: 2, // Swords of Concealing Light
+  13599884: 3, // Steel Scorpion
+  21208154: 2, // The Wicked Avatar
+  31476755: 2, // Dust Barrier
+  35027493: 3, // Deck Devastation Virus
+  38992735: 0, // Wave-Motion Cannon
+  40240595: 0, 504700067: 0, // Cocoon of Evolution
+  49587034: 4, // Lightforce Sword
+  51670553: 2, // Soul Devouring Bamboo Sword
+  54974237: 3, // Eradicator Epidemic Virus
+  56043446: 3, // Viser Des
+  57355219: 2, // Paradox Fusion
+  57728570: 3, 511000823: 3, // Crush Card Virus
+  58775978: 2, // Nightmare's Steelcage
+  59593925: 2, // Resonant Destruction
+  60627999: 2, // Sanguine Swamp
+  63851864: 3, // Break! Draw!
+  69954399: 2, // Ekibyo Drakmord
+  72302403: 3, // Swords of Revealing Light
+  75500286: 2, // Gold Sarcophagus
+  77565204: 2, 511002997: 2, // Future Fusion
+  79569173: 3, // Seismic Shockwave
+  84808313: 3, // Big Evolution Pill
+  86100785: 5, // Zone Eater
+  87046457: 2, // Overdoom Line
+  95308449: 20, // Final Countdown
+};
 
 // Some duels never end by themselves: neither side can win, or an effect keeps repeating. They end as a draw.
 // A normal duel stays far below both numbers.
@@ -263,6 +298,7 @@ export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = 
   // Monsters that are face-down but not a secret, because they were seen before they were turned or Set: by place, a
   // bit for each player who knows them.
   const known = new Map(board?.known);
+  const counted = new Map(); // by place, the turns last reported by the card there
   let stopped = false, solving = 0; // the chain link being resolved, from 1, or 0 when none is
 
   // What player p is allowed to know. Hidden cards carry no code.
@@ -278,7 +314,10 @@ export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = 
         // `disabled`: its effects are negated. `active`: it is face-up on the field and its effects apply.
         const disabled = onField && (c.status & DISABLED) !== 0;
         const active = onField && !disabled && !isFaceDown(c.position) && (c.status & ENABLED) !== 0;
-        return { ...place, code: c.code, atk: c.attack, def: c.defense, counters: c.counters, disabled, active };
+        const count = counted.get(cardKey(place)), total = TURN_COUNTS[c.code];
+        // Nothing is shown once the count is reached: the effect is over.
+        const turns = count !== undefined && total !== undefined && (total ? count < total : count > 0) ? { turns: { count, total } } : {};
+        return { ...place, code: c.code, atk: c.attack, def: c.defense, counters: c.counters, disabled, active, ...turns };
       });
     const side = (who) => ({
       lp: state.lp[who], hand: list(who, Loc.HAND), monsters: list(who, Loc.MZONE).slice(0, 5),
@@ -307,8 +346,29 @@ export async function createDuel({ data, decks, ask, onEvents, onAnswer, seed = 
     }
   }
 
+  // Keeps each turn count with its card. A card that leaves the field, or arrives there, starts without one.
+  function follow(m) {
+    const onField = (c) => c.location === Loc.MZONE || c.location === Loc.SZONE;
+    const take = (c) => { const key = cardKey(c), count = counted.get(key); counted.delete(key); return count; };
+    const put = (c, count) => { if (count === undefined) counted.delete(cardKey(c)); else counted.set(cardKey(c), count); };
+    switch (m.type) {
+      case M.CARD_HINT: if (m.card_hint === OcgCardHintType.TURN) put(m, Number(m.description)); break;
+      case M.MOVE: {
+        const { from, to } = m, count = take(from);
+        // The cards after one that leaves a hand or a pile each move down a place.
+        if (from.location === Loc.HAND || from.location === Loc.GRAVE || from.location === Loc.REMOVED) {
+          for (let i = from.sequence + 1; i <= 200; i++) { const n = take({ ...from, sequence: i }); if (n !== undefined) put({ ...from, sequence: i - 1 }, n); }
+        }
+        put(to, onField(from) && onField(to) ? count : undefined);
+        break;
+      }
+      case M.SWAP: { const [a, b] = [take(m.card1), take(m.card2)]; put(m.card1, b); put(m.card2, a); break; }
+    }
+  }
+
   function track(m) {
     remember(m);
+    follow(m);
     const lp = (p, v) => { state.lp[p] = Math.max(0, v); };
     switch (m.type) {
       case M.NEW_TURN: state.turn++; state.turnPlayer = m.player; state.lastActor = -1; state.resolved = []; break;
